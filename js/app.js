@@ -1,0 +1,1110 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+/* =====================================================================
+   Konstanten – müssen zu supabase/schema.sql passen
+   ===================================================================== */
+const Q_TIME = 12;        // Sekunden pro Frage
+const Q_COUNT = 10;
+const CHALLENGE_SECS = 45;
+
+const LEVELS = [
+  { min: 0,    name: 'Baguette',      icon: '🥖', c: ['#e3b27a', '#8a5a2b'] },
+  { min: 50,   name: 'Croissant',     icon: '🥐', c: ['#ffc37a', '#c27a24'] },
+  { min: 130,  name: 'Fromage',       icon: '🧀', c: ['#ffe58f', '#d9a11e'] },
+  { min: 250,  name: 'Crêpe',         icon: '🥞', c: ['#ffc2a1', '#e0663f'] },
+  { min: 400,  name: 'Vélo',          icon: '🚲', c: ['#9ff2cb', '#169e69'] },
+  { min: 600,  name: 'Bateau-mouche', icon: '⛵', c: ['#9fd8ff', '#2a74d6'] },
+  { min: 850,  name: 'Tour Eiffel',   icon: '🗼', c: ['#c9b8ff', '#6743e6'] },
+  { min: 1150, name: 'Château',       icon: '🏰', c: ['#ffa3c9', '#c22a70'] },
+  { min: 1500, name: 'Couronne',      icon: '👑', c: ['#fff0a8', '#e09a00'] },
+  { min: 2000, name: 'Légende',       icon: '🌟', c: ['#ffffff', '#ff4fa3'] },
+];
+
+const levelOf = (p) => { let l = 0; LEVELS.forEach((L, i) => { if (p >= L.min) l = i; }); return l; };
+
+function pointsDelta(my, opp, outcome) {
+  const d = opp - my;
+  if (outcome === 'win') return d > 0 ? 20 + 10 * d : Math.max(5, 20 + 5 * d);
+  if (outcome === 'loss') return d < 0 ? -(10 + 8 * -d) : -Math.max(2, 10 - 4 * d);
+  return 4 * d;
+}
+
+const ERR = {
+  BAD_CODE: 'Der Klassencode stimmt nicht.',
+  NAME_TAKEN: 'Diesen Namen gibt es in deiner Klasse schon. Bist du das? Dann tippe auf „Ich war schon dabei“.',
+  BAD_NAME: 'Dein Name muss 2–24 Zeichen lang sein.',
+  BAD_PIN: 'Die PIN muss aus genau 4 Ziffern bestehen.',
+  BAD_UNIT: 'Bitte wähle aus, bis zu welcher Unité ihr gelernt habt.',
+  CLASS_NOT_FOUND: 'Diese Klasse gibt es nicht.',
+  NO_PLAYER: 'Diesen Namen gibt es in der Klasse nicht.',
+  WRONG_PIN: 'Die PIN ist falsch.',
+  LOCKED: 'Zu viele falsche Versuche – warte 10 Minuten.',
+  IN_DUEL: 'Du bist gerade schon in einem Duell.',
+  OPP_IN_DUEL: 'Dein Gegner kämpft gerade in einem anderen Duell.',
+  CHALLENGE_GONE: 'Diese Herausforderung ist nicht mehr gültig.',
+  NO_CHALLENGE: 'Diese Herausforderung gibt es nicht mehr.',
+  DUEL_OVER: 'Das Duell ist schon vorbei.',
+  NOT_AUTH: 'Du bist nicht angemeldet. Lade die Seite neu.',
+  'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
+  'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
+};
+const errText = (e) => {
+  const m = e?.message || String(e);
+  const k = Object.keys(ERR).find((key) => m.includes(key));
+  return k ? ERR[k] : `Hoppla, da ging etwas schief. (${m})`;
+};
+
+/* =====================================================================
+   Helfer
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0');
+
+const S = {
+  me: null, classes: [], units: [], players: new Map(), online: new Map(),
+  scope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
+  lobbyChan: null, dbChan: null,
+};
+
+const sb = (SUPABASE_URL.includes('DEIN-PROJEKT') ? null : createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vokabelduell-auth' },
+  realtime: { params: { eventsPerSecond: 20 } },
+}));
+
+async function rpc(fn, args = {}) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+
+function show(view) {
+  $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `v-${view}`));
+  window.scrollTo({ top: 0 });
+}
+
+function toast(msg, ms = 3200) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  $('#toast-root').append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
+}
+
+function initials(name) {
+  const parts = String(name).trim().split(/\s+/);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
+}
+
+function avatar(p, dot = null) {
+  const h = p?.hue ?? 220;
+  const d = dot ? `<i class="dot ${dot}"></i>` : '';
+  return `<span class="avatar" style="background:linear-gradient(135deg,hsl(${h} 85% 62%),hsl(${(h + 45) % 360} 75% 42%))">${esc(initials(p?.name || '?'))}${d}</span>`;
+}
+
+let badgeId = 0;
+function badge(lvl, size = 56, glow = false) {
+  const L = LEVELS[lvl];
+  const id = `bg${++badgeId}`;
+  return `<span class="badge ${glow ? 'glow-on' : ''}" style="width:${size}px;height:${size}px;--glow:${L.c[0]}aa" title="Niveau ${lvl + 1}: ${L.name}">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${L.c[0]}"/><stop offset="1" stop-color="${L.c[1]}"/></linearGradient></defs>
+      <path d="M50 3 L91 26 L91 74 L50 97 L9 74 L9 26 Z" fill="url(#${id})"/>
+      <path d="M50 13 L82 31 L82 69 L50 87 L18 69 L18 31 Z" fill="rgba(9,12,34,.5)" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/>
+      ${size >= 40 ? `<circle cx="50" cy="90" r="11" fill="url(#${id})" stroke="#0b0f2a" stroke-width="3"/>
+      <text x="50" y="94.3" font-size="12" text-anchor="middle" font-weight="900" fill="#14102a" font-family="Unbounded, sans-serif">${lvl + 1}</text>` : ''}
+    </svg>
+    <span class="emoji" style="font-size:${Math.round(size * 0.4)}px">${L.icon}</span>
+  </span>`;
+}
+
+const unitShort = (u) => (u.unit === 0 ? "C'est parti" : u.band === 4 && u.unit >= 4 ? `Module ${'ABCD'[u.unit - 4]}` : `Unité ${u.unit}`);
+function unitLong(seq) {
+  const u = S.units.find((x) => x.seq === seq);
+  return u ? `À plus! ${u.band} · ${unitShort(u)}` : '–';
+}
+const className = (id) => S.classes.find((c) => c.id === id)?.name || '';
+
+function animateNumber(el, from, to, dur = 900, fmt = (n) => n) {
+  if (reduceMotion || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// rAF-Countdown (funktioniert auch mit "Bewegung reduzieren")
+function countdown(seconds, onTick, onEnd) {
+  const end = performance.now() + seconds * 1000;
+  let raf, stopped = false;
+  const loop = (t) => {
+    if (stopped) return;
+    const left = Math.max(0, (end - t) / 1000);
+    onTick(left / seconds, left);
+    if (left <= 0) { onEnd?.(); return; }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  return () => { stopped = true; cancelAnimationFrame(raf); };
+}
+
+/* =====================================================================
+   Sound (kleiner Synthesizer – keine Dateien nötig)
+   ===================================================================== */
+const Sound = {
+  ctx: null,
+  on: localStorage.getItem('vd-sound') !== 'off',
+  tone(f, dur = 0.12, type = 'sine', vol = 0.1, when = 0) {
+    try {
+      this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      const t = this.ctx.currentTime + when;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.ctx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch { /* kein Audio */ }
+  },
+  play(name) {
+    if (!this.on) return;
+    const seq = {
+      tap: [[520, 0.05, 'triangle', 0.05]],
+      right: [[660, 0.1, 'triangle'], [990, 0.18, 'triangle', 0.1, 0.08]],
+      wrong: [[180, 0.22, 'sawtooth', 0.06], [140, 0.25, 'sawtooth', 0.05, 0.1]],
+      ping: [[880, 0.15, 'sine', 0.12], [1320, 0.25, 'sine', 0.12, 0.12], [880, 0.15, 'sine', 0.1, 0.45], [1320, 0.3, 'sine', 0.1, 0.57]],
+      tick: [[700, 0.08, 'square', 0.04]],
+      go: [[523, 0.12, 'square', 0.05], [784, 0.3, 'square', 0.06, 0.1]],
+      win: [[523, 0.14, 'triangle'], [659, 0.14, 'triangle', 0.1, 0.12], [784, 0.14, 'triangle', 0.1, 0.24], [1047, 0.4, 'triangle', 0.12, 0.36]],
+      lose: [[392, 0.2, 'triangle'], [330, 0.2, 'triangle', 0.1, 0.18], [262, 0.4, 'triangle', 0.1, 0.36]],
+      level: [[523, 0.1, 'square', 0.05], [659, 0.1, 'square', 0.05, 0.08], [784, 0.1, 'square', 0.05, 0.16], [1047, 0.1, 'square', 0.05, 0.24], [1319, 0.5, 'triangle', 0.12, 0.32]],
+    }[name] || [];
+    seq.forEach(([f, d, ty, v, w]) => this.tone(f, d, ty, v ?? 0.1, w ?? 0));
+  },
+  toggle() {
+    this.on = !this.on;
+    localStorage.setItem('vd-sound', this.on ? 'on' : 'off');
+    setSoundBtn();
+    if (this.on) this.play('tap');
+  },
+};
+function setSoundBtn() { const b = $('#btn-sound'); if (b) b.textContent = Sound.on ? '🔊' : '🔇'; }
+
+/* =====================================================================
+   Hintergrund: schwebende französische Wörter
+   ===================================================================== */
+function startBackground() {
+  const cv = $('#bg');
+  const ctx = cv.getContext('2d');
+  const words = ['bonjour', 'merci', 'salut', 'la baguette', "c'est parti", 'allez !', 'super', 'bravo', 'à plus', 'le collège', 'magnifique', 'oui', 'génial', 'la victoire', 'le duel', 'champion', 'les mots', 'bien joué', 'voilà', 'courage'];
+  let W, H, items;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const resize = () => {
+    W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
+    items = Array.from({ length: Math.round(Math.min(26, innerWidth / 50)) }, () => ({
+      w: words[Math.floor(Math.random() * words.length)],
+      x: Math.random() * W, y: Math.random() * H,
+      s: (12 + Math.random() * 22) * dpr,
+      v: (0.08 + Math.random() * 0.22) * dpr,
+      a: 0.025 + Math.random() * 0.035,
+    }));
+  };
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H);
+    for (const it of items) {
+      ctx.font = `700 ${it.s}px Unbounded, sans-serif`;
+      ctx.fillStyle = `rgba(255,255,255,${it.a})`;
+      ctx.fillText(it.w, it.x, it.y);
+    }
+  };
+  const loop = () => {
+    if (!document.hidden) {
+      for (const it of items) { it.y -= it.v; if (it.y < -40) { it.y = H + 40; it.x = Math.random() * W; } }
+      draw();
+    }
+    requestAnimationFrame(loop);
+  };
+  resize();
+  addEventListener('resize', resize);
+  if (reduceMotion) draw(); else requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+   Konfetti
+   ===================================================================== */
+function confetti(n = 180) {
+  if (reduceMotion) return;
+  const cv = $('#confetti');
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const colors = ['#3d5cff', '#ffffff', '#ff3d61', '#ffcb57', '#2ee6a6', '#b388ff'];
+  const ps = Array.from({ length: n }, () => ({
+    x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3,
+    y: cv.height * 0.35,
+    vx: (Math.random() - 0.5) * 22 * dpr,
+    vy: (-Math.random() * 18 - 6) * dpr,
+    r: (4 + Math.random() * 6) * dpr,
+    c: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+    life: 0,
+  }));
+  const t0 = performance.now();
+  const loop = (t) => {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of ps) {
+      p.vy += 0.45 * dpr; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      ctx.restore();
+    }
+    if (t - t0 < 3800) requestAnimationFrame(loop); else ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+  requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+   Modal
+   ===================================================================== */
+function openModal(html, { onClose, dismissable = true } = {}) {
+  closeModal();
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="card modal" role="dialog" aria-modal="true">${html}</div>`;
+  if (dismissable) back.addEventListener('click', (e) => { if (e.target === back) closeModal(); });
+  back._onClose = onClose;
+  $('#modal-root').append(back);
+  return back.firstElementChild;
+}
+function closeModal() {
+  const m = $('#modal-root .modal-back');
+  if (!m) return;
+  m._stop?.();
+  m._onClose?.();
+  m.remove();
+}
+const ringSVG = () => `
+  <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcb57"/><stop offset="1" stop-color="#ff3d61"/></linearGradient></defs>
+    <circle class="track" cx="60" cy="60" r="54"/><circle class="bar" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>`;
+
+/* =====================================================================
+   Start / Setup
+   ===================================================================== */
+async function init() {
+  startBackground();
+  renderHeroBadges();
+  setSoundBtn();
+  if (!sb) return show('config');
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const { error } = await sb.auth.signInAnonymously();
+      if (error) throw error;
+    }
+    const [classes, units] = await Promise.all([rpc('list_classes'), rpc('list_units')]);
+    S.classes = classes || [];
+    S.units = units || [];
+    S.me = await rpc('get_me');
+    if (S.me) enterLobby(); else showSetup();
+  } catch (e) {
+    console.error(e);
+    show('setup');
+    $('#f-new .form-error').textContent = errText(e);
+  }
+}
+
+function renderHeroBadges() {
+  const items = LEVELS.map((_, i) => badge(i, 54)).join('');
+  $('#hero-badges').innerHTML = `<div class="track">${items}${items}</div>`;
+}
+
+function showSetup() {
+  show('setup');
+  const opts = '<option value="" disabled selected>Klasse wählen…</option>' +
+    S.classes.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $$('.class-select').forEach((s) => { s.innerHTML = opts; });
+  if (!S.classes.length) $('#f-new .form-error').textContent = 'Es wurden noch keine Klassen angelegt (Lehrkraft: siehe ANLEITUNG.md).';
+
+  $$('#v-setup .seg-btn').forEach((b) => b.onclick = () => {
+    $$('#v-setup .seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+    $('#f-new').hidden = b.dataset.mode !== 'new';
+    $('#f-login').hidden = b.dataset.mode !== 'login';
+    Sound.play('tap');
+  });
+
+  const fNew = $('#f-new');
+  let getSeq = () => null;
+  fNew.elements.namedItem('class').onchange = () => {
+    const c = S.classes.find((x) => x.id === +fNew.elements.namedItem('class').value);
+    getSeq = unitPicker($('.unit-picker', fNew), c.band, null);
+  };
+  $$('input[name=pin]').forEach((i) => i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, '').slice(0, 4); }));
+
+  fNew.onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('.form-error', fNew);
+    err.textContent = '';
+    const seq = getSeq();
+    if (!fNew.elements.namedItem('class').value) return (err.textContent = 'Bitte wähle deine Klasse.');
+    if (seq == null) return (err.textContent = ERR.BAD_UNIT);
+    if (!/^\d{4}$/.test(fNew.elements.namedItem('pin').value)) return (err.textContent = ERR.BAD_PIN);
+    const btn = $('button[type=submit]', fNew);
+    btn.disabled = true;
+    try {
+      await rpc('register_player', {
+        p_name: fNew.elements.namedItem('name').value, p_class: +fNew.elements.namedItem('class').value, p_code: fNew.elements.namedItem('code').value,
+        p_pin: fNew.elements.namedItem('pin').value, p_unit_seq: seq,
+      });
+      S.me = await rpc('get_me');
+      Sound.play('win');
+      confetti(120);
+      enterLobby();
+      toast(`Bienvenue, ${S.me.name}! Fordere jemanden heraus ⚔️`);
+    } catch (ex) { err.textContent = errText(ex); } finally { btn.disabled = false; }
+  };
+
+  const fLog = $('#f-login');
+  fLog.onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('.form-error', fLog);
+    err.textContent = '';
+    if (!fLog.elements.namedItem('class').value) return (err.textContent = 'Bitte wähle deine Klasse.');
+    const btn = $('button[type=submit]', fLog);
+    btn.disabled = true;
+    try {
+      const r = await rpc('login_player', { p_class: +fLog.elements.namedItem('class').value, p_name: fLog.elements.namedItem('name').value, p_pin: fLog.elements.namedItem('pin').value });
+      if (!r.ok) {
+        err.textContent = errText({ message: r.error }) + (r.error === 'WRONG_PIN' ? ` Noch ${r.left} Versuch(e).` : '');
+        return;
+      }
+      S.me = await rpc('get_me');
+      Sound.play('go');
+      enterLobby();
+      toast(`Re-bonjour, ${S.me.name}! 👋`);
+    } catch (ex) { err.textContent = errText(ex); } finally { btn.disabled = false; }
+  };
+}
+
+function unitPicker(container, band, selected) {
+  let sel = selected;
+  const bands = [...new Set(S.units.map((u) => u.band))].filter((b) => b <= band);
+  container.innerHTML = bands.map((b) => `
+    <div class="unit-band">
+      <div class="unit-band-title">À plus! ${b}</div>
+      <div class="unit-chips">${S.units.filter((u) => u.band === b)
+        .map((u) => `<button type="button" class="chip" data-seq="${u.seq}">${unitShort(u)}</button>`).join('')}</div>
+    </div>`).join('');
+  const paint = () => $$('.chip', container).forEach((c) => {
+    const s = +c.dataset.seq;
+    c.classList.toggle('is-on', s === sel);
+    c.classList.toggle('is-in', sel != null && s < sel);
+  });
+  container.onclick = (e) => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    sel = +c.dataset.seq;
+    paint();
+    Sound.play('tap');
+  };
+  paint();
+  return () => sel;
+}
+
+/* =====================================================================
+   Lobby
+   ===================================================================== */
+async function enterLobby() {
+  show('lobby');
+  renderMe();
+  bindLobbyUI();
+  await loadPlayers();
+  renderLists();
+  subscribeLobby();
+  checkPendingIncoming();
+  if (S.me.active_duel) startDuel(S.me.active_duel, { resume: true });
+}
+
+async function loadPlayers() {
+  const { data, error } = await sb.from('players')
+    .select('id,name,class_id,points,wins,losses,draws,streak,best_streak,hue,unit_seq')
+    .order('points', { ascending: false }).limit(2000);
+  if (error) { toast(errText(error)); return; }
+  S.players = new Map(data.map((p) => [p.id, p]));
+}
+
+let lobbyBound = false;
+function bindLobbyUI() {
+  if (lobbyBound) return;
+  lobbyBound = true;
+  $$('#v-lobby .tab').forEach((t) => t.onclick = () => {
+    S.tab = t.dataset.tab;
+    $$('#v-lobby .tab').forEach((x) => x.classList.toggle('is-on', x === t));
+    $$('#v-lobby .tab-panel').forEach((p) => p.classList.toggle('is-on', p.dataset.panel === S.tab));
+    if (S.tab === 'history') renderHistory();
+    Sound.play('tap');
+  });
+  $$('.scope-seg .seg-btn').forEach((b) => b.onclick = () => {
+    S.scope = b.dataset.scope;
+    $$('.scope-seg .seg-btn').forEach((x) => x.classList.toggle('is-on', x.dataset.scope === S.scope));
+    renderLists();
+    Sound.play('tap');
+  });
+  $('#btn-sound').onclick = () => Sound.toggle();
+  $('#btn-settings').onclick = openSettings;
+  $('#arena-list').onclick = (e) => {
+    const b = e.target.closest('[data-challenge]');
+    if (b) challenge(b.dataset.challenge);
+  };
+}
+
+function renderMe() {
+  const me = S.me;
+  if (!me) return;
+  const lvl = levelOf(me.points);
+  const L = LEVELS[lvl];
+  const next = LEVELS[lvl + 1];
+  const frac = next ? (me.points - L.min) / (next.min - L.min) : 1;
+  const el = $('#me-card');
+  el.style.setProperty('--lvl-c', `${L.c[0]}66`);
+  el.innerHTML = `
+    ${badge(lvl, 112, true)}
+    <div class="me-name">${esc(me.name)}</div>
+    <div class="me-sub">Klasse ${esc(me.class_name)}</div>
+    <div class="lvl-name">Niveau ${lvl + 1} · ${L.name}</div>
+    <div class="big-points"><span id="me-pts">${me.points}</span> <small>Punkte</small></div>
+    <div class="progress"><i style="transform:scaleX(${Math.max(0.02, frac)})"></i></div>
+    <div class="next-lvl">${next ? `Noch <b>${next.min - me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Du bist eine Légende! 🌟'}</div>
+    <div class="stats">
+      <div class="stat"><b>${me.wins}</b><span>Siege</span></div>
+      <div class="stat"><b>${me.losses}</b><span>Niederl.</span></div>
+      <div class="stat"><b>${me.streak}${me.streak >= 3 ? '🔥' : ''}</b><span>Serie</span></div>
+      <div class="stat"><b>${me.best_streak}</b><span>Rekord</span></div>
+    </div>
+    <div class="unit-line">📚 Gelernt bis: <b>${esc(unitLong(me.unit_seq))}</b> <button class="link-btn" id="btn-unit">ändern</button></div>`;
+  $('#btn-unit').onclick = openUnitModal;
+}
+
+let renderTimer;
+function renderListsSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(renderLists, 120); }
+function renderLists() { renderArena(); renderBoard(); renderLadder(); }
+
+function scopedPlayers() {
+  const all = [...S.players.values()];
+  return S.scope === 'class' ? all.filter((p) => p.class_id === S.me.class_id) : all;
+}
+
+function stakesFor(opp) {
+  const my = levelOf(S.me.points), ol = levelOf(opp.points);
+  return { win: pointsDelta(my, ol, 'win'), loss: pointsDelta(my, ol, 'loss') };
+}
+
+function renderArena() {
+  const list = scopedPlayers().filter((p) => p.id !== S.me.id);
+  const status = (p) => S.online.get(p.id);
+  list.sort((a, b) => {
+    const sa = status(a) ? (status(a) === 'idle' ? 0 : 1) : 2;
+    const sb2 = status(b) ? (status(b) === 'idle' ? 0 : 1) : 2;
+    return sa - sb2 || b.points - a.points;
+  });
+  const onlineCount = list.filter((p) => status(p)).length;
+  const rows = list.map((p, i) => {
+    const st = status(p);
+    const lvl = levelOf(p.points);
+    const k = stakesFor(p);
+    const dot = st === 'idle' ? 'on' : st ? 'busy' : null;
+    const higher = lvl > levelOf(S.me.points);
+    return `<div class="p-row ${st === 'idle' ? 'is-online' : ''}" style="animation-delay:${Math.min(i, 12) * 30}ms">
+      ${avatar(p, dot || '')}
+      <div class="p-info">
+        <div class="p-name">${esc(p.name)}</div>
+        <div class="p-meta">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${p.points} P.
+          ${S.scope === 'all' ? `· ${esc(className(p.class_id))}` : ''}
+          ${p.streak >= 3 ? `<span class="hot">🔥 ${p.streak} Siege in Folge</span>` : ''}
+          ${higher ? '<span class="hot">⭐ Bonus-Gegner</span>' : ''}</div>
+      </div>
+      <div class="stakes"><span class="pill good" title="bei Sieg">${signed(k.win)}</span><span class="pill bad" title="bei Niederlage">${signed(k.loss)}</span></div>
+      <button class="btn-challenge" data-challenge="${p.id}" ${st === 'idle' ? '' : 'disabled'}>${st === 'idle' ? '⚔️ Défier' : st ? 'im Duell' : 'offline'}</button>
+    </div>`;
+  }).join('');
+  $('#arena-list').innerHTML = (onlineCount ? '' : `<div class="empty">Gerade ist niemand ${S.scope === 'class' ? 'aus deiner Klasse ' : ''}online.<br>Sag deinen Mitschüler:innen Bescheid – zu zweit macht's mehr Spaß! 😉</div>`) +
+    (rows || '');
+}
+
+function renderBoard() {
+  const list = scopedPlayers().sort((a, b) => b.points - a.points || b.wins - a.wins);
+  const top = list.slice(0, 3);
+  const order = [top[1], top[0], top[2]];
+  const cls = ['r2', 'r1', 'r3'];
+  const rank = [2, 1, 3];
+  $('#podium').innerHTML = order.map((p, i) => p ? `
+    <div class="podium-slot ${cls[i]}">
+      ${badge(levelOf(p.points), i === 1 ? 64 : 50, i === 1)}
+      <div class="p-name">${esc(p.name)}</div>
+      <div class="podium-pts">${p.points} P.</div>
+      <div class="podium-block">${rank[i]}</div>
+    </div>` : '<div></div>').join('');
+  $('#board').innerHTML = list.slice(3).map((p, i) => `
+    <li class="${p.id === S.me.id ? 'me' : ''}">
+      <span class="rank">${i + 4}</span>
+      ${badge(levelOf(p.points), 34)}
+      <span class="p-info"><span class="p-name">${esc(p.name)}</span>
+        <span class="p-meta">${LEVELS[levelOf(p.points)].name}${S.scope === 'all' ? ` · ${esc(className(p.class_id))}` : ''} · ${p.wins} Siege</span></span>
+      <span class="pts">${p.points}</span>
+    </li>`).join('');
+}
+
+function renderLadder() {
+  const my = levelOf(S.me.points);
+  $('#ladder').innerHTML = LEVELS.map((L, i) => ({ L, i })).reverse().map(({ L, i }) => {
+    const count = scopedPlayers().filter((p) => levelOf(p.points) === i).length;
+    return `<li class="${i <= my ? 'reached' : ''} ${i === my ? 'current' : ''}">
+      ${badge(i, 46, i === my)}
+      <div><div class="l-name">${L.name}${i === my ? '<span class="you">DU</span>' : ''}</div>
+        <div class="muted small">${count} ${count === 1 ? 'Person' : 'Personen'}</div></div>
+      <div class="l-min">${L.min} P.</div>
+    </li>`;
+  }).join('');
+}
+
+async function renderHistory() {
+  const box = $('#history');
+  box.innerHTML = '<p class="muted">Lade…</p>';
+  try {
+    const h = await rpc('my_history');
+    box.innerHTML = h.length ? h.map((r) => `
+      <div class="h-row">
+        <span class="h-res ${r.result}">${r.result === 'win' ? 'S' : r.result === 'loss' ? 'N' : 'U'}</span>
+        <div><b>gegen ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</div></div>
+        <span class="h-score">${r.my_score} : ${r.opp_score}</span>
+        <span class="pill ${r.delta > 0 ? 'good' : r.delta < 0 ? 'bad' : 'soft'}">${signed(r.delta)}</span>
+      </div>`).join('') : '<div class="empty">Noch keine Duelle. Ab in die Arena! ⚔️</div>';
+  } catch (e) { box.innerHTML = `<p class="muted">${esc(errText(e))}</p>`; }
+}
+
+function openUnitModal() {
+  const m = openModal(`
+    <h2>Bis wohin habt ihr gelernt?</h2>
+    <p class="muted small">Im Duell kommen nur Vokabeln dran, die ihr <b>beide</b> schon hattet.</p>
+    <div class="unit-picker" style="text-align:left;margin-top:14px"></div>
+    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-primary" data-ok>Speichern</button></div>`);
+  const get = unitPicker($('.unit-picker', m), S.me.band, S.me.unit_seq);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-ok]', m).onclick = async () => {
+    try {
+      await rpc('set_unit', { p_unit_seq: get() });
+      S.me.unit_seq = get();
+      closeModal();
+      renderMe();
+      toast('Gespeichert ✅');
+    } catch (e) { toast(errText(e)); }
+  };
+}
+
+function openSettings() {
+  const m = openModal(`
+    <h2>Einstellungen</h2>
+    <div style="display:grid;gap:10px;margin-top:16px">
+      <button class="btn btn-ghost" data-unit>📚 Unité ändern</button>
+      <button class="btn btn-ghost" data-sound>${Sound.on ? '🔇 Ton ausschalten' : '🔊 Ton einschalten'}</button>
+      <button class="btn btn-ghost" data-logout>🚪 Abmelden</button>
+    </div>
+    <p class="muted small" style="margin-top:14px">Zum Wieder-Anmelden brauchst du deinen Namen und deine PIN.</p>`);
+  $('[data-unit]', m).onclick = openUnitModal;
+  $('[data-sound]', m).onclick = () => { Sound.toggle(); closeModal(); };
+  $('[data-logout]', m).onclick = async () => {
+    if (!confirm('Wirklich abmelden? Du brauchst danach deinen Namen und deine PIN.')) return;
+    await rpc('logout_player').catch(() => {});
+    location.reload();
+  };
+}
+
+/* =====================================================================
+   Echtzeit
+   ===================================================================== */
+function subscribeLobby() {
+  if (S.lobbyChan) return;
+  S.lobbyChan = sb.channel('lobby', { config: { presence: { key: S.me.id } } });
+  S.lobbyChan
+    .on('presence', { event: 'sync' }, () => {
+      const st = S.lobbyChan.presenceState();
+      S.online = new Map(Object.entries(st).map(([k, v]) => [k, v.some((x) => x.status === 'duel') ? 'duel' : 'idle']));
+      renderListsSoon();
+    })
+    .subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') await S.lobbyChan.track({ status: S.duel ? 'duel' : 'idle' });
+    });
+
+  S.dbChan = sb.channel(`db-${S.me.id}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'challenges', filter: `to_player=eq.${S.me.id}` },
+      (p) => onIncoming(p.new))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'challenges', filter: `from_player=eq.${S.me.id}` },
+      (p) => onOutgoingUpdate(p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, (p) => onPlayerChange(p.new))
+    .subscribe();
+}
+
+function setPresence(status) { S.lobbyChan?.track({ status }).catch(() => {}); }
+
+function onPlayerChange(row) {
+  if (!row?.id) return;
+  S.players.set(row.id, { ...S.players.get(row.id), ...row });
+  if (row.id === S.me.id && !S.duel) {
+    S.me = { ...S.me, ...row };
+    renderMe();
+  }
+  renderListsSoon();
+}
+
+/* ---------- Herausfordern ---------- */
+async function challenge(pid) {
+  const opp = S.players.get(pid);
+  if (!opp || S.out || S.duel) return;
+  Sound.play('tap');
+  try {
+    const id = await rpc('create_challenge', { p_to: pid });
+    S.out = { id, opp };
+    const k = stakesFor(opp);
+    const m = openModal(`
+      <div class="ring">${ringSVG()}<div class="ring-inner">${avatar(opp)}</div></div>
+      <h2>Herausforderung gesendet!</h2>
+      <p class="muted">Warte auf <b>${esc(opp.name)}</b>…</p>
+      <div class="stake-big"><span class="pill good">Sieg ${signed(k.win)}</span><span class="pill bad">Niederlage ${signed(k.loss)}</span></div>
+      <div class="actions single"><button class="btn btn-ghost" data-x>Zurückziehen</button></div>`,
+    { dismissable: false, onClose: () => { if (S.out?.id === id) { rpc('cancel_challenge', { p_id: id }).catch(() => {}); S.out = null; } } });
+    const bar = $('.ring .bar', m);
+    const stopRing = countdown(CHALLENGE_SECS, (f) => { bar.style.strokeDashoffset = 339.3 * (1 - f); }, () => {
+      if (S.out?.id === id) { closeModal(); toast(`${opp.name} hat nicht reagiert. Versuch's nochmal!`); }
+    });
+    // Fallback falls Echtzeit hakt: alle 2,5 s nachsehen
+    const poll = setInterval(async () => {
+      if (S.out?.id !== id) return clearInterval(poll);
+      const { data } = await sb.from('challenges').select('*').eq('id', id).maybeSingle();
+      if (data) onOutgoingUpdate(data);
+    }, 2500);
+    m.parentElement._stop = () => { stopRing(); clearInterval(poll); };
+    $('[data-x]', m).onclick = closeModal;
+  } catch (e) { toast(errText(e)); }
+}
+
+function onOutgoingUpdate(row) {
+  if (!S.out || row.id !== S.out.id) return;
+  const opp = S.out.opp;
+  if (row.status === 'accepted' && row.duel_id) {
+    S.out = null;
+    closeModal();
+    startDuel(row.duel_id);
+  } else if (row.status === 'declined') {
+    S.out = null;
+    closeModal();
+    toast(`${opp.name} hat abgelehnt 😅 – vielleicht später!`);
+  }
+}
+
+/* ---------- Herausgefordert werden ---------- */
+async function checkPendingIncoming() {
+  const { data } = await sb.from('challenges').select('*')
+    .eq('to_player', S.me.id).eq('status', 'pending')
+    .order('created_at', { ascending: false }).limit(1);
+  if (data?.[0] && new Date(data[0].expires_at) > Date.now() - 5000) onIncoming(data[0]);
+}
+
+let titleFlash;
+function onIncoming(row) {
+  if (!row) return;
+  if (row.status !== 'pending') {
+    if (S.incoming?.id === row.id) { S.incoming = null; closeModal(); if (row.status === 'cancelled') toast('Die Herausforderung wurde zurückgezogen.'); }
+    return;
+  }
+  if (S.duel || S.incoming || S.out) return;
+  const from = S.players.get(row.from_player);
+  if (!from) { loadPlayers().then(() => S.players.get(row.from_player) && onIncoming(row)); return; }
+  S.incoming = row;
+  const k = stakesFor(from);
+  const lvl = levelOf(from.points);
+  Sound.play('ping');
+  if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+  if (document.hidden) {
+    const t = document.title; let on = false;
+    clearInterval(titleFlash);
+    titleFlash = setInterval(() => { document.title = (on = !on) ? '⚔️ Herausforderung!' : t; if (!document.hidden) { clearInterval(titleFlash); document.title = t; } }, 900);
+  }
+  const m = openModal(`
+    <div class="ring shake-in">${ringSVG()}<div class="ring-inner">${avatar(from)}</div></div>
+    <h2>${esc(from.name)} fordert dich heraus!</h2>
+    <p class="muted">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${from.points} Punkte</p>
+    <div class="stake-big"><span class="pill good">Sieg ${signed(k.win)}</span><span class="pill bad">Niederlage ${signed(k.loss)}</span></div>
+    <div class="actions"><button class="btn btn-ghost" data-no>Ablehnen</button><button class="btn btn-duel" data-yes>⚔️ Annehmen</button></div>`,
+  { dismissable: false, onClose: () => { if (S.incoming?.id === row.id) S.incoming = null; } });
+  const bar = $('.ring .bar', m);
+  const secs = Math.max(5, Math.min(CHALLENGE_SECS, (new Date(row.expires_at) - Date.now()) / 1000 || CHALLENGE_SECS));
+  m.parentElement._stop = countdown(secs, (f) => { bar.style.strokeDashoffset = 339.3 * (1 - f); }, () => { if (S.incoming?.id === row.id) closeModal(); });
+  $('[data-no]', m).onclick = async () => {
+    rpc('respond_challenge', { p_id: row.id, p_accept: false }).catch(() => {});
+    closeModal();
+  };
+  $('[data-yes]', m).onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      const duelId = await rpc('respond_challenge', { p_id: row.id, p_accept: true });
+      S.incoming = null;
+      closeModal();
+      startDuel(duelId);
+    } catch (ex) { closeModal(); toast(errText(ex)); }
+  };
+}
+
+/* =====================================================================
+   Duell
+   ===================================================================== */
+async function startDuel(duelId, { resume = false } = {}) {
+  if (S.duel?.id === duelId) return;
+  closeModal();
+  S.out = null; S.incoming = null;
+  const { data: d, error } = await sb.from('duels').select('*').eq('id', duelId).single();
+  if (error) { toast(errText(error)); return; }
+  const iAmP1 = d.p1 === S.me.id;
+  const oppId = iAmP1 ? d.p2 : d.p1;
+  if (!S.players.get(oppId)) await loadPlayers();
+  const opp = S.players.get(oppId) || { id: oppId, name: '???', points: 0, hue: 0 };
+  S.duel = {
+    id: duelId, d, iAmP1, opp, q: null, locked: false, done: false, ended: false,
+    myScore: iAmP1 ? d.p1_score : d.p2_score, oppScore: iAmP1 ? d.p2_score : d.p1_score,
+    stopTimer: null, poll: null, waitPoll: null, chan: null,
+  };
+  setPresence('duel');
+
+  S.duel.chan = sb.channel(`duel-${duelId}`)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'duels', filter: `id=eq.${duelId}` },
+      (p) => onDuelRow(p.new))
+    .subscribe();
+  S.duel.poll = setInterval(async () => {
+    if (!S.duel || S.duel.id !== duelId) return;
+    const { data } = await sb.from('duels').select('*').eq('id', duelId).maybeSingle();
+    if (data) onDuelRow(data);
+  }, 3000);
+
+  show('duel');
+  $('#q-stage').hidden = false;
+  $('#wait-stage').hidden = true;
+  renderFighters();
+  if (d.status === 'finished') return endDuel();
+  if (!resume) await playIntro();
+  nextQuestion();
+}
+
+function renderFighters() {
+  const D = S.duel;
+  const lvlMe = levelOf(S.me.points), lvlOpp = levelOf(D.opp.points);
+  $('#d-me').innerHTML = `<div class="f-top">${avatar(S.me)}<span class="f-name">${esc(S.me.name)}</span><span class="f-score" id="f-score-me">${D.myScore}</span></div><div class="lane" id="lane-me">${'<i></i>'.repeat(Q_COUNT)}</div>`;
+  $('#d-opp').innerHTML = `<div class="f-top">${avatar(D.opp)}<span class="f-name">${esc(D.opp.name)}</span><span class="f-score" id="f-score-opp">${D.oppScore}</span></div><div class="lane" id="lane-opp">${'<i></i>'.repeat(Q_COUNT)}</div>`;
+  $('#d-me').title = `${LEVELS[lvlMe].name}`;
+  $('#d-opp').title = `${LEVELS[lvlOpp].name}`;
+  paintLanes();
+}
+
+function paintLanes() {
+  const D = S.duel;
+  const mine = D.iAmP1 ? D.d.p1_answers : D.d.p2_answers;
+  const theirs = D.iAmP1 ? D.d.p2_answers : D.d.p1_answers;
+  const paint = (lane, arr, cur) => $$('i', lane).forEach((el, i) => {
+    el.className = i < arr.length ? (arr[i].c ? 'ok' : 'ko') : i === cur ? 'now' : '';
+  });
+  paint($('#lane-me'), mine, D.q && !D.done ? D.q.idx : -1);
+  paint($('#lane-opp'), theirs, theirs.length < Q_COUNT ? theirs.length : -1);
+}
+
+function onDuelRow(row) {
+  const D = S.duel;
+  if (!D || row.id !== D.id) return;
+  // eigene Antworten nicht durch einen älteren Stand überschreiben
+  const mineKey = D.iAmP1 ? 'p1_answers' : 'p2_answers';
+  if ((row[mineKey]?.length || 0) < (D.d[mineKey]?.length || 0)) row = { ...row, [mineKey]: D.d[mineKey] };
+  D.d = row;
+  const oppScore = D.iAmP1 ? row.p2_score : row.p1_score;
+  if (oppScore !== D.oppScore) {
+    animateNumber($('#f-score-opp'), D.oppScore, oppScore, 500);
+    D.oppScore = oppScore;
+  }
+  paintLanes();
+  if (D.done) updateWaitText();
+  if (row.status === 'finished') endDuel();
+}
+
+async function playIntro() {
+  const D = S.duel;
+  const intro = $('#intro');
+  const side = (p) => {
+    const l = levelOf(p.points);
+    return `${avatar(p)}<div class="intro-name">${esc(p.name)}</div><div class="intro-lvl">${LEVELS[l].icon} ${LEVELS[l].name} · ${p.points} P.</div>`;
+  };
+  $('#intro-me').innerHTML = side(S.me);
+  $('#intro-opp').innerHTML = side(D.opp);
+  $('#intro-count').innerHTML = '';
+  intro.hidden = false;
+  // Animationen neu starten
+  $$('.intro-side, .intro-vs span', intro).forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+  Sound.play('go');
+  await sleep(1300);
+  for (const t of ['3', '2', '1']) {
+    $('#intro-count').innerHTML = `<span>${t}</span>`;
+    Sound.play('tick');
+    await sleep(620);
+  }
+  $('#intro-count').innerHTML = '<span>Allez !</span>';
+  Sound.play('go');
+  await sleep(500);
+  intro.hidden = true;
+}
+
+async function nextQuestion() {
+  const D = S.duel;
+  if (!D || D.ended) return;
+  let q;
+  for (let attempt = 0; ; attempt++) {
+    try { q = await rpc('next_question', { p_duel: D.id }); break; } catch (e) {
+      if (attempt >= 3) { toast(errText(e)); return; }
+      await sleep(1200);
+    }
+  }
+  if (!S.duel || S.duel !== D) return;
+  if (q.done) return showWaiting();
+  D.q = q;
+  D.locked = false;
+  $('#q-count').textContent = `${q.idx + 1} / ${Q_COUNT}`;
+  $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  const card = $('#q-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  $('#q-prompt').textContent = q.prompt;
+  $('#options').innerHTML = q.options.map((o, i) =>
+    `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
+  paintLanes();
+  const fill = $('#timer-fill');
+  const left = Math.max(1, Q_TIME - (q.elapsed || 0));
+  let warned = false;
+  D.stopTimer = countdown(left, (f, secs) => {
+    fill.style.transform = `scaleX(${(secs / Q_TIME).toFixed(4)})`;
+    if (!warned && secs < 3.2) { warned = true; Sound.play('tick'); }
+  }, () => answer(-1));
+}
+
+async function answer(choice) {
+  const D = S.duel;
+  if (!D || D.locked || !D.q) return;
+  D.locked = true;
+  D.stopTimer?.();
+  const btns = $$('#options .opt');
+  btns.forEach((b) => { b.disabled = true; });
+  if (choice >= 0) Sound.play('tap');
+  let r;
+  try {
+    r = await rpc('submit_answer', { p_duel: D.id, p_idx: D.q.idx, p_choice: choice });
+  } catch (e) {
+    if (String(e.message).includes('DUEL_OVER')) return endDuel();
+    toast(errText(e));
+    D.locked = false;
+    return nextQuestion();
+  }
+  btns.forEach((b, i) => {
+    if (i === r.correct_index) b.classList.add('right');
+    else if (i === choice) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  const fp = document.createElement('div');
+  fp.className = `float-pts ${r.correct ? '' : 'miss'}`;
+  fp.textContent = r.correct ? `+${r.points}` : choice < 0 ? 'Zeit um!' : 'Raté !';
+  $('#q-card').append(fp);
+  setTimeout(() => fp.remove(), 1100);
+  Sound.play(r.correct ? 'right' : 'wrong');
+  if (!r.correct && navigator.vibrate) navigator.vibrate(120);
+
+  const key = D.iAmP1 ? 'p1_answers' : 'p2_answers';
+  D.d = { ...D.d, [key]: [...D.d[key], { c: r.correct, s: r.points }] };
+  animateNumber($('#f-score-me'), D.myScore, D.myScore + r.points, 500);
+  D.myScore += r.points;
+  D.q = r.finished ? null : D.q;
+  paintLanes();
+
+  await sleep(r.correct ? 850 : 1700);
+  if (S.duel !== D || D.ended) return;
+  if (r.finished) showWaiting(); else nextQuestion();
+}
+
+function showWaiting() {
+  const D = S.duel;
+  if (!D || D.ended) return;
+  D.done = true;
+  D.stopTimer?.();
+  $('#q-stage').hidden = true;
+  $('#wait-stage').hidden = false;
+  paintLanes();
+  updateWaitText();
+  clearInterval(D.waitPoll);
+  D.waitPoll = setInterval(async () => {
+    if (S.duel !== D || D.ended) return clearInterval(D.waitPoll);
+    try {
+      const ok = await rpc('claim_timeout', { p_duel: D.id });
+      if (ok) endDuel();
+    } catch { /* weiter warten */ }
+  }, 5000);
+}
+
+function updateWaitText() {
+  const D = S.duel;
+  const theirs = D.iAmP1 ? D.d.p2_answers : D.d.p1_answers;
+  $('#wait-text').textContent = theirs.length >= Q_COUNT
+    ? 'Wird ausgewertet…'
+    : `Warte auf ${D.opp.name}… (${theirs.length} / ${Q_COUNT} beantwortet)`;
+}
+
+async function endDuel() {
+  const D = S.duel;
+  if (!D || D.ended) return;
+  D.ended = true;
+  D.stopTimer?.();
+  clearInterval(D.poll);
+  clearInterval(D.waitPoll);
+  if (D.chan) sb.removeChannel(D.chan);
+  $('#intro').hidden = true;
+
+  let d = D.d;
+  if (d.status !== 'finished') {
+    for (let i = 0; i < 6; i++) {
+      const { data } = await sb.from('duels').select('*').eq('id', D.id).single();
+      d = data;
+      if (d?.status === 'finished') break;
+      await sleep(800);
+    }
+  }
+  const review = await rpc('get_duel_review', { p_duel: D.id }).catch(() => []);
+  const before = { ...S.me };
+  S.me = await rpc('get_me');
+  S.duel = null;
+  setPresence('idle');
+  await loadPlayers();
+  renderLists();
+  renderMe();
+  showResult(d, D, before, review || []);
+}
+
+function showResult(d, D, before, review) {
+  const iAmP1 = D.iAmP1;
+  const myScore = iAmP1 ? d.p1_score : d.p2_score;
+  const oppScore = iAmP1 ? d.p2_score : d.p1_score;
+  const myCorrect = iAmP1 ? d.p1_correct : d.p2_correct;
+  const oppCorrect = iAmP1 ? d.p2_correct : d.p1_correct;
+  const delta = (iAmP1 ? d.p1_delta : d.p2_delta) ?? 0;
+  const oppBefore = iAmP1 ? d.p2_points_before : d.p1_points_before;
+  const outcome = d.winner == null ? 'draw' : d.winner === S.me.id ? 'win' : 'loss';
+  const lvlBefore = levelOf(before.points);
+  const lvlAfter = levelOf(S.me.points);
+  const beatHigher = outcome === 'win' && levelOf(oppBefore ?? 0) > lvlBefore;
+  const opp = D.opp;
+
+  const hero = {
+    win: ['🏆', 'Victoire !', beatHigher ? `Wahnsinn! Du hast ${esc(opp.name)} auf einem höheren Niveau geschlagen – Bonuspunkte! 🚀` : `Stark! Du hast ${esc(opp.name)} besiegt.`],
+    loss: ['💪', 'Défaite…', `${esc(opp.name)} war diesmal schneller. Revanche?`],
+    draw: ['🤝', 'Égalité !', 'Punktgleich – das war knapp!'],
+  }[outcome];
+  const rh = $('#result-hero');
+  rh.className = `result-hero ${outcome}`;
+  rh.innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
+
+  $('#result-score').innerHTML = `
+    <div class="rs-side ${outcome === 'win' ? 'winner' : ''}">${avatar(S.me)}<b>${esc(S.me.name)}</b><span class="num">${myScore}</span><span class="sub">${myCorrect} / ${Q_COUNT} richtig</span></div>
+    <div class="rs-mid">VS</div>
+    <div class="rs-side ${outcome === 'loss' ? 'winner' : ''}">${avatar(opp)}<b>${esc(opp.name)}</b><span class="num">${oppScore}</span><span class="sub">${oppCorrect} / ${Q_COUNT} richtig</span></div>`;
+
+  const L = LEVELS[lvlAfter];
+  const next = LEVELS[lvlAfter + 1];
+  const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
+  const notes = [];
+  if (myCorrect) notes.push(`inkl. +${myCorrect} für richtige Antworten`);
+  if (d.counted === false) notes.push(`Heute schon 3× gegen ${esc(opp.name)} gespielt – nur der Antwort-Bonus zählt. Fordere jemand anderen heraus!`);
+  $('#result-points').innerHTML = `
+    <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
+    <div class="delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" id="delta-num">±0</div>
+    <div class="delta-note">${notes.join(' · ')}</div>
+    <div class="lvl-change">${badge(lvlAfter, 48, true)} <div style="text-align:left"><div>${L.name}</div><div class="muted small"><span id="res-pts">${before.points}</span> Punkte</div></div></div>
+    <div class="progress"><i id="res-bar" style="transform:scaleX(${lvlAfter === lvlBefore ? Math.max(0.02, fracOf(before.points)) : 0.02})"></i></div>
+    <div class="next-lvl">${next ? `Noch <b>${next.min - S.me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Légende erreicht! 🌟'}</div>
+    ${lvlAfter < lvlBefore ? `<p class="muted small">Niveau verloren: ${LEVELS[lvlBefore].name} → ${L.name}. Hol es dir zurück!</p>` : ''}`;
+
+  $('#review').innerHTML = review.map((r) => `
+    <li>
+      <span class="mark ${r.mine ? 'ok' : 'ko'}">${r.mine ? '✓' : '✗'}</span>
+      <div><div class="q">${esc(r.prompt)}</div><div><span class="a">${esc(r.answer)}</span>
+        ${!r.mine && r.mine_text ? ` <span class="yours">${esc(r.mine_text)}</span>` : ''}</div></div>
+      <span class="oppm" title="${esc(opp.name)}">${esc(initials(opp.name))} ${r.opp ? '✓' : '✗'}</span>
+    </li>`).join('');
+
+  $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
+  $('#btn-rematch').onclick = () => {
+    show('lobby');
+    if (S.online.get(opp.id) === 'idle') challenge(opp.id);
+    else toast(`${opp.name} ist gerade nicht verfügbar.`);
+  };
+
+  show('result');
+  Sound.play(outcome === 'win' ? 'win' : outcome === 'loss' ? 'lose' : 'tap');
+  if (outcome === 'win') confetti();
+  setTimeout(() => {
+    animateNumber($('#delta-num'), 0, delta, 1200, signed);
+    animateNumber($('#res-pts'), before.points, S.me.points, 1200);
+    $('#res-bar').style.transform = `scaleX(${Math.max(0.02, fracOf(S.me.points))})`;
+  }, 350);
+  if (lvlAfter > lvlBefore) setTimeout(() => levelUp(lvlAfter), 1900);
+}
+
+function levelUp(lvl) {
+  const L = LEVELS[lvl];
+  const m = openModal(`
+    <div class="levelup">
+      ${badge(lvl, 150, true)}
+      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Neues Niveau!</p>
+      <h2>${L.icon} ${L.name}</h2>
+      <p class="muted">Niveau ${lvl + 1} von ${LEVELS.length}. Félicitations ! 🎉</p>
+      <div class="actions single"><button class="btn btn-gold" data-x>Weiter so!</button></div>
+    </div>`);
+  $('[data-x]', m).onclick = closeModal;
+  Sound.play('level');
+  confetti(240);
+}
+
+/* ---------- Tastatur & Klicks im Duell ---------- */
+$('#options').addEventListener('click', (e) => {
+  const b = e.target.closest('.opt');
+  if (b && !b.disabled) answer(+b.dataset.i);
+});
+document.addEventListener('keydown', (e) => {
+  if (!S.duel || S.duel.locked || !$('#v-duel').classList.contains('is-active')) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 4) answer(n - 1);
+});
+$('#btn-forfeit').addEventListener('click', () => {
+  const D = S.duel;
+  if (!D) return;
+  const m = openModal(`
+    <h2>Wirklich aufgeben?</h2>
+    <p class="muted">Alle restlichen Fragen zählen dann als falsch.</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Weiterkämpfen</button><button class="btn btn-duel" data-ok>Aufgeben</button></div>`);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-ok]', m).onclick = async () => {
+    closeModal();
+    D.stopTimer?.();
+    D.locked = true;
+    await rpc('forfeit_duel', { p_duel: D.id }).catch(() => {});
+    showWaiting();
+  };
+});
+
+init();

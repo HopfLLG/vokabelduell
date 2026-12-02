@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090c22">
+  <title>Vokabelduell · Le Duel des Mots</title>
+  <meta name="description" content="Französisch-Vokabelduell für deine Klasse">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Unbounded:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="glow glow-a" aria-hidden="true"></div>
+  <div class="glow glow-b" aria-hidden="true"></div>
+
+  <main id="app">
+    <!-- Laden -->
+    <section id="v-loading" class="view is-active">
+      <div class="loader">
+        <div class="logo-mark big"></div>
+        <p class="muted">Chargement…</p>
+      </div>
+    </section>
+
+    <!-- Konfiguration fehlt -->
+    <section id="v-config" class="view">
+      <div class="card narrow">
+        <h2>Fast geschafft!</h2>
+        <p>Trage in <code>js/config.js</code> die Supabase-URL und den anon/publishable Key ein. Die Anleitung steht in <code>ANLEITUNG.md</code>.</p>
+      </div>
+    </section>
+
+    <!-- Start / Anmeldung -->
+    <section id="v-setup" class="view">
+      <div class="setup-grid">
+        <div class="hero">
+          <div class="hero-logo">
+            <div class="logo-mark big"></div>
+            <div>
+              <h1 class="title">Vokabel<span>duell</span></h1>
+              <p class="subtitle">Le Duel des Mots</p>
+            </div>
+          </div>
+          <p class="hero-claim">Fordere deine Klasse heraus.<br>Sammle Punkte. <em>Werde Légende.</em></p>
+          <div class="badge-marquee" id="hero-badges" aria-hidden="true"></div>
+          <ul class="hero-points">
+            <li><b>⚔️ 10 Fragen</b> pro Duell, live gegeneinander</li>
+            <li><b>📈 Höheres Niveau besiegt?</b> Das gibt richtig viele Punkte!</li>
+            <li><b>📚 Nur Vokabeln,</b> die ihr beide schon gelernt habt</li>
+          </ul>
+        </div>
+
+        <div class="card setup-card">
+          <div class="seg" role="tablist">
+            <button class="seg-btn is-on" data-mode="new" role="tab">Neu hier</button>
+            <button class="seg-btn" data-mode="login" role="tab">Ich war schon dabei</button>
+          </div>
+
+          <form id="f-new" class="form" autocomplete="off">
+            <label class="field">
+              <span>Deine Klasse</span>
+              <select name="class" class="class-select" required></select>
+            </label>
+            <label class="field">
+              <span>Klassencode <small>(bekommst du von deiner Lehrkraft)</small></span>
+              <input name="code" required autocapitalize="off" spellcheck="false" placeholder="z. B. croissant">
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Dein Name</span>
+                <input name="name" required minlength="2" maxlength="24" placeholder="Vorname + Initiale">
+              </label>
+              <label class="field pin">
+                <span>Geheim-PIN</span>
+                <input name="pin" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••">
+              </label>
+            </div>
+            <div class="field">
+              <span>Bis zu welcher Unité habt ihr gelernt?</span>
+              <div class="unit-picker" data-for="new"><p class="muted small">Wähle zuerst deine Klasse.</p></div>
+            </div>
+            <p class="hint">Merke dir Name und PIN – damit kannst du dich auch auf einem anderen Gerät anmelden.</p>
+            <button class="btn btn-primary btn-xl" type="submit">C'est parti ! <span aria-hidden="true">→</span></button>
+            <p class="form-error" role="alert"></p>
+          </form>
+
+          <form id="f-login" class="form" autocomplete="off" hidden>
+            <label class="field">
+              <span>Deine Klasse</span>
+              <select name="class" class="class-select" required></select>
+            </label>
+            <label class="field">
+              <span>Dein Name</span>
+              <input name="name" required placeholder="So wie bei der Anmeldung">
+            </label>
+            <label class="field pin">
+              <span>Geheim-PIN</span>
+              <input name="pin" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••">
+            </label>
+            <button class="btn btn-primary btn-xl" type="submit">Weiterspielen <span aria-hidden="true">→</span></button>
+            <p class="form-error" role="alert"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section id="v-lobby" class="view">
+      <header class="topbar">
+        <div class="brand"><div class="logo-mark"></div><span>Vokabel<b>duell</b></span></div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btn-sound" title="Ton an/aus" aria-label="Ton an/aus"></button>
+          <button class="icon-btn" id="btn-settings" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+        </div>
+      </header>
+
+      <div class="lobby-grid">
+        <aside class="me-col">
+          <div class="card me-card" id="me-card"></div>
+        </aside>
+
+        <div class="main-col">
+          <nav class="tabs" role="tablist">
+            <button class="tab is-on" data-tab="arena">⚔️ <span>Arena</span></button>
+            <button class="tab" data-tab="board">🏆 <span>Classement</span></button>
+            <button class="tab" data-tab="levels">🗼 <span>Niveaux</span></button>
+            <button class="tab" data-tab="history">📜 <span>Verlauf</span></button>
+          </nav>
+
+          <div class="tab-panel is-on" data-panel="arena">
+            <div class="panel-head">
+              <div>
+                <h2>Wen forderst du heraus?</h2>
+                <p class="muted small">Grün = gerade online. Die Zahlen zeigen, was du bei Sieg oder Niederlage bekommst.</p>
+              </div>
+              <div class="seg small scope-seg">
+                <button class="seg-btn is-on" data-scope="class">Meine Klasse</button>
+                <button class="seg-btn" data-scope="all">Ganze Schule</button>
+              </div>
+            </div>
+            <div class="player-list" id="arena-list"></div>
+          </div>
+
+          <div class="tab-panel" data-panel="board">
+            <div class="panel-head">
+              <h2>Classement</h2>
+              <div class="seg small scope-seg">
+                <button class="seg-btn is-on" data-scope="class">Meine Klasse</button>
+                <button class="seg-btn" data-scope="all">Ganze Schule</button>
+              </div>
+            </div>
+            <div class="podium" id="podium"></div>
+            <ol class="board" id="board"></ol>
+          </div>
+
+          <div class="tab-panel" data-panel="levels">
+            <div class="panel-head">
+              <h2>Der Weg zur Légende</h2>
+            </div>
+            <div class="levels-wrap">
+              <ol class="ladder" id="ladder"></ol>
+              <div class="card rules">
+                <h3>So gibt's Punkte</h3>
+                <ul>
+                  <li><span class="pill good">+20</span> Sieg gegen gleiches Niveau</li>
+                  <li><span class="pill good">+10</span> extra für <b>jedes Niveau</b>, das dein Gegner über dir steht</li>
+                  <li><span class="pill bad">−10</span> Niederlage gegen gleiches Niveau</li>
+                  <li><span class="pill bad">−8</span> extra pro Niveau, wenn du gegen <b>Tiefere</b> verlierst</li>
+                  <li><span class="pill soft">±4</span> pro Niveau bei Unentschieden (Tiefere gewinnen)</li>
+                  <li><span class="pill gold">+1</span> für jede richtige Antwort – immer!</li>
+                </ul>
+                <p class="muted small">Gegen dieselbe Person zählen pro Tag nur 3 Duelle voll. Schnelle richtige Antworten bringen im Duell mehr Duell-Punkte (100 + bis zu 50 Tempo-Bonus).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="history">
+            <div class="panel-head"><h2>Deine letzten Duelle</h2></div>
+            <div id="history" class="history"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Duell -->
+    <section id="v-duel" class="view">
+      <div class="duel">
+        <div class="duel-head">
+          <div class="fighter me" id="d-me"></div>
+          <div class="duel-vs">VS</div>
+          <div class="fighter opp" id="d-opp"></div>
+        </div>
+
+        <div class="q-stage" id="q-stage">
+          <div class="q-meta">
+            <span class="q-count" id="q-count">1 / 10</span>
+            <span class="q-dir" id="q-dir"></span>
+          </div>
+          <div class="timer"><div class="timer-fill" id="timer-fill"></div></div>
+          <div class="q-card" id="q-card">
+            <p class="q-prompt" id="q-prompt"></p>
+          </div>
+          <div class="options" id="options"></div>
+          <button class="link-btn" id="btn-forfeit">Aufgeben</button>
+        </div>
+
+        <div class="wait-stage" id="wait-stage" hidden>
+          <div class="wait-orb"><div class="logo-mark big"></div></div>
+          <h2>Fertig! 🎉</h2>
+          <p class="muted" id="wait-text">Warte auf deinen Gegner…</p>
+        </div>
+      </div>
+
+      <!-- VS-Intro -->
+      <div class="intro" id="intro" hidden>
+        <div class="intro-side left" id="intro-me"></div>
+        <div class="intro-vs"><span>VS</span></div>
+        <div class="intro-side right" id="intro-opp"></div>
+        <div class="intro-count" id="intro-count"></div>
+      </div>
+    </section>
+
+    <!-- Ergebnis -->
+    <section id="v-result" class="view">
+      <div class="result">
+        <div class="result-hero" id="result-hero"></div>
+        <div class="card result-score" id="result-score"></div>
+        <div class="card result-points" id="result-points"></div>
+        <div class="result-actions">
+          <button class="btn btn-duel" id="btn-rematch">⚔️ Revanche</button>
+          <button class="btn btn-ghost" id="btn-back">Zur Arena</button>
+        </div>
+        <div class="card review">
+          <h3>Nochmal anschauen</h3>
+          <ol id="review"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
