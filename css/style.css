@@ -464,3 +464,4 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .glow { animation: none; }
 }
+.q-bonus { font-family: var(--body); font-size: .78rem; margin-left: 6px; vertical-align: 2px; }

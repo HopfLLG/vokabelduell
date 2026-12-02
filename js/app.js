@@ -596,7 +596,7 @@ async function renderHistory() {
 function openUnitModal() {
   const m = openModal(`
     <h2>Bis wohin habt ihr gelernt?</h2>
-    <p class="muted small">Im Duell kommen nur Vokabeln dran, die ihr <b>beide</b> schon hattet.</p>
+    <p class="muted small">Im Duell kommen nur Vokabeln dran, die ihr <b>beide</b> schon hattet. Wörter aus späteren Bänden bringen mehr Punkte: À plus! 2–3 <b>+2</b>, À plus! 4 <b>+3</b> pro richtiger Antwort.</p>
     <div class="unit-picker" style="text-align:left;margin-top:14px"></div>
     <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-primary" data-ok>Speichern</button></div>`);
   const get = unitPicker($('.unit-picker', m), S.me.band, S.me.unit_seq);
@@ -882,7 +882,8 @@ async function nextQuestion() {
   if (q.done) return showWaiting();
   D.q = q;
   D.locked = false;
-  $('#q-count').textContent = `${q.idx + 1} / ${Q_COUNT}`;
+  $('#q-count').innerHTML = `${q.idx + 1} / ${Q_COUNT}` +
+    (q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} Bonuswort +${q.bonus}</span>` : '');
   $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
   const card = $('#q-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
@@ -1030,7 +1031,8 @@ function showResult(d, D, before, review) {
   const next = LEVELS[lvlAfter + 1];
   const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
   const notes = [];
-  if (myCorrect) notes.push(`inkl. +${myCorrect} für richtige Antworten`);
+  const myBonus = (iAmP1 ? d.p1_bonus : d.p2_bonus) ?? myCorrect;
+  if (myBonus) notes.push(`inkl. +${myBonus} Wort-Bonus für ${myCorrect} richtige Antworten`);
   if (d.counted === false) notes.push(`Heute schon 3× gegen ${esc(opp.name)} gespielt – nur der Antwort-Bonus zählt. Fordere jemand anderen heraus!`);
   $('#result-points').innerHTML = `
     <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
