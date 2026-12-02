@@ -83,6 +83,7 @@ async function rpc(fn, args = {}) {
 }
 
 function show(view) {
+  document.body.dataset.view = view;
   $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `v-${view}`));
   window.scrollTo({ top: 0 });
 }
@@ -103,7 +104,7 @@ function initials(name) {
 function avatar(p, dot = null) {
   const h = p?.hue ?? 220;
   const d = dot ? `<i class="dot ${dot}"></i>` : '';
-  return `<span class="avatar" style="background:linear-gradient(135deg,hsl(${h} 85% 62%),hsl(${(h + 45) % 360} 75% 42%))">${esc(initials(p?.name || '?'))}${d}</span>`;
+  return `<span class="avatar" style="background:linear-gradient(135deg,hsl(${h} 60% 68%),hsl(${(h + 40) % 360} 50% 50%))">${esc(initials(p?.name || '?'))}${d}</span>`;
 }
 
 let badgeId = 0;
@@ -114,9 +115,9 @@ function badge(lvl, size = 56, glow = false) {
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${L.c[0]}"/><stop offset="1" stop-color="${L.c[1]}"/></linearGradient></defs>
       <path d="M50 3 L91 26 L91 74 L50 97 L9 74 L9 26 Z" fill="url(#${id})"/>
-      <path d="M50 13 L82 31 L82 69 L50 87 L18 69 L18 31 Z" fill="rgba(9,12,34,.5)" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/>
-      ${size >= 40 ? `<circle cx="50" cy="90" r="11" fill="url(#${id})" stroke="#0b0f2a" stroke-width="3"/>
-      <text x="50" y="94.3" font-size="12" text-anchor="middle" font-weight="900" fill="#14102a" font-family="Unbounded, sans-serif">${lvl + 1}</text>` : ''}
+      <path d="M50 13 L82 31 L82 69 L50 87 L18 69 L18 31 Z" fill="rgba(255,255,255,.72)" stroke="rgba(255,255,255,.95)" stroke-width="1.5"/>
+      ${size >= 40 ? `<circle cx="50" cy="90" r="11" fill="url(#${id})" stroke="#ffffff" stroke-width="3"/>
+      <text x="50" y="94.3" font-size="12" text-anchor="middle" font-weight="900" fill="#ffffff" font-family="Nunito, sans-serif">${lvl + 1}</text>` : ''}
     </svg>
     <span class="emoji" style="font-size:${Math.round(size * 0.4)}px">${L.icon}</span>
   </span>`;
@@ -216,14 +217,15 @@ function startBackground() {
       x: Math.random() * W, y: Math.random() * H,
       s: (12 + Math.random() * 22) * dpr,
       v: (0.08 + Math.random() * 0.22) * dpr,
-      a: 0.025 + Math.random() * 0.035,
+      a: 0.05 + Math.random() * 0.06,
+      gold: Math.random() < 0.35,
     }));
   };
   const draw = () => {
     ctx.clearRect(0, 0, W, H);
     for (const it of items) {
-      ctx.font = `700 ${it.s}px Unbounded, sans-serif`;
-      ctx.fillStyle = `rgba(255,255,255,${it.a})`;
+      ctx.font = `italic 700 ${it.s}px 'Playfair Display', Georgia, serif`;
+      ctx.fillStyle = it.gold ? `rgba(168,132,60,${it.a})` : `rgba(74,98,196,${it.a})`;
       ctx.fillText(it.w, it.x, it.y);
     }
   };
@@ -248,7 +250,7 @@ function confetti(n = 180) {
   const ctx = cv.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-  const colors = ['#3d5cff', '#ffffff', '#ff3d61', '#ffcb57', '#2ee6a6', '#b388ff'];
+  const colors = ['#5f79db', '#9fb2f2', '#c2a05a', '#e8d6a6', '#ffffff', '#d0607a'];
   const ps = Array.from({ length: n }, () => ({
     x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3,
     y: cv.height * 0.35,
@@ -294,7 +296,7 @@ function closeModal() {
   m.remove();
 }
 const ringSVG = () => `
-  <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcb57"/><stop offset="1" stop-color="#ff3d61"/></linearGradient></defs>
+  <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c2a05a"/><stop offset="1" stop-color="#5f79db"/></linearGradient></defs>
     <circle class="track" cx="60" cy="60" r="54"/><circle class="bar" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>`;
 
 /* =====================================================================
