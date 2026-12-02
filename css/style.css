@@ -465,3 +465,5 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
   .glow { animation: none; }
 }
 .q-bonus { font-family: var(--body); font-size: .78rem; margin-left: 6px; vertical-align: 2px; }
+.unit-tip { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(232,214,166,.35); border: 1px solid rgba(194,160,90,.3); color: var(--ink-2); font-size: .86rem; line-height: 1.4; }
+.unit-tip b { color: var(--or-d); }
