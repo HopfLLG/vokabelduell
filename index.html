@@ -6,10 +6,15 @@
   <meta name="theme-color" content="#edecf1">
   <title>Vokabelduell · Le Duel des Mots</title>
   <meta name="description" content="Französisch-Vokabelduell für deine Klasse">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+  <link rel="icon" href="icons/favicon-48.png" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vokabelduell">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" href="fonts/Nunito-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="loading">
@@ -49,7 +54,9 @@
             <li><b>📈 Höheres Niveau besiegt?</b> Das gibt richtig viele Punkte!</li>
             <li><b>📚 Nur Vokabeln,</b> die ihr beide schon gelernt habt</li>
             <li><b>📝 Test in Sicht?</b> Übe gezielt ein Volet – gegen Leute, die für denselben Test lernen</li>
-            <li><b>⚡ Blitz-Battle:</b> bis zu 8 Leute, dieselben Wörter, 60 Sekunden</li>
+            <li><b>⚡ Blitz-Runde:</b> allein üben – 60 Sekunden, Combo, Wochen-Highscore</li>
+            <li><b>👥 Blitz-Battle:</b> bis zu 8 Leute, dieselben Wörter, 60 Sekunden</li>
+            <li><b>🏅 16 Erfolge</b>, eine Wörter-Sammlung und der Klassen-Cup jede Woche</li>
           </ul>
         </div>
 
@@ -113,6 +120,7 @@
       <header class="topbar">
         <div class="brand"><div class="logo-mark"></div><span>Vokabel<b>duell</b></span></div>
         <div class="topbar-actions">
+          <button class="icon-btn" id="btn-install" title="Als App installieren" aria-label="Als App installieren" hidden>📲</button>
           <button class="icon-btn" id="btn-sound" title="Ton an/aus" aria-label="Ton an/aus"></button>
           <button class="icon-btn" id="btn-settings" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
         </div>
@@ -126,8 +134,10 @@
         <div class="main-col">
           <nav class="tabs" role="tablist">
             <button class="tab is-on" data-tab="arena">⚔️ <span>Arena</span></button>
+            <button class="tab" data-tab="blitz">⚡ <span>Blitz</span></button>
             <button class="tab" data-tab="board">🏆 <span>Classement</span></button>
-            <button class="tab" data-tab="levels">🗼 <span>Niveaux</span></button>
+            <button class="tab" data-tab="collection">📚 <span>Sammlung</span></button>
+            <button class="tab" data-tab="badges">🏅 <span>Erfolge</span></button>
             <button class="tab" data-tab="history">📜 <span>Verlauf</span></button>
           </nav>
 
@@ -157,20 +167,58 @@
             <div class="player-list" id="arena-list"></div>
           </div>
 
-          <div class="tab-panel" data-panel="board">
-            <div class="panel-head">
-              <h2>Classement</h2>
-              <div class="seg small scope-seg">
+          <div class="tab-panel" data-panel="blitz">
+            <div class="blitz-hero card">
+              <div class="blitz-bolt" aria-hidden="true">⚡</div>
+              <div>
+                <h2>Blitz-Runde</h2>
+                <p class="muted">Allein üben, 60 Sekunden lang: so viele Wörter wie möglich. Fünf richtige in Folge ⇒ <b>×2</b>, zehn in Folge ⇒ <b>×3</b>. Ein Fehler – Combo weg.</p>
+                <div class="blitz-stats" id="blitz-stats"></div>
+                <button class="btn btn-blitz btn-xl" id="btn-blitz">⚡ C'est parti – 60 Sekunden!</button>
+                <p class="muted small" id="blitz-mode-note"></p>
+              </div>
+            </div>
+            <div class="panel-head" style="margin-top:20px">
+              <h2>Wochen-Highscore</h2>
+              <div class="seg small" id="blitz-scope">
                 <button class="seg-btn is-on" data-scope="class">Meine Klasse</button>
                 <button class="seg-btn" data-scope="all">Ganze Schule</button>
               </div>
             </div>
-            <div class="podium" id="podium"></div>
-            <ol class="board" id="board"></ol>
+            <ol class="board" id="blitz-board"></ol>
           </div>
 
-          <div class="tab-panel" data-panel="levels">
+          <div class="tab-panel" data-panel="board">
             <div class="panel-head">
+              <h2>Classement</h2>
+              <div class="seg small" id="board-seg">
+                <button class="seg-btn is-on" data-board="class">Klasse</button>
+                <button class="seg-btn" data-board="all">Schule</button>
+                <button class="seg-btn" data-board="week">Diese Woche</button>
+                <button class="seg-btn" data-board="cup">Klassen-Cup</button>
+              </div>
+            </div>
+            <div id="board-wrap">
+              <div class="podium" id="podium"></div>
+              <ol class="board" id="board"></ol>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="collection">
+            <div class="panel-head">
+              <div>
+                <h2>Deine Sammlung</h2>
+                <p class="muted small">Ein Wort ist <b>sicher</b>, wenn du es 3× richtig hattest. Hier erscheinen alle Wörter, die dir im Spiel schon begegnet sind – tippe drauf für die Übersetzung.</p>
+              </div>
+              <div class="legend"><span class="lg s0"></span>falsch <span class="lg s1"></span>angefangen <span class="lg s3"></span>sicher</div>
+            </div>
+            <div id="collection" class="collection"></div>
+          </div>
+
+          <div class="tab-panel" data-panel="badges">
+            <div class="panel-head"><h2>Erfolge</h2><span class="pill gold" id="badge-count"></span></div>
+            <div class="ach-grid" id="ach-grid"></div>
+            <div class="panel-head" style="margin-top:26px">
               <h2>Der Weg zur Légende</h2>
             </div>
             <div class="levels-wrap">
@@ -183,7 +231,8 @@
                   <li><span class="pill bad">−10</span> Niederlage gegen gleiches Niveau</li>
                   <li><span class="pill bad">−8</span> extra pro Niveau, wenn du gegen <b>Tiefere</b> verlierst</li>
                   <li><span class="pill soft">±4</span> pro Niveau bei Unentschieden (Tiefere gewinnen)</li>
-                  <li><span class="pill gold">⚡</span> <b>Blitz-Battle:</b> Wort-Bonus für jede richtige Antwort, dazu <b>+5 für jede Person</b>, die du hinter dir lässt. Pro Tag zählen 5 Battles.</li>
+                  <li><span class="pill gold">⚡</span> <b>Blitz-Runde:</b> Wort-Bonus für jede richtige Antwort. Pro Tag zählen 5 Runden – danach nur noch für den Highscore.</li>
+                  <li><span class="pill gold">👥</span> <b>Blitz-Battle:</b> Wort-Bonus für jede richtige Antwort, dazu <b>+5 für jede Person</b>, die du hinter dir lässt. Pro Tag zählen 5 Battles.</li>
                   <li><span class="pill gold">+1…3</span> für jede richtige Antwort – immer! Wörter aus <b>À plus! 2 und 3 zählen +2</b>, aus <b>À plus! 4 sogar +3</b>. Je weiter ihr seid, desto mehr gibt's.</li>
                 </ul>
                 <p class="muted small">Gegen dieselbe Person zählen pro Tag nur 3 Duelle voll. Schnelle richtige Antworten bringen im Duell mehr Duell-Punkte (100 + bis zu 50 Tempo-Bonus).</p>
@@ -192,7 +241,7 @@
           </div>
 
           <div class="tab-panel" data-panel="history">
-            <div class="panel-head"><h2>Deine letzten Duelle und Battles</h2></div>
+            <div class="panel-head"><h2>Deine letzten Runden</h2></div>
             <div id="history" class="history"></div>
           </div>
         </div>
@@ -294,6 +343,7 @@
   <div id="toast-root" aria-live="polite"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
+  <script src="js/vendor/supabase.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

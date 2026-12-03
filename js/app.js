@@ -1,5 +1,7 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+// Supabase-Bibliothek liegt lokal in js/vendor/supabase.js (wird in index.html geladen)
+const { createClient } = window.supabase;
 
 /* =====================================================================
    Konstanten – müssen zu supabase/schema.sql passen
@@ -7,7 +9,9 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 const Q_TIME = 12;        // Sekunden pro Frage
 const Q_COUNT = 10;
 const CHALLENGE_SECS = 45;
-const BLITZ_SECS = 60;    // Blitz-Battle
+const BLITZ_SECS = 60;    // Blitz-Runde und Blitz-Battle
+const MASTER = 3;         // so oft richtig ⇒ Wort ist "sicher"
+const VOLET_MIN = 5;      // Volets mit weniger Wörtern zählen nicht für den Erfolg "Volet complet"
 
 const LEVELS = [
   { min: 0,    name: 'Baguette',      icon: '🥖', c: ['#e3b27a', '#8a5a2b'] },
@@ -30,6 +34,26 @@ function pointsDelta(my, opp, outcome) {
   if (outcome === 'loss') return d < 0 ? -(10 + 8 * -d) : -Math.max(2, 10 - 4 * d);
   return 4 * d;
 }
+
+// Erfolge – werden aus den Zählern in der Datenbank berechnet
+const ACH = [
+  { id: 'first',    icon: '⚔️', name: 'Premier duel',         desc: 'Dein erstes Duell',                       val: (m) => m.duels, goal: 1 },
+  { id: 'blitz1',   icon: '⚡', name: 'Éclair',               desc: 'Deine erste Blitz-Runde',                 val: (m) => m.blitz_runs, goal: 1 },
+  { id: 'serie3',   icon: '🔥', name: 'En série',             desc: '3 Siege in Folge',                        val: (m) => m.best_streak, goal: 3 },
+  { id: 'perfect',  icon: '✨', name: 'Parfait !',            desc: 'Ein Duell mit 10 von 10',                 val: (m) => m.perfect, goal: 1 },
+  { id: 'giant',    icon: '🗼', name: 'David contre Goliath', desc: 'Sieg gegen ein höheres Niveau',           val: (m) => m.giant_wins, goal: 1 },
+  { id: 'day3',     icon: '📅', name: 'Fidèle',               desc: '3 Tage hintereinander gespielt',          val: (m) => m.best_day_streak, goal: 3 },
+  { id: 'fast',     icon: '🏎️', name: 'Vite, vite !',         desc: '15 richtige in einer Blitz-Runde',        val: (m) => m.blitz_best_correct, goal: 15 },
+  { id: 'words50',  icon: '📖', name: 'Bon vocabulaire',      desc: '50 Wörter sicher (je 3× richtig)',        val: (m) => m.mastered, goal: 50 },
+  { id: 'volet',    icon: '🎯', name: 'Volet complet',        desc: 'Alle Wörter eines Volets sicher',         val: () => S.groupsDone, goal: 1 },
+  { id: 'battle',   icon: '👑', name: 'Numéro un',            desc: 'Einen Blitz-Battle gewonnen',             val: (m) => m.battle_wins, goal: 1 },
+  { id: 'duels25',  icon: '🤺', name: 'Mousquetaire',         desc: '25 Duelle gespielt',                      val: (m) => m.duels, goal: 25 },
+  { id: 'serie7',   icon: '🌪️', name: 'Imbattable',           desc: '7 Siege in Folge',                        val: (m) => m.best_streak, goal: 7 },
+  { id: 'volt',     icon: '🎆', name: "Feu d'artifice",       desc: '500 Punkte in einer Blitz-Runde',         val: (m) => m.blitz_best, goal: 500 },
+  { id: 'day7',     icon: '🥐', name: 'Tous les jours',       desc: '7 Tage hintereinander gespielt',          val: (m) => m.best_day_streak, goal: 7 },
+  { id: 'words250', icon: '📚', name: 'Dictionnaire vivant',  desc: '250 Wörter sicher',                       val: (m) => m.mastered, goal: 250 },
+  { id: 'legend',   icon: '🌟', name: 'Légende',              desc: 'Niveau Légende erreicht',                 val: (m) => m.points, goal: 2000 },
+];
 
 const ERR = {
   BAD_CODE: 'Der Klassencode stimmt nicht.',
@@ -54,7 +78,8 @@ const ERR = {
   TOO_FEW: 'Für einen Battle braucht ihr mindestens 2 Leute.',
   NOT_HOST: 'Nur wer den Raum eröffnet hat, kann starten.',
   NO_BATTLE: 'Dieser Battle wurde nicht gefunden.',
-  RUN_OVER: 'Der Battle ist schon vorbei.',
+  RUN_OVER: 'Die Runde ist schon vorbei.',
+  'Could not find the function': 'Lehrkraft: Bitte die neue schema.sql in Supabase ausführen (siehe ANLEITUNG.md).',
   'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
   'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
 };
@@ -73,11 +98,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0');
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// Wochenwertung (Neustart montags) und Tages-Serie
+const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function mondayISO() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoDate(d); }
+const todayISO = () => isoDate(new Date());
+const weekPts = (p) => (p.week_start === mondayISO() ? p.week_points || 0 : 0);
+const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
-  scope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
-  run: null, room: null, battles: [], lobbyChan: null, dbChan: null,
+  scope: 'class', board: 'class', blitzScope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
+  run: null, room: null, battles: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
 const busy = () => !!(S.duel || S.out || S.run || S.room);
 
@@ -454,6 +487,7 @@ async function enterLobby() {
   renderLists();
   subscribeLobby();
   checkPendingIncoming();
+  loadCollection().then(() => { renderBadges(); checkAchievements(true); });
   loadBattles();
   clearInterval(S.battlePoll);
   S.battlePoll = setInterval(() => { if (!busy()) loadBattles(); }, 20000);
@@ -462,37 +496,53 @@ async function enterLobby() {
 
 async function loadPlayers() {
   const cols = 'id,name,class_id,points,wins,losses,draws,streak,best_streak,hue,unit_seq';
-  let { data, error } = await sb.from('players').select(`${cols},test_seq,test_part`)
-    .order('points', { ascending: false }).limit(2000);
-  if (error) {   // Datenbank noch ohne Testmodus
-    ({ data, error } = await sb.from('players').select(cols).order('points', { ascending: false }).limit(2000));
+  const extra = ['test_seq,test_part', 'week_start,week_points,week_blitz,blitz_best,day_streak,last_day'];
+  let data, error;
+  // neueste Spalten zuerst; ältere Datenbank (schema.sql noch nicht neu ausgeführt) → weniger Spalten
+  for (let k = extra.length; k >= 0; k--) {
+    ({ data, error } = await sb.from('players').select([cols, ...extra.slice(0, k)].join(','))
+      .order('points', { ascending: false }).limit(2000));
+    if (!error) break;
   }
   if (error) { toast(errText(error)); return; }
   S.players = new Map(data.map((p) => [p.id, p]));
+}
+
+// Sammlung / Lernstand (nur Wörter, die man schon gesehen hat)
+async function loadCollection() {
+  try {
+    S.coll = await rpc('my_collection');
+    S.groupsDone = (S.coll.groups || []).filter((g) => g.n >= VOLET_MIN && g.stable === g.n).length;
+  } catch (e) { console.warn(e); }
 }
 
 let lobbyBound = false;
 function bindLobbyUI() {
   if (lobbyBound) return;
   lobbyBound = true;
-  $$('#v-lobby .tab').forEach((t) => t.onclick = () => {
-    S.tab = t.dataset.tab;
-    $$('#v-lobby .tab').forEach((x) => x.classList.toggle('is-on', x === t));
-    $$('#v-lobby .tab-panel').forEach((p) => p.classList.toggle('is-on', p.dataset.panel === S.tab));
-    if (S.tab === 'history') renderHistory();
-    Sound.play('tap');
-  });
+  $$('#v-lobby .tab').forEach((t) => t.onclick = () => switchTab(t.dataset.tab));
   $$('.scope-seg .seg-btn').forEach((b) => b.onclick = () => {
     S.scope = b.dataset.scope;
     $$('.scope-seg .seg-btn').forEach((x) => x.classList.toggle('is-on', x.dataset.scope === S.scope));
     renderLists();
     Sound.play('tap');
   });
+  $('#board-seg').onclick = (e) => {
+    const b = e.target.closest('.seg-btn'); if (!b) return;
+    S.board = b.dataset.board; segOn('#board-seg', b); renderBoard();
+  };
+  $('#blitz-scope').onclick = (e) => {
+    const b = e.target.closest('.seg-btn'); if (!b) return;
+    S.blitzScope = b.dataset.scope; segOn('#blitz-scope', b); renderBlitzTab();
+  };
+  $('#btn-blitz').onclick = startBlitz;
+  $('#collection').onclick = (e) => { const w = e.target.closest('.wchip'); if (w) openWordModal(+w.dataset.id); };
   $('#btn-sound').onclick = () => Sound.toggle();
   $('#btn-settings').onclick = openSettings;
   $('#arena-list').onclick = (e) => {
     const b = e.target.closest('[data-challenge]');
     if (b) challenge(b.dataset.challenge);
+    if (e.target.closest('[data-blitz]')) startBlitz();
   };
   $('#test-banner').onclick = (e) => { if (e.target.closest('[data-test-off]')) saveTest(null, null); };
   $('#battle-card').onclick = (e) => {
@@ -502,6 +552,18 @@ function bindLobbyUI() {
   };
   $('#btn-room-leave').onclick = leaveRoom;
 }
+function segOn(sel, btn) { $$(`${sel} .seg-btn`).forEach((x) => x.classList.toggle('is-on', x === btn)); Sound.play('tap'); }
+
+function switchTab(tab) {
+  S.tab = tab;
+  $$('#v-lobby .tab').forEach((x) => x.classList.toggle('is-on', x.dataset.tab === tab));
+  $$('#v-lobby .tab-panel').forEach((p) => p.classList.toggle('is-on', p.dataset.panel === tab));
+  if (tab === 'history') renderHistory();
+  if (tab === 'collection') { renderCollection(); loadCollection().then(renderCollection); }
+  if (tab === 'badges') renderBadges();
+  if (tab === 'blitz') renderBlitzTab();
+  Sound.play('tap');
+}
 
 function renderMe() {
   const me = S.me;
@@ -510,6 +572,8 @@ function renderMe() {
   const L = LEVELS[lvl];
   const next = LEVELS[lvl + 1];
   const frac = next ? (me.points - L.min) / (next.min - L.min) : 1;
+  const dayStreak = me.streak_alive ? me.day_streak || 0 : 0;
+  const playedToday = me.last_day === todayISO();
   const el = $('#me-card');
   el.style.setProperty('--lvl-c', `${L.c[0]}66`);
   el.innerHTML = `
@@ -520,12 +584,14 @@ function renderMe() {
     <div class="big-points"><span id="me-pts">${me.points}</span> <small>Punkte</small></div>
     <div class="progress"><i style="transform:scaleX(${Math.max(0.02, frac)})"></i></div>
     <div class="next-lvl">${next ? `Noch <b>${next.min - me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Du bist eine Légende! 🌟'}</div>
+    ${dayStreak && !playedToday ? `<div class="streak-warn">📅 ${dayStreak}-Tage-Serie! Spiel heute eine Runde, sonst reißt sie.</div>` : ''}
     <div class="stats">
       <div class="stat"><b>${me.wins}</b><span>Siege</span></div>
-      <div class="stat"><b>${me.losses}</b><span>Niederl.</span></div>
       <div class="stat"><b>${me.streak}${me.streak >= 3 ? '🔥' : ''}</b><span>Serie</span></div>
-      <div class="stat"><b>${me.best_streak}</b><span>Rekord</span></div>
+      <div class="stat"><b>${dayStreak}${dayStreak >= 3 ? '📅' : ''}</b><span>Tage</span></div>
+      <div class="stat"><b>${me.mastered ?? 0}</b><span>sicher</span></div>
     </div>
+    <button class="btn btn-blitz quick-blitz" id="btn-quick-blitz">⚡ Blitz-Runde · 60 s</button>
     <div class="unit-line">📚 Gelernt bis: <b>${esc(unitLong(me.unit_seq))}</b> <button class="link-btn" id="btn-unit">ändern</button></div>
     ${!S.parts.length ? '' : inTest(me) ? `
     <div class="test-card">
@@ -534,13 +600,17 @@ function renderMe() {
       <div class="test-card-actions"><button class="link-btn" id="btn-test">wechseln</button><button class="link-btn" id="btn-test-off">beenden</button></div>
     </div>` : '<button class="btn btn-test" id="btn-test">📝 Für einen Test üben</button>'}`;
   $('#btn-unit').onclick = openUnitModal;
+  $('#btn-quick-blitz').onclick = startBlitz;
   if ($('#btn-test')) $('#btn-test').onclick = openTestModal;
   if ($('#btn-test-off')) $('#btn-test-off').onclick = () => saveTest(null, null);
 }
 
 let renderTimer;
 function renderListsSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(renderLists, 120); }
-function renderLists() { renderArena(); renderBattles(); renderBoard(); renderLadder(); }
+function renderLists() {
+  renderArena(); renderBattles(); renderBoard(); renderLadder();
+  if (S.tab === 'blitz') renderBlitzTab();
+}
 
 function scopedPlayers() {
   const all = [...S.players.values()];
@@ -590,31 +660,87 @@ function renderArena() {
   const emptyMsg = testing
     ? `Gerade übt niemand ${who}online für <b>${esc(testLabel(S.me.test_seq, S.me.test_part))}</b>.<br>Sag deinen Mitschüler:innen, sie sollen „📝 Für einen Vokabeltest üben“ antippen und dasselbe Volet wählen!`
     : `Gerade ist niemand ${who}online.<br>Sag deinen Mitschüler:innen Bescheid – zu zweit macht's mehr Spaß! 😉`;
+  const soloBtn = '<div class="empty-actions"><button class="btn btn-blitz" data-blitz>⚡ Allein üben: Blitz-Runde</button></div>';
   const note = elsewhere ? `<p class="muted small arena-note">${elsewhere} ${elsewhere === 1 ? 'Person ist' : 'Personen sind'} online, ${testing ? 'aber nicht in deinem Testtraining' : 'aber gerade im Testtraining'}.</p>` : '';
-  $('#arena-list').innerHTML = (onlineCount ? '' : `<div class="empty">${emptyMsg}</div>`) + (rows || '') + note;
+  $('#arena-list').innerHTML = (onlineCount ? '' : `<div class="empty">${emptyMsg}${soloBtn}</div>`) + (rows || '') + note;
+}
+
+/* ---------- Ranglisten ---------- */
+function boardRow(p, i, value, meta) {
+  return `<li class="${p.id === S.me.id ? 'me' : ''}">
+    <span class="rank">${i}</span>
+    ${badge(levelOf(p.points), 34)}
+    <span class="p-info"><span class="p-name">${esc(p.name)}</span><span class="p-meta">${meta}</span></span>
+    <span class="pts">${value}</span>
+  </li>`;
 }
 
 function renderBoard() {
-  const list = scopedPlayers().sort((a, b) => b.points - a.points || b.wins - a.wins);
+  if (S.board === 'cup') return renderCup();
+  $('#board-wrap').classList.remove('cup');
+  const all = [...S.players.values()];
+  let list, val;
+  if (S.board === 'week') {
+    list = all.filter((p) => weekPts(p) > 0).sort((a, b) => weekPts(b) - weekPts(a));
+    val = weekPts;
+  } else {
+    list = all.filter((p) => S.board === 'all' || p.class_id === S.me.class_id).sort((a, b) => b.points - a.points || b.wins - a.wins);
+    val = (p) => p.points;
+  }
   const top = list.slice(0, 3);
   const order = [top[1], top[0], top[2]];
   const cls = ['r2', 'r1', 'r3'];
   const rank = [2, 1, 3];
-  $('#podium').innerHTML = order.map((p, i) => p ? `
+  $('#podium').innerHTML = list.length ? order.map((p, i) => p ? `
     <div class="podium-slot ${cls[i]}">
       ${badge(levelOf(p.points), i === 1 ? 64 : 50, i === 1)}
       <div class="p-name">${esc(p.name)}</div>
-      <div class="podium-pts">${p.points} P.</div>
+      <div class="podium-pts">${val(p)} P.</div>
       <div class="podium-block">${rank[i]}</div>
-    </div>` : '<div></div>').join('');
-  $('#board').innerHTML = list.slice(3).map((p, i) => `
-    <li class="${p.id === S.me.id ? 'me' : ''}">
-      <span class="rank">${i + 4}</span>
-      ${badge(levelOf(p.points), 34)}
-      <span class="p-info"><span class="p-name">${esc(p.name)}</span>
-        <span class="p-meta">${LEVELS[levelOf(p.points)].name}${S.scope === 'all' ? ` · ${esc(className(p.class_id))}` : ''} · ${p.wins} Siege</span></span>
-      <span class="pts">${p.points}</span>
-    </li>`).join('');
+    </div>` : '<div></div>').join('') : '';
+  const meta = (p) => `${LEVELS[levelOf(p.points)].name}${S.board !== 'class' ? ` · ${esc(className(p.class_id))}` : ''} · ${p.wins} Siege`;
+  $('#board').innerHTML = list.length
+    ? list.slice(3, 80).map((p, i) => boardRow(p, i + 4, val(p), meta(p))).join('')
+    : '<div class="empty">Diese Woche hat noch niemand gepunktet – sei die/der Erste! ⚡</div>';
+}
+
+// Klassen-Cup: durchschnittliche Wochenpunkte pro angemeldeter Person
+function renderCup() {
+  const all = [...S.players.values()];
+  const rows = S.classes.map((c) => {
+    const ps = all.filter((p) => p.class_id === c.id);
+    const sum = ps.reduce((s, p) => s + weekPts(p), 0);
+    return { c, n: ps.length, active: ps.filter((p) => weekPts(p) > 0).length, avg: ps.length ? sum / ps.length : 0 };
+  }).filter((r) => r.n > 0).sort((a, b) => b.avg - a.avg);
+  const max = Math.max(1, ...rows.map((r) => r.avg));
+  $('#board-wrap').classList.add('cup');
+  $('#podium').innerHTML = '<p class="muted small cup-note">Gezählt wird der <b>Durchschnitt</b> pro angemeldeter Person – jede Runde von jedem zählt für eure Klasse! Neustart jeden Montag.</p>';
+  $('#board').innerHTML = rows.length ? rows.map((r, i) => `
+    <li class="cup-row ${r.c.id === S.me.class_id ? 'me' : ''}">
+      <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span>
+      <span class="cup-name">${esc(r.c.name)}</span>
+      <span class="cup-bar"><i style="transform:scaleX(${Math.max(0.02, r.avg / max)})"></i><em>${r.active} von ${r.n} aktiv</em></span>
+      <span class="pts">${r.avg.toFixed(1)}</span>
+    </li>`).join('') : '<div class="empty">Noch keine Daten.</div>';
+}
+
+/* ---------- Blitz-Tab ---------- */
+function renderBlitzTab() {
+  const me = S.me;
+  const list = [...S.players.values()]
+    .filter((p) => (S.blitzScope === 'all' || p.class_id === me.class_id) && weekBlitz(p) > 0)
+    .sort((a, b) => weekBlitz(b) - weekBlitz(a));
+  const myRank = list.findIndex((p) => p.id === me.id) + 1;
+  $('#blitz-stats').innerHTML = `
+    <div class="stat"><b>${me.blitz_best || 0}</b><span>Rekord</span></div>
+    <div class="stat"><b>${weekBlitz(S.players.get(me.id) || me)}</b><span>Diese Woche</span></div>
+    <div class="stat"><b>${myRank ? `#${myRank}` : '–'}</b><span>Wochenplatz</span></div>`;
+  $('#blitz-mode-note').innerHTML = inTest(me)
+    ? `Es kommen nur Wörter aus deinem Testtraining: <b>${esc(testLabel(me.test_seq, me.test_part))}</b>.`
+    : `Es kommen Wörter bis <b>${esc(unitLong(me.unit_seq))}</b>. Wörter, die du noch nicht sicher kannst, kommen öfter.`;
+  $('#blitz-board').innerHTML = list.length
+    ? list.slice(0, 50).map((p, i) => boardRow(p, i + 1, weekBlitz(p), `${S.blitzScope === 'all' ? `${esc(className(p.class_id))} · ` : ''}Rekord ${p.blitz_best || 0}`)).join('')
+    : '<div class="empty">Diese Woche gibt es noch keinen Highscore. Hol ihn dir! ⚡</div>';
 }
 
 function renderLadder() {
@@ -635,7 +761,13 @@ async function renderHistory() {
   box.innerHTML = '<p class="muted">Lade…</p>';
   try {
     const h = await rpc('my_history');
-    box.innerHTML = h.length ? h.map((r) => r.kind === 'battle' ? `
+    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'blitz' ? `
+      <div class="h-row">
+        <span class="h-res blitz">⚡</span>
+        <div><b>Blitz-Runde · ${r.correct} richtig</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · beste Combo ${r.best}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.my_score} P.</span>
+        <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
+      </div>` : r.kind === 'battle' ? `
       <div class="h-row">
         <span class="h-res battle">${['🥇', '🥈', '🥉'][r.place - 1] || '⚡'}</span>
         <div><b>Blitz-Battle · Platz ${r.place} von ${r.n}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} richtig${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
@@ -647,8 +779,104 @@ async function renderHistory() {
         <div><b>gegen ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
         <span class="h-score">${r.my_score} : ${r.opp_score}</span>
         <span class="pill ${r.delta > 0 ? 'good' : r.delta < 0 ? 'bad' : 'soft'}">${signed(r.delta)}</span>
-      </div>`).join('') : '<div class="empty">Noch keine Duelle oder Battles. Ab in die Arena! ⚔️</div>';
+      </div>`).join('') : '<div class="empty">Noch nichts gespielt. Ab in die Arena oder in die Blitz-Runde! ⚔️⚡</div>';
   } catch (e) { box.innerHTML = `<p class="muted">${esc(errText(e))}</p>`; }
+}
+
+/* ---------- Sammlung ----------
+   Zeigt Fortschritt pro Unité/Volet als Zahlen und nur die Wörter, die man im Spiel
+   schon gesehen hat – die vollständige À-plus!-Liste wird nie angezeigt (Lizenz). */
+const wordState = (w) => (w.ok >= MASTER ? 's3' : w.ok > 0 ? 's1' : 's0 tried');
+function renderCollection() {
+  const box = $('#collection');
+  if (!S.coll) { box.innerHTML = '<p class="muted">Lade…</p>'; return; }
+  const me = S.me;
+  const groups = S.coll.groups || [];
+  const words = S.coll.words || [];
+  const total = groups.reduce((s, g) => s + g.n, 0);
+  const stable = groups.reduce((s, g) => s + g.stable, 0);
+  const seqs = [...new Set(groups.map((g) => g.seq))].sort((a, b) => b - a);
+  const focus = inTest(me) ? me.test_seq : me.unit_seq;
+  box.innerHTML = `
+    <div class="coll-sum">
+      <div class="coll-ring" style="--p:${total ? stable / total : 0}"><b>${total ? Math.round((100 * stable) / total) : 0}%</b></div>
+      <div><b>${stable} von ${total}</b> Wörtern sicher · ${words.length} schon entdeckt
+        <div class="muted small">${S.groupsDone ? `🎯 ${plural(S.groupsDone, 'Volet', 'Volets')} komplett!` : 'Mach ein ganzes Volet sicher – dafür gibt es einen Erfolg.'}</div></div>
+    </div>` + seqs.map((seq) => {
+    const gs = groups.filter((g) => g.seq === seq);
+    const u = S.units.find((x) => x.seq === seq);
+    const n = gs.reduce((s, g) => s + g.n, 0);
+    const m = gs.reduce((s, g) => s + g.stable, 0);
+    const ws = words.filter((w) => w.seq === seq).sort((a, b) => a.ok - b.ok || b.ko - a.ko);
+    const hidden = n - ws.length;
+    const isFocus = seq === focus;
+    const parts = gs.some((g) => g.part) ? `<div class="coll-parts">${gs.map((g) => `
+      <span class="cpart ${g.stable === g.n ? 'done' : ''}">${esc(g.part ? PART_NAME[g.part] || g.part : 'ohne Volet')} <b>${g.stable}/${g.n}</b></span>`).join('')}</div>` : '';
+    return `<section class="coll-group ${isFocus ? 'is-mode' : ''} ${ws.length ? '' : 'empty-group'}">
+      <header><div><span class="coll-band">À plus! ${u?.band ?? ''}</span> <b>${u ? esc(unitShort(u)) : seq}</b>${isFocus ? ` <span class="pill soft">${inTest(me) ? 'dein Test' : 'aktuell'}</span>` : ''}</div>
+        <span class="coll-prog"><i style="transform:scaleX(${n ? m / n : 0})"></i></span><span class="muted small">${m}/${n}</span></header>
+      ${parts}
+      ${ws.length ? `<div class="wgrid">${ws.map((w) => `<button class="wchip ${wordState(w)}" data-id="${w.id}" title="${esc(w.de)}">${esc(w.fr)}${w.ok > 0 && w.ok < MASTER ? `<span class="pips">${'●'.repeat(w.ok)}${'○'.repeat(MASTER - w.ok)}</span>` : ''}</button>`).join('')}</div>` : ''}
+      ${hidden > 0 ? `<p class="muted small coll-hidden">🔒 ${plural(hidden, 'Wort', 'Wörter')} noch nicht entdeckt – sie erscheinen hier, sobald sie dir im Spiel begegnen.</p>` : ''}
+    </section>`;
+  }).join('');
+}
+
+function openWordModal(id) {
+  const w = S.coll?.words?.find((x) => x.id === id);
+  if (!w) return;
+  const state = w.ok >= MASTER ? '✅ sicher' : w.ok > 0 ? `noch ${MASTER - w.ok}× richtig bis „sicher“` : 'bisher nur falsch – dranbleiben!';
+  const m = openModal(`
+    <div class="term-modal">
+      <p class="wiz-kicker">${esc(unitLong(w.seq))}${w.part ? ` · ${esc(PART_NAME[w.part] || w.part)}` : ''}</p>
+      <h2>${esc(w.fr)}</h2>
+      <p class="term-def">${esc(w.de)}</p>
+      <div class="term-stats"><span class="pill good">${w.ok}× richtig</span><span class="pill bad">${w.ko}× falsch</span></div>
+      <p class="muted small">${state}</p>
+      <div class="actions single"><button class="btn btn-ghost" data-x>Schließen</button></div>
+    </div>`);
+  $('[data-x]', m).onclick = closeModal;
+}
+
+/* ---------- Erfolge ---------- */
+function renderBadges() {
+  const m = S.me;
+  if (!m) return;
+  const done = ACH.filter((a) => (a.val(m) || 0) >= a.goal).length;
+  $('#badge-count').textContent = `${done} / ${ACH.length}`;
+  $('#ach-grid').innerHTML = ACH.map((a) => {
+    const v = Math.min(a.goal, a.val(m) || 0);
+    const ok = v >= a.goal;
+    return `<div class="ach ${ok ? 'done' : ''}">
+      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-txt"><b>${a.name}</b><span>${a.desc}</span>
+        ${ok ? '<em>✓ geschafft</em>' : `<div class="ach-bar"><i style="transform:scaleX(${Math.max(0.03, v / a.goal)})"></i></div><em>${v} / ${a.goal}</em>`}</div>
+    </div>`;
+  }).join('');
+}
+// Neue Erfolge seit dem letzten Mal (gemerkt im Browser). Beim allerersten Laden ohne Feier.
+function checkAchievements(silentFirst = false) {
+  if (!S.me) return [];
+  const key = `vd-ach-${S.me.id}`;
+  const now = ACH.filter((a) => (a.val(S.me) || 0) >= a.goal).map((a) => a.id);
+  const seenRaw = localStorage.getItem(key);
+  localStorage.setItem(key, JSON.stringify(now));
+  if (seenRaw == null && silentFirst) return [];
+  const seen = new Set(JSON.parse(seenRaw || '[]'));
+  return ACH.filter((a) => now.includes(a.id) && !seen.has(a.id));
+}
+function showAchievements(list) {
+  if (!list?.length) return;
+  const m = openModal(`
+    <div class="levelup">
+      <div class="ach-pop">${list.map((a) => `<span>${a.icon}</span>`).join('')}</div>
+      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">${list.length === 1 ? 'Neuer Erfolg!' : `${list.length} neue Erfolge!`}</p>
+      ${list.map((a) => `<h2>${a.name}</h2><p class="muted">${a.desc}</p>`).join('')}
+      <div class="actions single"><button class="btn btn-gold" data-x>Super ! 💪</button></div>
+    </div>`);
+  $('[data-x]', m).onclick = closeModal;
+  Sound.play('level');
+  confetti(160);
 }
 
 function openUnitModal() {
@@ -1176,7 +1404,6 @@ function showResult(d, D, before, review) {
   const oppBefore = iAmP1 ? d.p2_points_before : d.p1_points_before;
   const outcome = d.winner == null ? 'draw' : d.winner === S.me.id ? 'win' : 'loss';
   const lvlBefore = levelOf(before.points);
-  const lvlAfter = levelOf(S.me.points);
   const beatHigher = outcome === 'win' && levelOf(oppBefore ?? 0) > lvlBefore;
   const opp = D.opp;
 
@@ -1195,21 +1422,12 @@ function showResult(d, D, before, review) {
     <div class="rs-mid">VS</div>
     <div class="rs-side ${outcome === 'loss' ? 'winner' : ''}">${avatar(opp)}<b>${esc(opp.name)}</b><span class="num">${oppScore}</span><span class="sub">${oppCorrect} / ${Q_COUNT} richtig</span></div>`;
 
-  const L = LEVELS[lvlAfter];
-  const next = LEVELS[lvlAfter + 1];
-  const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
   const notes = [];
   const myBonus = (iAmP1 ? d.p1_bonus : d.p2_bonus) ?? myCorrect;
   if (myBonus) notes.push(`inkl. +${myBonus} Wort-Bonus für ${myCorrect} richtige Antworten`);
   if (d.counted === false) notes.push(`Heute schon 3× gegen ${esc(opp.name)} gespielt – nur der Antwort-Bonus zählt. Fordere jemand anderen heraus!`);
-  $('#result-points').innerHTML = `
-    <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
-    <div class="delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" id="delta-num">±0</div>
-    <div class="delta-note">${notes.join(' · ')}</div>
-    <div class="lvl-change">${badge(lvlAfter, 48, true)} <div style="text-align:left"><div>${L.name}</div><div class="muted small"><span id="res-pts">${before.points}</span> Punkte</div></div></div>
-    <div class="progress"><i id="res-bar" style="transform:scaleX(${lvlAfter === lvlBefore ? Math.max(0.02, fracOf(before.points)) : 0.02})"></i></div>
-    <div class="next-lvl">${next ? `Noch <b>${next.min - S.me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Légende erreicht! 🌟'}</div>
-    ${lvlAfter < lvlBefore ? `<p class="muted small">Niveau verloren: ${LEVELS[lvlBefore].name} → ${L.name}. Hol es dir zurück!</p>` : ''}`;
+  if (myCorrect >= Q_COUNT) rh.querySelector('p').textContent += ' ✨ 10 von 10 – parfait !';
+  const queue = pointsCard(before, delta, notes);
 
   $('#review').innerHTML = review.map((r) => `
     <li>
@@ -1231,12 +1449,44 @@ function showResult(d, D, before, review) {
   show('result');
   Sound.play(outcome === 'win' ? 'win' : outcome === 'loss' ? 'lose' : 'tap');
   if (outcome === 'win') confetti();
+  afterResult(queue);
+}
+
+// Punktekarte auf dem Ergebnis-Bildschirm (Duell, Blitz-Runde, Blitz-Battle)
+function pointsCard(before, delta, notes) {
+  const lvlBefore = levelOf(before.points), lvlAfter = levelOf(S.me.points);
+  const L = LEVELS[lvlAfter], next = LEVELS[lvlAfter + 1];
+  const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
+  $('#result-points').innerHTML = `
+    <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
+    <div class="delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" id="delta-num">±0</div>
+    <div class="delta-note">${notes.join(' · ')}</div>
+    <div class="lvl-change">${badge(lvlAfter, 48, true)} <div style="text-align:left"><div>${L.name}</div><div class="muted small"><span id="res-pts">${before.points}</span> Punkte</div></div></div>
+    <div class="progress"><i id="res-bar" style="transform:scaleX(${lvlAfter === lvlBefore ? Math.max(0.02, fracOf(before.points)) : 0.02})"></i></div>
+    <div class="next-lvl">${next ? `Noch <b>${next.min - S.me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Légende erreicht! 🌟'}</div>
+    ${lvlAfter < lvlBefore ? `<p class="muted small">Niveau verloren: ${LEVELS[lvlBefore].name} → ${L.name}. Hol es dir zurück!</p>` : ''}`;
   setTimeout(() => {
     animateNumber($('#delta-num'), 0, delta, 1200, signed);
     animateNumber($('#res-pts'), before.points, S.me.points, 1200);
     $('#res-bar').style.transform = `scaleX(${Math.max(0.02, fracOf(S.me.points))})`;
   }, 350);
-  if (lvlAfter > lvlBefore) setTimeout(() => levelUp(lvlAfter), 1900);
+  return lvlAfter > lvlBefore ? [() => levelUp(lvlAfter)] : [];
+}
+
+// Nach dem Ergebnis: erst Niveau-Aufstieg, dann neue Erfolge – nacheinander
+function afterResult(queue) {
+  loadCollection().then(() => {
+    const fresh = checkAchievements();
+    const q = [...queue];
+    if (fresh?.length) q.push(() => showAchievements(fresh));
+    const runNext = () => {
+      const f = q.shift(); if (!f) return;
+      f();
+      const back = $('#modal-root .modal-back');
+      if (back && q.length) { const prev = back._onClose; back._onClose = () => { prev?.(); setTimeout(runNext, 250); }; }
+    };
+    setTimeout(runNext, 1900);
+  });
 }
 
 function levelUp(lvl) {
@@ -1377,7 +1627,13 @@ function renderRoom(b, ps) {
   };
 }
 
-/* ---------- Battle spielen ---------- */
+/* ---------- Blitz spielen: allein (Blitz-Runde) oder zusammen (Blitz-Battle) ---------- */
+const newRun = (kind, id = null) => ({ kind, id, score: 0, combo: 0, mult: 1, end: 0, locked: true, over: false, q: null, raf: 0, live: new Map(), chan: null, poll: null });
+const rpcNext = (R) => (R.kind === 'battle' ? rpc('battle_next', { p_battle: R.id }) : rpc('run_next', { p_run: R.id }));
+const rpcAnswer = (R, idx, choice) => (R.kind === 'battle'
+  ? rpc('battle_answer', { p_battle: R.id, p_idx: idx, p_choice: choice })
+  : rpc('run_answer', { p_run: R.id, p_idx: idx, p_choice: choice }));
+
 function updateCombo(combo, mult) {
   $('#b-combo-n').textContent = combo;
   $('#b-mult').textContent = mult > 1 ? `×${mult}` : '';
@@ -1386,27 +1642,71 @@ function updateCombo(combo, mult) {
   $('#b-combo-bar').style.transform = `scaleX(${Math.max(0.02, toNext)})`;
 }
 
-async function startBattleRun(b) {
-  const R = { id: b.id, b, score: 0, combo: 0, mult: 1, end: 0, locked: true, over: false, q: null, raf: 0, live: new Map(), chan: null, poll: null };
-  S.run = R;
-  setPresence('duel');
+function prepRunView(tag, battle) {
   show('blitz');
-  $('#blitz-tag').textContent = b.test_seq != null ? `⚡ Blitz-Battle · 📝 ${testLabel(b.test_seq, b.test_part)}` : `⚡ Blitz-Battle · bis ${unitLong(b.unit_seq)}`;
+  $('#blitz-tag').textContent = tag;
   $('#b-score').textContent = '0';
   updateCombo(0, 1);
   $('#b-secs').textContent = BLITZ_SECS;
   $('#b-ring').style.strokeDashoffset = 0;
   $('#b-prompt').textContent = '';
   $('#b-options').innerHTML = '';
+  $('#b-live').hidden = !battle;
   $('#b-live').innerHTML = '';
+  $('#btn-blitz-stop').textContent = battle ? 'Battle verlassen' : 'Abbrechen';
+}
+
+// 60-Sekunden-Uhr starten und erste Frage holen
+function beginRun(R) {
+  R.end = performance.now() + BLITZ_SECS * 1000;
+  const tick = () => {
+    if (S.run !== R || R.over) return;
+    const left = Math.max(0, (R.end - performance.now()) / 1000);
+    $('#b-secs').textContent = Math.ceil(left);
+    $('#b-ring').style.strokeDashoffset = 326.7 * (1 - left / BLITZ_SECS);
+    $('#v-blitz').classList.toggle('hurry', left < 10);
+    if (left <= 0) { endBlitz(); return; }
+    R.raf = requestAnimationFrame(tick);
+  };
+  R.raf = requestAnimationFrame(tick);
+  nextBlitz();
+}
+
+// Blitz-Runde allein: 3-2-1, dann 60 Sekunden
+async function startBlitz() {
+  if (busy()) return;
+  closeModal();
+  const R = newRun('solo');
+  S.run = R;
+  setPresence('duel');
+  prepRunView(inTest(S.me) ? `⚡ Blitz-Runde · 📝 ${testLabel(S.me.test_seq, S.me.test_part)}` : `⚡ Blitz-Runde · bis ${unitLong(S.me.unit_seq)}`, false);
+  const go = $('#blitz-go');
+  go.hidden = false;
+  for (const t of ['3', '2', '1', 'Allez !']) {
+    go.innerHTML = `<span>${t}</span>`;
+    Sound.play(t === 'Allez !' ? 'go' : 'tick');
+    await sleep(t === 'Allez !' ? 380 : 560);
+  }
+  go.hidden = true;
+  if (S.run !== R || R.over) return;
+  try { R.id = await rpc('run_start'); } catch (e) { toast(errText(e)); S.run = null; setPresence('idle'); show('lobby'); return; }
+  beginRun(R);
+}
+
+async function startBattleRun(b) {
+  const R = newRun('battle', b.id);
+  R.b = b;
+  S.run = R;
+  setPresence('duel');
+  prepRunView(b.test_seq != null ? `⚡ Blitz-Battle · 📝 ${testLabel(b.test_seq, b.test_part)}` : `⚡ Blitz-Battle · bis ${unitLong(b.unit_seq)}`, true);
   R.chan = sb.channel(`live-${b.id}`)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_players', filter: `battle_id=eq.${b.id}` }, (p) => onLive(R, p.new))
     .subscribe();
   R.poll = setInterval(() => loadLive(R), 2500);
   loadLive(R);
   let q;
-  try { q = await rpc('battle_next', { p_battle: b.id }); } catch (e) { toast(errText(e)); return endBattle(true); }
-  if (q.done) return endBattle(q.cancelled);
+  try { q = await rpcNext(R); } catch (e) { toast(errText(e)); return endBlitz(true); }
+  if (q.done) return endBlitz(q.cancelled);
   // Countdown nach der Startzeit des Servers – alle beginnen gleichzeitig
   const go = $('#blitz-go');
   go.hidden = false;
@@ -1424,18 +1724,7 @@ async function startBattleRun(b) {
   await sleep(350);
   go.hidden = true;
   if (S.run !== R || R.over) return;
-  R.end = performance.now() + BLITZ_SECS * 1000;
-  const tick = () => {
-    if (S.run !== R || R.over) return;
-    const left = Math.max(0, (R.end - performance.now()) / 1000);
-    $('#b-secs').textContent = Math.ceil(left);
-    $('#b-ring').style.strokeDashoffset = 326.7 * (1 - left / BLITZ_SECS);
-    $('#v-blitz').classList.toggle('hurry', left < 10);
-    if (left <= 0) { endBattle(); return; }
-    R.raf = requestAnimationFrame(tick);
-  };
-  R.raf = requestAnimationFrame(tick);
-  nextBattleQ();
+  beginRun(R);
 }
 
 async function loadLive(R) {
@@ -1458,14 +1747,14 @@ function renderLive(R) {
       <span class="lr">${i === 0 && p.score > 0 ? '👑' : i + 1}</span><b>${esc(p.name)}</b><span class="ls">${p.score}</span></li>`).join('');
 }
 
-async function nextBattleQ() {
+async function nextBlitz() {
   const R = S.run;
   if (!R || R.over) return;
   let q;
-  try { q = await rpc('battle_next', { p_battle: R.id }); } catch (e) { toast(errText(e)); return endBattle(); }
+  try { q = await rpcNext(R); } catch (e) { toast(errText(e)); return endBlitz(); }
   if (S.run !== R || R.over) return;
-  if (q.done) return endBattle(q.cancelled);
-  if (q.wait) { await sleep(q.wait * 1000); return nextBattleQ(); }
+  if (q.done) return endBlitz(q.cancelled);
+  if (q.wait) { await sleep(q.wait * 1000); return nextBlitz(); }
   R.end = Math.min(R.end, performance.now() + q.left * 1000 + 300);
   R.q = q; R.locked = false;
   $('#b-count').innerHTML = `#${q.idx + 1}` + (q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ×${q.bonus}</span>` : '');
@@ -1476,16 +1765,16 @@ async function nextBattleQ() {
   $('#b-options').innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
 }
 
-async function battleAnswer(choice) {
+async function blitzAnswer(choice) {
   const R = S.run;
   if (!R || R.locked || !R.q || R.over) return;
   R.locked = true;
   const btns = $$('#b-options .opt');
   btns.forEach((b) => { b.disabled = true; });
   let r;
-  try { r = await rpc('battle_answer', { p_battle: R.id, p_idx: R.q.idx, p_choice: choice }); } catch (e) {
-    if (String(e.message).includes('RUN_OVER')) return endBattle();
-    toast(errText(e)); R.locked = false; return nextBattleQ();
+  try { r = await rpcAnswer(R, R.q.idx, choice); } catch (e) {
+    if (String(e.message).includes('RUN_OVER')) return endBlitz();
+    toast(errText(e)); R.locked = false; return nextBlitz();
   }
   if (S.run !== R) return;
   btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
@@ -1500,14 +1789,14 @@ async function battleAnswer(choice) {
   animateNumber($('#b-score'), R.score, r.score, 400);
   R.score = r.score; R.combo = r.combo; R.mult = r.mult;
   updateCombo(r.combo, r.mult);
-  renderLive(R);
+  if (R.kind === 'battle') renderLive(R);
   await sleep(r.correct ? 380 : 1400);
   if (S.run !== R || R.over) return;
-  if (performance.now() >= R.end) return endBattle();
-  nextBattleQ();
+  if (performance.now() >= R.end) return endBlitz();
+  nextBlitz();
 }
 
-async function endBattle(aborted = false) {
+async function endBlitz(aborted = false) {
   const R = S.run;
   if (!R || R.over) return;
   R.over = true;
@@ -1516,14 +1805,20 @@ async function endBattle(aborted = false) {
   if (R.chan) sb.removeChannel(R.chan);
   $('#v-blitz').classList.remove('hurry');
   $$('#b-options .opt').forEach((b) => { b.disabled = true; });
-  if (aborted) { $('#blitz-go').hidden = true; S.run = null; setPresence('idle'); show('lobby'); loadBattles(); return; }
+  if (aborted || !R.id) {
+    $('#blitz-go').hidden = true; S.run = null; setPresence('idle'); show('lobby');
+    if (R.kind === 'battle') loadBattles();
+    return;
+  }
   $('#b-secs').textContent = '0';
   $('#blitz-go').hidden = false;
   $('#blitz-go').innerHTML = '<span>Fini !</span>';
   Sound.play('tick');
   let res = null;
   for (let i = 0; i < 10 && !res; i++) {
-    try { res = await rpc('battle_result', { p_battle: R.id }); } catch (e) {
+    try {
+      res = await (R.kind === 'battle' ? rpc('battle_result', { p_battle: R.id }) : rpc('run_result', { p_run: R.id }));
+    } catch (e) {
       if (!String(e.message).includes('NOT_FINISHED')) { toast(errText(e)); break; }
       await sleep(800);
     }
@@ -1536,7 +1831,49 @@ async function endBattle(aborted = false) {
   await loadPlayers();
   renderLists(); renderMe();
   if (!res) { show('lobby'); return; }
-  showBattleResult(res, before);
+  if (R.kind === 'battle') showBattleResult(res, before); else showBlitzResult(res, before);
+}
+
+// Wörter zum Nachlernen (Blitz-Runde und Battle)
+function renderReview(review) {
+  const wrong = review.filter((x) => !x.ok);
+  $('.review h3').textContent = !review.length ? 'Nochmal anschauen' : wrong.length ? 'Das übst du nochmal:' : 'Alles richtig – parfait !';
+  $('#review').innerHTML = (wrong.length ? wrong : review).map((x) => `
+    <li>
+      <span class="mark ${x.ok ? 'ok' : 'ko'}">${x.ok ? '✓' : '✗'}</span>
+      <div><div class="q">${esc(x.prompt)}</div><div><span class="a">${esc(x.answer)}</span>
+        ${!x.ok && x.mine_text ? ` <span class="yours">${esc(x.mine_text)}</span>` : ''}</div></div>
+      <span></span>
+    </li>`).join('') || '<li><span></span><div class="muted">Keine Wörter beantwortet.</div><span></span></li>';
+}
+
+function showBlitzResult(r, before) {
+  const all = [...S.players.values()].filter((p) => p.class_id === S.me.class_id && weekBlitz(p) > 0).sort((a, b) => weekBlitz(b) - weekBlitz(a));
+  const place = all.findIndex((p) => p.id === S.me.id) + 1;
+  const best = before.blitz_best || 0;
+  const hero = r.new_best ? ['🚀', 'Nouveau record !', `${r.score} Punkte – so gut warst du noch nie!`]
+    : r.score > 0 && r.score >= best * 0.8 ? ['⚡', 'Bien joué !', `Fast an deinem Rekord (${best}).`]
+      : ['💪', 'Terminé !', best ? `Dein Rekord: ${best}. Da geht noch was!` : 'Gleich nochmal?'];
+  $('#result-hero').className = `result-hero ${r.new_best ? 'win' : 'draw'}`;
+  $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
+  $('#result-score').className = 'card result-score blitz-sum';
+  $('#result-score').innerHTML = `
+    <div class="bs"><b id="bs-score">0</b><span>Punkte</span></div>
+    <div class="bs"><b>${r.correct}</b><span>richtig</span></div>
+    <div class="bs"><b>${r.best_combo}</b><span>beste Combo</span></div>
+    <div class="bs"><b>${place ? `#${place}` : '–'}</b><span>Woche (Klasse)</span></div>`;
+  const notes = ['+1…3 pro richtiger Antwort (je nach Band)'];
+  if (r.counted === false) notes.push('Heute schon 5 Blitz-Runden – diese zählt nur noch für den Highscore.');
+  const queue = pointsCard(before, r.gained ?? 0, notes);
+  renderReview(r.review || []);
+  $('#btn-rematch').textContent = '⚡ Nochmal!';
+  $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
+  $('#btn-rematch').onclick = () => startBlitz();
+  show('result');
+  setTimeout(() => animateNumber($('#bs-score'), 0, r.score, 1100), 200);
+  Sound.play(r.new_best ? 'win' : 'tap');
+  if (r.new_best) confetti();
+  afterResult(queue);
 }
 
 function showBattleResult(r, before) {
@@ -1556,59 +1893,30 @@ function showBattleResult(r, before) {
       <span class="medal">${['🥇', '🥈', '🥉'][p.place - 1] || p.place}</span>${avatar(p)}
       <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} richtig · beste Combo ${p.best_combo}</small></span>
       <span class="num">${p.score}</span></li>`).join('')}</ol>`;
-
-  const delta = mine.gained ?? 0;
-  const lvlBefore = levelOf(before.points);
-  const lvlAfter = levelOf(S.me.points);
-  const L = LEVELS[lvlAfter];
-  const next = LEVELS[lvlAfter + 1];
-  const fracOf = (pt) => { const l = levelOf(pt); const nx = LEVELS[l + 1]; return nx ? (pt - LEVELS[l].min) / (nx.min - LEVELS[l].min) : 1; };
   const notes = [];
   if (mine.counted !== false) {
     if (mine.bonus) notes.push(`+${mine.bonus} Wort-Bonus`);
     if (mine.score > 0 && n > mine.place) notes.push(`+${5 * (n - mine.place)} Platz-Bonus`);
   } else notes.push('Heute schon 5 Battles – dieser zählt nur noch zum Spaß.');
-  $('#result-points').innerHTML = `
-    <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
-    <div class="delta ${delta > 0 ? 'up' : ''}" id="delta-num">±0</div>
-    <div class="delta-note">${notes.join(' · ')}</div>
-    <div class="lvl-change">${badge(lvlAfter, 48, true)} <div style="text-align:left"><div>${L.name}</div><div class="muted small"><span id="res-pts">${before.points}</span> Punkte</div></div></div>
-    <div class="progress"><i id="res-bar" style="transform:scaleX(${lvlAfter === lvlBefore ? Math.max(0.02, fracOf(before.points)) : 0.02})"></i></div>
-    <div class="next-lvl">${next ? `Noch <b>${next.min - S.me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Légende erreicht! 🌟'}</div>`;
-
-  const review = r.review || [];
-  const wrong = review.filter((x) => !x.ok);
-  $('.review h3').textContent = !review.length ? 'Nochmal anschauen' : wrong.length ? 'Das übst du nochmal:' : 'Alles richtig – parfait !';
-  $('#review').innerHTML = (wrong.length ? wrong : review).map((x) => `
-    <li>
-      <span class="mark ${x.ok ? 'ok' : 'ko'}">${x.ok ? '✓' : '✗'}</span>
-      <div><div class="q">${esc(x.prompt)}</div><div><span class="a">${esc(x.answer)}</span>
-        ${!x.ok && x.mine_text ? ` <span class="yours">${esc(x.mine_text)}</span>` : ''}</div></div>
-      <span></span>
-    </li>`).join('') || '<li><span></span><div class="muted">Keine Wörter beantwortet.</div><span></span></li>';
-
+  const queue = pointsCard(before, mine.gained ?? 0, notes);
+  renderReview(r.review || []);
   $('#btn-rematch').textContent = '⚡ Neuer Battle';
-  $('#btn-back').onclick = () => { $('#result-score').className = 'card result-score'; show('lobby'); Sound.play('tap'); };
-  $('#btn-rematch').onclick = () => { $('#result-score').className = 'card result-score'; show('lobby'); openBattle(); };
+  $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
+  $('#btn-rematch').onclick = () => { show('lobby'); openBattle(); };
   show('result');
   Sound.play(won ? 'win' : mine.place <= 3 ? 'right' : 'tap');
   if (won) confetti();
-  setTimeout(() => {
-    animateNumber($('#delta-num'), 0, delta, 1200, signed);
-    animateNumber($('#res-pts'), before.points, S.me.points, 1200);
-    $('#res-bar').style.transform = `scaleX(${Math.max(0.02, fracOf(S.me.points))})`;
-  }, 350);
-  if (lvlAfter > lvlBefore) setTimeout(() => levelUp(lvlAfter), 1900);
+  afterResult(queue);
   loadBattles();
 }
 
 $('#b-options').addEventListener('click', (e) => {
   const b = e.target.closest('.opt');
-  if (b && !b.disabled) battleAnswer(+b.dataset.i);
+  if (b && !b.disabled) blitzAnswer(+b.dataset.i);
 });
 $('#btn-blitz-stop').addEventListener('click', () => {
-  if (!confirm('Battle wirklich verlassen? Deine Punkte bis jetzt bleiben stehen.')) return;
-  endBattle(true);
+  if (S.run?.kind === 'battle' && !confirm('Battle wirklich verlassen? Deine Punkte bis jetzt bleiben stehen.')) return;
+  endBlitz(true);
 });
 
 /* ---------- Tastatur & Klicks im Duell ---------- */
@@ -1619,10 +1927,96 @@ $('#options').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   const n = parseInt(e.key, 10);
   if (!(n >= 1 && n <= 4)) return;
-  if (S.run && $('#v-blitz').classList.contains('is-active')) return battleAnswer(n - 1);
+  if (S.run && $('#v-blitz').classList.contains('is-active')) return blitzAnswer(n - 1);
   if (!S.duel || S.duel.locked || !$('#v-duel').classList.contains('is-active')) return;
   answer(n - 1);
 });
+
+/* =====================================================================
+   Zurück aus dem Hintergrund
+   Handys (vor allem iPhones) kappen die Live-Verbindung, sobald man kurz
+   in eine andere App wechselt. Beim Zurückkommen alles neu verbinden und
+   den aktuellen Stand vom Server holen.
+   ===================================================================== */
+let resumeAt = 0;
+async function onResume() {
+  if (document.hidden || !sb || !S.me) return;
+  if (Date.now() - resumeAt < 1500) return;   // visibilitychange/online/pageshow kommen oft gleichzeitig
+  resumeAt = Date.now();
+  if (!sb.realtime.isConnected()) sb.realtime.connect();
+  setPresence(busy() ? 'duel' : 'idle');
+  if (S.duel && !S.duel.ended) {
+    const { data } = await sb.from('duels').select('*').eq('id', S.duel.id).maybeSingle();
+    if (data) onDuelRow(data);
+  }
+  if (S.room) refreshRoom();
+  if (S.run?.kind === 'battle' && !S.run.over) loadLive(S.run);
+  if (busy()) return;
+  try { S.me = await rpc('get_me'); } catch { return; }
+  if (!S.me) return location.reload();   // Sitzung abgelaufen → neu anmelden
+  renderMe();
+  if (S.me.active_duel) return startDuel(S.me.active_duel, { resume: true });
+  await loadPlayers();
+  renderLists();
+  checkPendingIncoming();
+  loadBattles();
+}
+document.addEventListener('visibilitychange', onResume);
+window.addEventListener('pageshow', (e) => { if (e.persisted) onResume(); });
+window.addEventListener('online', () => {
+  // Start ist am fehlenden Internet gescheitert → jetzt neu laden
+  if (!S.me && document.body.dataset.view === 'setup' && !S.classes.length) return location.reload();
+  onResume();
+});
+
+/* =====================================================================
+   Als App installieren (PWA)
+   ===================================================================== */
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  $('#btn-install').hidden = true;
+  toast('📲 Installiert! Das Vokabelduell ist jetzt auf deinem Startbildschirm.', 4500);
+});
+
+async function openInstall() {
+  Sound.play('tap');
+  if (installPrompt) {   // Android/Chrome/Edge: eigener Installieren-Dialog
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null;
+    return;
+  }
+  const ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const steps = ios ? [
+    'Öffne diese Seite in <b>Safari</b>.',
+    'Tippe auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben). Bei neueren iPhones erst auf <b>•••</b> tippen.',
+    'Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf <b>„Hinzufügen“</b>.',
+  ] : /Android/.test(ua) ? [
+    'Öffne diese Seite in <b>Chrome</b>.',
+    'Tippe oben rechts auf <b>⋮</b>.',
+    'Wähle <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.',
+  ] : [
+    'Öffne diese Seite in <b>Chrome</b> oder <b>Edge</b>.',
+    'Klicke rechts in der Adressleiste auf das <b>Installieren-Symbol</b> oder im Menü auf <b>„App installieren“</b>.',
+  ];
+  const m = openModal(`
+    <h2>📲 Als App installieren</h2>
+    <p class="muted">Dann startet das Vokabelduell wie eine App: mit eigenem Symbol und ohne Browserleiste.</p>
+    <ol class="install-steps">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <p class="muted small">Fragt die App beim ersten Start nach Name und PIN? Dann melde dich einfach wie gewohnt an.</p>
+    <div class="actions single"><button class="btn btn-primary" data-x>Alles klar</button></div>`);
+  $('[data-x]', m).onclick = closeModal;
+}
+$('#btn-install').hidden = isStandalone();
+$('#btn-install').addEventListener('click', openInstall);
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service Worker:', e)));
+}
 $('#btn-forfeit').addEventListener('click', () => {
   const D = S.duel;
   if (!D) return;
