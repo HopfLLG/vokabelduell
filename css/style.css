@@ -518,3 +518,91 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 .test-modal .test-popular { margin-top: 18px; justify-content: center; }
 .test-modal .actions { margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .wiz-page.from-right, .wiz-page.from-left { animation: none; } }
+
+
+/* ---------- Blitz-Battle ---------- */
+.battle-card { margin: 0 0 14px; padding: 14px 16px; border-radius: 20px; background: linear-gradient(135deg, rgba(232,214,166,.55), rgba(255,255,255,.75) 60%, rgba(159,178,242,.3)); border: 1px solid rgba(194,160,90,.4); box-shadow: var(--shadow-s); display: grid; gap: 10px; }
+.battle-head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+.battle-icon { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 1.5rem; background: linear-gradient(135deg, #e6cd8e, var(--or-d)); box-shadow: 0 10px 20px -10px rgba(168,132,60,.9); }
+.battle-txt { display: grid; min-width: 0; }
+.battle-txt b { font-family: var(--display); font-size: 1.2rem; }
+.battle-head .btn { padding: 11px 18px; white-space: nowrap; }
+.battle-list { display: grid; gap: 8px; }
+.battle-list:empty { display: none; }
+.br-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 16px; background: #fff; border: 1px solid rgba(194,160,90,.35); animation: rowIn .4s var(--ease-out) both; }
+.br-who { display: grid; min-width: 0; font-size: .95rem; }
+.br-who small { color: var(--muted); font-weight: 700; font-size: .8rem; }
+.btn-challenge.gold { background: linear-gradient(135deg, #d9b86c, var(--or-d)); box-shadow: 0 8px 18px -10px rgba(168,132,60,.85); }
+
+#v-room { padding-top: 10px; }
+.room { max-width: 640px; margin: 0 auto; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.room h2 { margin: 0; font-style: italic; }
+.room .test-tag { margin: 0; }
+.room-players { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 8px; }
+.rp { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 8px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); animation: pop .45s var(--ease-spring) both; min-width: 0; }
+.rp b { font-size: .92rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp small { color: var(--muted); font-weight: 700; font-size: .74rem; }
+.rp.me { border-color: var(--bleu-2); box-shadow: 0 0 0 3px rgba(95,121,219,.15); }
+.rp .crown { position: absolute; top: -10px; right: 8px; font-size: 1.2rem; }
+.rp.free { background: rgba(255,255,255,.4); border-style: dashed; color: var(--muted); animation: none; }
+.avatar.ghost { background: rgba(95,121,219,.12) !important; color: var(--muted); box-shadow: none; }
+#room-actions { width: 100%; }
+.room-wait { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 12px; border-radius: 14px; background: var(--bleu-soft); color: var(--ink-2); }
+.room-wait .logo-mark { animation: pulse 1.4s ease-in-out infinite; }
+.room-hint { max-width: 460px; margin: 0; }
+
+#v-blitz { padding-top: max(14px, env(safe-area-inset-top)); }
+.blitz-head { display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px; align-items: center; }
+.b-clock { width: 92px; height: 92px; position: relative; display: grid; place-items: center; }
+.b-clock svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.b-clock circle { fill: none; stroke-width: 9; }
+.b-clock .track { stroke: rgba(95,121,219,.14); }
+.b-clock .bar { stroke: var(--or); stroke-linecap: round; }
+.b-clock span { font-family: var(--display); font-weight: 700; font-size: 2rem; color: var(--or-d); font-variant-numeric: tabular-nums; }
+#v-blitz.hurry .b-clock .bar { stroke: var(--bad); }
+#v-blitz.hurry .b-clock span { color: var(--bad); animation: beat 1s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.15); } }
+.b-score, .b-combo { padding: 10px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-s); border: 1px solid rgba(255,255,255,.9); }
+.b-score small, .b-combo small { display: block; font-size: .7rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.b-score b, .b-combo b { font-family: var(--display); font-weight: 700; font-size: 2rem; line-height: 1.05; color: var(--bleu-d); font-variant-numeric: tabular-nums; }
+.b-combo b i { font-style: normal; font-family: var(--body); font-weight: 900; margin-left: 8px; font-size: 1.1rem; padding: 0 8px; border-radius: 8px; color: #fff; vertical-align: 4px; }
+.b-combo.m2 b i { background: var(--bleu); }
+.b-combo.m3 b i { background: linear-gradient(135deg, var(--or), var(--rouge)); }
+.b-combo.m3 { box-shadow: 0 0 0 3px rgba(194,160,90,.45), var(--shadow-s); }
+.b-combo.boost { animation: boost .7s var(--ease-spring); }
+@keyframes boost { 30% { transform: scale(1.12) rotate(-2deg); } }
+.combo-bar { height: 5px; border-radius: 999px; background: rgba(95,121,219,.13); overflow: hidden; margin-top: 4px; }
+.combo-bar i { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, var(--bleu-2), var(--bleu), var(--or)); transition: transform .3s var(--ease-out); }
+.blitz-go { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(237,236,241,.86); backdrop-filter: blur(4px); }
+.blitz-go span { font-family: var(--display); font-style: italic; font-weight: 700; font-size: clamp(4rem, 18vw, 8rem); color: var(--or-d); text-shadow: 0 6px 30px rgba(168,132,60,.3); animation: tick .5s var(--ease-spring); }
+#btn-blitz-stop { justify-self: center; color: var(--muted); }
+
+.b-live { list-style: none; padding: 0; margin: -4px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.b-live li { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 999px; background: var(--card); border: 1px solid rgba(255,255,255,.9); box-shadow: var(--shadow-s); font-size: .86rem; }
+.b-live .lr { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: .74rem; background: var(--bleu-soft); color: var(--bleu-d); }
+.b-live b { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-live .ls { font-family: var(--display); font-weight: 700; color: var(--bleu-d); font-size: 1rem; }
+.b-live li.me { background: linear-gradient(135deg, var(--bleu), var(--bleu-d)); color: #fff; border-color: transparent; }
+.b-live li.me .ls { color: #fff; }
+.b-live li.lead .lr { background: none; font-size: 1rem; }
+
+.result-score.battle-rank { display: block; }
+.battle-rank ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: left; }
+.battle-rank li { display: grid; grid-template-columns: 34px auto 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); animation: rowIn .45s var(--ease-out) both; }
+.battle-rank li.me { border-color: var(--bleu-2); background: var(--bleu-soft); }
+.battle-rank .medal { font-size: 1.4rem; text-align: center; font-family: var(--display); font-weight: 700; color: var(--muted); }
+.battle-rank .bn { display: grid; min-width: 0; }
+.battle-rank .bn b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.battle-rank .bn small { color: var(--muted); font-weight: 700; font-size: .78rem; }
+.battle-rank .num { font-family: var(--display); font-weight: 700; font-size: 1.6rem; color: var(--bleu-d); }
+.battle-rank .avatar { width: 38px; height: 38px; border-radius: 12px; font-size: .9rem; }
+.h-res.battle { background: rgba(194,160,90,.16); font-size: 1.1rem; }
+
+@media (max-width: 560px) {
+  .battle-head { grid-template-columns: auto 1fr; }
+  .battle-head .btn { grid-column: 1 / -1; width: 100%; }
+  .blitz-head { gap: 8px; }
+  .b-clock { width: 72px; height: 72px; }
+  .b-clock span { font-size: 1.6rem; }
+  .b-score b, .b-combo b { font-size: 1.6rem; }
+}
