@@ -484,9 +484,12 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 .test-modal { text-align: left; width: min(520px, 100%); max-height: calc(100dvh - 36px); overflow: auto; }
 .test-modal h2, .test-modal > p { text-align: center; }
 .test-step { margin-top: 16px; display: grid; gap: 8px; }
-.test-units { display: grid; gap: 10px; }
+.test-units { display: flex; flex-wrap: wrap; gap: 6px; }
 .test-units .unit-band { gap: 4px; }
 .small-title { font-size: .7rem; opacity: .85; }
 .test-popular { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 14px; background: var(--bleu-soft); }
 .test-popular .unit-band-title { width: 100%; }
 .chip small { font-weight: 700; opacity: .7; margin-left: 4px; font-size: .76em; }
+
+.test-bands { flex-wrap: wrap; justify-self: start; }
+.test-step-2 { padding: 12px; margin-left: -12px; margin-right: -12px; border-radius: 14px; background: rgba(232,214,166,.22); }

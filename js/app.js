@@ -677,18 +677,22 @@ function openTestModal() {
     <p class="muted small">Wähle Unité und Volet. Im Duell kommen dann <b>nur diese Wörter</b> dran – und du triffst nur auf Leute, die für <b>genau denselben</b> Test üben.</p>
     ${popular.length ? `<div class="test-popular"><div class="unit-band-title">Deine Klasse übt gerade</div>${popular.map((t) =>
       `<button type="button" class="chip pop-chip" data-seq="${t.seq}" data-part="${t.part}">${esc(testLabel(t.seq, t.part))} <small>👥 ${t.n} übt${t.n === 1 ? '' : 'en'}${t.on ? ` · ${t.on} online` : ''}</small></button>`).join('')}</div>` : ''}
-    <div class="test-step"><div class="unit-band-title">1 · Unité</div><div class="test-units"></div></div>
-    <div class="test-step"><div class="unit-band-title">2 · Volet</div><div class="unit-chips test-parts"><p class="muted small">Wähle zuerst eine Unité.</p></div></div>
+    <div class="test-step"><div class="unit-band-title">Schritt 1 · Unité wählen</div><div class="seg small test-bands"></div><div class="unit-chips test-units"></div></div>
+    <div class="test-step test-step-2"><div class="unit-band-title">Schritt 2 · Volet wählen</div><div class="unit-chips test-parts"><p class="muted small">Wähle zuerst eine Unité.</p></div></div>
     <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-primary" data-ok disabled>Los geht's</button></div>`);
   m.classList.add('test-modal');
 
+  // Immer nur einen Band zeigen (sonst ist Schritt 2 weit unten versteckt)
   const bands = [...new Set(S.units.map((u) => u.band))].filter((b) => b <= me.band).reverse();
-  $('.test-units', m).innerHTML = bands.map((b) => `
-    <div class="unit-band">
-      <div class="unit-band-title small-title">À plus! ${b}</div>
-      <div class="unit-chips">${S.units.filter((u) => u.band === b)
-        .map((u) => `<button type="button" class="chip" data-unit="${u.seq}">${unitShort(u)}</button>`).join('')}</div>
-    </div>`).join('');
+  let viewBand = S.units.find((u) => u.seq === seq)?.band ?? me.band;
+  const paintBands = () => {
+    $('.test-bands', m).hidden = bands.length < 2;
+    $('.test-bands', m).innerHTML = bands.map((b) =>
+      `<button type="button" class="seg-btn ${b === viewBand ? 'is-on' : ''}" data-band="${b}">À plus! ${b}</button>`).join('');
+    $('.test-units', m).innerHTML = S.units.filter((u) => u.band === viewBand)
+      .map((u) => `<button type="button" class="chip" data-unit="${u.seq}">${unitShort(u)}</button>`).join('');
+  };
+  paintBands();
 
   const paint = () => {
     $$('[data-unit]', m).forEach((c) => c.classList.toggle('is-on', +c.dataset.unit === seq));
@@ -708,12 +712,16 @@ function openTestModal() {
     const u = e.target.closest('[data-unit]');
     const pt = e.target.closest('.test-parts [data-part]');
     const pop = e.target.closest('.pop-chip');
+    const bd = e.target.closest('[data-band]');
+    if (bd) { viewBand = +bd.dataset.band; paintBands(); paint(); Sound.play('tap'); return; }
+    if (pop) { viewBand = S.units.find((x) => x.seq === +pop.dataset.seq)?.band ?? viewBand; }
     if (u) { if (+u.dataset.unit !== seq) part = null; seq = +u.dataset.unit; }
     else if (pt) part = pt.dataset.part;
-    else if (pop) { seq = +pop.dataset.seq; part = pop.dataset.part; }
+    else if (pop) { seq = +pop.dataset.seq; part = pop.dataset.part; paintBands(); }
     else return;
     Sound.play('tap');
     paint();
+    if (u) $('.test-step-2', m).scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
   });
   $('[data-x]', m).onclick = closeModal;
   $('[data-ok]', m).onclick = () => saveTest(seq, part);
