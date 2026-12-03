@@ -491,5 +491,30 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 .test-popular .unit-band-title { width: 100%; }
 .chip small { font-weight: 700; opacity: .7; margin-left: 4px; font-size: .76em; }
 
-.test-bands { flex-wrap: wrap; justify-self: start; }
-.test-step-2 { padding: 12px; margin-left: -12px; margin-right: -12px; border-radius: 14px; background: rgba(232,214,166,.22); }
+
+/* Testtraining: 3-Schritt-Auswahl */
+.wiz-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin: -6px -6px 6px; }
+.wiz-back, .wiz-close { width: 40px; height: 40px; border-radius: 50%; font-size: 1.15rem; font-weight: 900; color: var(--ink-2); }
+.wiz-back:hover, .wiz-close:hover { background: var(--bleu-soft); }
+.wiz-dots { display: flex; justify-content: center; gap: 8px; }
+.wiz-dots i { width: 9px; height: 9px; border-radius: 99px; background: rgba(95,121,219,.2); transition: width .3s var(--ease-out), background .3s; }
+.wiz-dots i.is-done { background: var(--or); }
+.wiz-dots i.is-on { width: 26px; background: var(--bleu); }
+.wiz-body { overflow: hidden; }
+.wiz-page { text-align: center; }
+.wiz-page.from-right { animation: wizR .32s var(--ease-out); }
+.wiz-page.from-left { animation: wizL .32s var(--ease-out); }
+@keyframes wizR { from { opacity: 0; transform: translateX(36px); } }
+@keyframes wizL { from { opacity: 0; transform: translateX(-36px); } }
+.wiz-kicker { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 900; color: var(--or-d); }
+.wiz-page h2 { margin: 4px 0 8px; }
+.wiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
+.wiz-chip { display: grid; gap: 2px; place-items: center; min-height: 64px; padding: 12px 10px; border-radius: 16px; background: #fff; border: 1.5px solid rgba(95,121,219,.2); box-shadow: var(--shadow-s); font-weight: 900; font-size: 1.02rem; color: var(--ink); transition: transform .15s var(--ease-out), border-color .2s, background .2s; }
+.wiz-chip:hover { border-color: var(--bleu-2); transform: translateY(-1px); }
+.wiz-chip:active { transform: scale(.97); }
+.wiz-chip small { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.wiz-chip.is-on { background: linear-gradient(135deg, var(--bleu), var(--bleu-d)); border-color: transparent; color: #fff; }
+.wiz-chip.is-on small { color: rgba(255,255,255,.85); }
+.test-modal .test-popular { margin-top: 18px; justify-content: center; }
+.test-modal .actions { margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .wiz-page.from-right, .wiz-page.from-left { animation: none; } }

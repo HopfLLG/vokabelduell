@@ -660,10 +660,8 @@ async function saveTest(seq, part) {
 
 function openTestModal() {
   const me = S.me;
-  let seq = me.test_seq ?? null;
-  let part = me.test_part ?? null;
   const classmates = [...S.players.values()].filter((p) => p.class_id === me.class_id && p.id !== me.id && inTest(p));
-  const countFor = (s, pt) => classmates.filter((p) => p.test_seq === s && p.test_part === pt).length;
+  const countFor = (s, pt) => classmates.filter((p) => p.test_seq === s && (pt == null || p.test_part === pt)).length;
   // Welche Tests übt die Klasse gerade?
   const popular = Object.values(classmates.reduce((acc, p) => {
     const k = `${p.test_seq}|${p.test_part}`;
@@ -672,60 +670,80 @@ function openTestModal() {
     return acc;
   }, {})).sort((a, b) => b.on - a.on || b.n - a.n).slice(0, 4);
 
-  const m = openModal(`
-    <h2>📝 Für einen Test üben</h2>
-    <p class="muted small">Wähle Unité und Volet. Im Duell kommen dann <b>nur diese Wörter</b> dran – und du triffst nur auf Leute, die für <b>genau denselben</b> Test üben.</p>
-    ${popular.length ? `<div class="test-popular"><div class="unit-band-title">Deine Klasse übt gerade</div>${popular.map((t) =>
-      `<button type="button" class="chip pop-chip" data-seq="${t.seq}" data-part="${t.part}">${esc(testLabel(t.seq, t.part))} <small>👥 ${t.n} übt${t.n === 1 ? '' : 'en'}${t.on ? ` · ${t.on} online` : ''}</small></button>`).join('')}</div>` : ''}
-    <div class="test-step"><div class="unit-band-title">Schritt 1 · Unité wählen</div><div class="seg small test-bands"></div><div class="unit-chips test-units"></div></div>
-    <div class="test-step test-step-2"><div class="unit-band-title">Schritt 2 · Volet wählen</div><div class="unit-chips test-parts"><p class="muted small">Wähle zuerst eine Unité.</p></div></div>
-    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-primary" data-ok disabled>Los geht's</button></div>`);
-  m.classList.add('test-modal');
-
-  // Immer nur einen Band zeigen (sonst ist Schritt 2 weit unten versteckt)
   const bands = [...new Set(S.units.map((u) => u.band))].filter((b) => b <= me.band).reverse();
-  let viewBand = S.units.find((u) => u.seq === seq)?.band ?? me.band;
-  const paintBands = () => {
-    $('.test-bands', m).hidden = bands.length < 2;
-    $('.test-bands', m).innerHTML = bands.map((b) =>
-      `<button type="button" class="seg-btn ${b === viewBand ? 'is-on' : ''}" data-band="${b}">À plus! ${b}</button>`).join('');
-    $('.test-units', m).innerHTML = S.units.filter((u) => u.band === viewBand)
-      .map((u) => `<button type="button" class="chip" data-unit="${u.seq}">${unitShort(u)}</button>`).join('');
-  };
-  paintBands();
+  const bandOf = (sq) => S.units.find((u) => u.seq === sq)?.band ?? null;
+  // Zustand: 1 = Band, 2 = Unité, 3 = Volet
+  let band = null, seq = null, part = null, step = 1, dir = 1;
+  if (bands.length === 1) { band = bands[0]; step = 2; }
 
-  const paint = () => {
-    $$('[data-unit]', m).forEach((c) => c.classList.toggle('is-on', +c.dataset.unit === seq));
-    const box = $('.test-parts', m);
-    if (seq != null) {
-      const opts = S.parts.filter((p) => p.seq === seq && p.words >= 4)
-        .sort((a, b) => (a.part === '*') - (b.part === '*'));
-      box.innerHTML = opts.map((p) => {
-        const n = countFor(p.seq, p.part);
-        return `<button type="button" class="chip ${p.part === part ? 'is-on' : ''}" data-part="${p.part}">${PART_NAME[p.part] || p.part} <small>${p.words} Wörter${n ? ` · 👥 ${n}` : ''}</small></button>`;
-      }).join('') || '<p class="muted small">Für diese Unité gibt es keine Volets.</p>';
+  const m = openModal(`
+    <div class="wiz-head">
+      <button type="button" class="wiz-back" data-back aria-label="Zurück">←</button>
+      <div class="wiz-dots"><i></i><i></i><i></i></div>
+      <button type="button" class="wiz-close" data-x aria-label="Schließen">✕</button>
+    </div>
+    <div class="wiz-body"></div>`);
+  m.classList.add('test-modal');
+  const body = $('.wiz-body', m);
+
+  const chip = (attrs, label, sub = '', on = false) =>
+    `<button type="button" class="wiz-chip ${on ? 'is-on' : ''}" ${attrs}><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const people = (n) => (n ? `👥 ${n} ${n === 1 ? 'übt' : 'üben'} das` : '');
+
+  const render = () => {
+    $$('.wiz-dots i', m).forEach((d, i) => { d.classList.toggle('is-on', i + 1 === step); d.classList.toggle('is-done', i + 1 < step); });
+    $('[data-back]', m).style.visibility = step > (bands.length === 1 ? 2 : 1) ? 'visible' : 'hidden';
+    let html = '';
+    if (step === 1) {
+      html = `
+        <p class="wiz-kicker">Testtraining · Schritt 1 von 3</p>
+        <h2>Welches Buch?</h2>
+        <p class="muted small">Im Duell kommen nur Wörter aus deinem Test dran – und du triffst nur auf Leute, die für <b>genau denselben</b> Test üben.</p>
+        <div class="wiz-grid">${bands.map((b) => chip(`data-band="${b}"`, `À plus! ${b}`, b === me.band ? 'dein Band' : '', b === band)).join('')}</div>
+        ${popular.length ? `<div class="test-popular"><div class="unit-band-title">Oder direkt mitmachen – deine Klasse übt gerade:</div>${popular.map((t) =>
+          `<button type="button" class="chip pop-chip" data-seq="${t.seq}" data-part="${t.part}">${esc(testLabel(t.seq, t.part))} <small>👥 ${t.n}${t.on ? ` · ${t.on} online` : ''}</small></button>`).join('')}</div>` : ''}`;
+    } else if (step === 2) {
+      html = `
+        <p class="wiz-kicker">À plus! ${band} · Schritt 2 von 3</p>
+        <h2>Welche Unité?</h2>
+        <div class="wiz-grid">${S.units.filter((u) => u.band === band).map((u) =>
+          chip(`data-unit="${u.seq}"`, unitShort(u), people(countFor(u.seq)), u.seq === seq)).join('')}</div>`;
+    } else {
+      const u = S.units.find((x) => x.seq === seq);
+      const opts = S.parts.filter((p) => p.seq === seq && p.words >= 4).sort((a, b) => (a.part === '*') - (b.part === '*'));
+      html = `
+        <p class="wiz-kicker">À plus! ${band} · ${unitShort(u)} · Schritt 3 von 3</p>
+        <h2>Welches Volet?</h2>
+        <div class="wiz-grid">${opts.map((p) => chip(`data-part="${p.part}"`, PART_NAME[p.part] || p.part,
+          `${p.words} Wörter${countFor(p.seq, p.part) ? ` · 👥 ${countFor(p.seq, p.part)}` : ''}`, p.part === part)).join('')}</div>
+        <div class="actions single"><button class="btn btn-primary" data-ok ${part ? '' : 'disabled'}>Los geht's</button></div>`;
     }
-    $$('.pop-chip', m).forEach((c) => c.classList.toggle('is-on', +c.dataset.seq === seq && c.dataset.part === part));
-    $('[data-ok]', m).disabled = !(seq != null && part && S.parts.some((p) => p.seq === seq && p.part === part));
+    body.innerHTML = `<div class="wiz-page ${dir > 0 ? 'from-right' : 'from-left'}">${html}</div>`;
+    const ok = $('[data-ok]', m);
+    if (ok) ok.onclick = () => saveTest(seq, part);
   };
+  const go = (n) => { dir = n > step ? 1 : -1; step = n; Sound.play('tap'); render(); };
+
   m.addEventListener('click', (e) => {
-    const u = e.target.closest('[data-unit]');
-    const pt = e.target.closest('.test-parts [data-part]');
-    const pop = e.target.closest('.pop-chip');
-    const bd = e.target.closest('[data-band]');
-    if (bd) { viewBand = +bd.dataset.band; paintBands(); paint(); Sound.play('tap'); return; }
-    if (pop) { viewBand = S.units.find((x) => x.seq === +pop.dataset.seq)?.band ?? viewBand; }
-    if (u) { if (+u.dataset.unit !== seq) part = null; seq = +u.dataset.unit; }
-    else if (pt) part = pt.dataset.part;
-    else if (pop) { seq = +pop.dataset.seq; part = pop.dataset.part; paintBands(); }
-    else return;
-    Sound.play('tap');
-    paint();
-    if (u) $('.test-step-2', m).scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    const t = (sel) => e.target.closest(sel);
+    if (t('[data-back]')) return go(bands.length === 1 ? Math.max(2, step - 1) : step - 1);
+    if (t('[data-band]')) { const b = +t('[data-band]').dataset.band; if (b !== band) { seq = null; part = null; } band = b; return go(2); }
+    if (t('[data-unit]')) { const sq = +t('[data-unit]').dataset.unit; if (sq !== seq) part = null; seq = sq; return go(3); }
+    if (t('.wiz-chip[data-part]')) {
+      part = t('.wiz-chip[data-part]').dataset.part;
+      $$('.wiz-chip[data-part]', m).forEach((c) => c.classList.toggle('is-on', c.dataset.part === part));
+      $('[data-ok]', m).disabled = false;
+      Sound.play('tap');
+      return;
+    }
+    if (t('.pop-chip')) {
+      const c = t('.pop-chip');
+      seq = +c.dataset.seq; part = c.dataset.part; band = bandOf(seq);
+      return go(3);
+    }
   });
   $('[data-x]', m).onclick = closeModal;
-  $('[data-ok]', m).onclick = () => saveTest(seq, part);
-  paint();
+  render();
 }
 
 function openSettings() {
