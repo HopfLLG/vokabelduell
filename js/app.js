@@ -131,7 +131,7 @@ function unitLong(seq) {
   return u ? `À plus! ${u.band} · ${unitShort(u)}` : '–';
 }
 /* ---------- Testmodus ---------- */
-const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Atelier', V: 'Vocabulaire', '*': 'ganze Unité' };
+const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Approches', V: 'Vocabulaire', '*': 'ganze Unité' };
 const testLabel = (seq, part) => `${unitLong(seq)} · ${PART_NAME[part] || part}`;
 const inTest = (p) => p?.test_seq != null;
 const sameTest = (a, b) => (a?.test_seq ?? null) === (b?.test_seq ?? null) && (a?.test_part ?? null) === (b?.test_part ?? null);
