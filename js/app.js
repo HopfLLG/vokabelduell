@@ -46,6 +46,8 @@ const ERR = {
   NO_CHALLENGE: 'Diese Herausforderung gibt es nicht mehr.',
   DUEL_OVER: 'Das Duell ist schon vorbei.',
   NOT_AUTH: 'Du bist nicht angemeldet. Lade die Seite neu.',
+  TEST_MISMATCH: 'Ihr übt nicht für denselben Test – im Testtraining geht es nur gegen Leute mit genau demselben Volet.',
+  BAD_TEST: 'Dieses Volet gibt es nicht (oder es hat zu wenige Wörter).',
   'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
   'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
 };
@@ -66,7 +68,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0');
 
 const S = {
-  me: null, classes: [], units: [], players: new Map(), online: new Map(),
+  me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
   scope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
   lobbyChan: null, dbChan: null,
 };
@@ -128,6 +130,11 @@ function unitLong(seq) {
   const u = S.units.find((x) => x.seq === seq);
   return u ? `À plus! ${u.band} · ${unitShort(u)}` : '–';
 }
+/* ---------- Testmodus ---------- */
+const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Atelier', V: 'Vocabulaire', '*': 'ganze Unité' };
+const testLabel = (seq, part) => `${unitLong(seq)} · ${PART_NAME[part] || part}`;
+const inTest = (p) => p?.test_seq != null;
+const sameTest = (a, b) => (a?.test_seq ?? null) === (b?.test_seq ?? null) && (a?.test_part ?? null) === (b?.test_part ?? null);
 const className = (id) => S.classes.find((c) => c.id === id)?.name || '';
 
 function animateNumber(el, from, to, dur = 900, fmt = (n) => n) {
@@ -313,9 +320,13 @@ async function init() {
       const { error } = await sb.auth.signInAnonymously();
       if (error) throw error;
     }
-    const [classes, units] = await Promise.all([rpc('list_classes'), rpc('list_units')]);
+    const [classes, units, parts] = await Promise.all([
+      rpc('list_classes'), rpc('list_units'),
+      rpc('list_parts').catch(() => []),   // ältere Datenbank ohne Testmodus
+    ]);
     S.classes = classes || [];
     S.units = units || [];
+    S.parts = parts || [];
     S.me = await rpc('get_me');
     if (S.me) enterLobby(); else showSetup();
   } catch (e) {
@@ -437,9 +448,12 @@ async function enterLobby() {
 }
 
 async function loadPlayers() {
-  const { data, error } = await sb.from('players')
-    .select('id,name,class_id,points,wins,losses,draws,streak,best_streak,hue,unit_seq')
+  const cols = 'id,name,class_id,points,wins,losses,draws,streak,best_streak,hue,unit_seq';
+  let { data, error } = await sb.from('players').select(`${cols},test_seq,test_part`)
     .order('points', { ascending: false }).limit(2000);
+  if (error) {   // Datenbank noch ohne Testmodus
+    ({ data, error } = await sb.from('players').select(cols).order('points', { ascending: false }).limit(2000));
+  }
   if (error) { toast(errText(error)); return; }
   S.players = new Map(data.map((p) => [p.id, p]));
 }
@@ -467,6 +481,7 @@ function bindLobbyUI() {
     const b = e.target.closest('[data-challenge]');
     if (b) challenge(b.dataset.challenge);
   };
+  $('#test-banner').onclick = (e) => { if (e.target.closest('[data-test-off]')) saveTest(null, null); };
 }
 
 function renderMe() {
@@ -492,8 +507,16 @@ function renderMe() {
       <div class="stat"><b>${me.streak}${me.streak >= 3 ? '🔥' : ''}</b><span>Serie</span></div>
       <div class="stat"><b>${me.best_streak}</b><span>Rekord</span></div>
     </div>
-    <div class="unit-line">📚 Gelernt bis: <b>${esc(unitLong(me.unit_seq))}</b> <button class="link-btn" id="btn-unit">ändern</button></div>`;
+    <div class="unit-line">📚 Gelernt bis: <b>${esc(unitLong(me.unit_seq))}</b> <button class="link-btn" id="btn-unit">ändern</button></div>
+    ${!S.parts.length ? '' : inTest(me) ? `
+    <div class="test-card">
+      <div class="test-card-head">📝 Testtraining</div>
+      <div class="test-card-what">${esc(testLabel(me.test_seq, me.test_part))}</div>
+      <div class="test-card-actions"><button class="link-btn" id="btn-test">wechseln</button><button class="link-btn" id="btn-test-off">beenden</button></div>
+    </div>` : '<button class="btn btn-test" id="btn-test">📝 Für einen Test üben</button>'}`;
   $('#btn-unit').onclick = openUnitModal;
+  if ($('#btn-test')) $('#btn-test').onclick = openTestModal;
+  if ($('#btn-test-off')) $('#btn-test-off').onclick = () => saveTest(null, null);
 }
 
 let renderTimer;
@@ -511,7 +534,13 @@ function stakesFor(opp) {
 }
 
 function renderArena() {
-  const list = scopedPlayers().filter((p) => p.id !== S.me.id);
+  const testing = inTest(S.me);
+  const others = scopedPlayers().filter((p) => p.id !== S.me.id);
+  const list = others.filter((p) => sameTest(p, S.me));   // nur gleicher Modus / gleicher Test
+  const elsewhere = others.filter((p) => !sameTest(p, S.me) && S.online.get(p.id)).length;
+  $('#arena-title').textContent = testing ? 'Wer übt für denselben Test?' : 'Wen forderst du heraus?';
+  $('#test-banner').hidden = !testing;
+  if (testing) $('#test-banner').innerHTML = `📝 <b>Testtraining:</b> ${esc(testLabel(S.me.test_seq, S.me.test_part))} – du triffst nur auf Leute, die dasselbe Volet üben. <button class="link-btn" data-test-off>Testtraining beenden</button>`;
   const status = (p) => S.online.get(p.id);
   list.sort((a, b) => {
     const sa = status(a) ? (status(a) === 'idle' ? 0 : 1) : 2;
@@ -538,8 +567,12 @@ function renderArena() {
       <button class="btn-challenge" data-challenge="${p.id}" ${st === 'idle' ? '' : 'disabled'}>${st === 'idle' ? '⚔️ Défier' : st ? 'im Duell' : 'offline'}</button>
     </div>`;
   }).join('');
-  $('#arena-list').innerHTML = (onlineCount ? '' : `<div class="empty">Gerade ist niemand ${S.scope === 'class' ? 'aus deiner Klasse ' : ''}online.<br>Sag deinen Mitschüler:innen Bescheid – zu zweit macht's mehr Spaß! 😉</div>`) +
-    (rows || '');
+  const who = S.scope === 'class' ? 'aus deiner Klasse ' : '';
+  const emptyMsg = testing
+    ? `Gerade übt niemand ${who}online für <b>${esc(testLabel(S.me.test_seq, S.me.test_part))}</b>.<br>Sag deinen Mitschüler:innen, sie sollen „📝 Für einen Vokabeltest üben“ antippen und dasselbe Volet wählen!`
+    : `Gerade ist niemand ${who}online.<br>Sag deinen Mitschüler:innen Bescheid – zu zweit macht's mehr Spaß! 😉`;
+  const note = elsewhere ? `<p class="muted small arena-note">${elsewhere} ${elsewhere === 1 ? 'Person ist' : 'Personen sind'} online, ${testing ? 'aber nicht in deinem Testtraining' : 'aber gerade im Testtraining'}.</p>` : '';
+  $('#arena-list').innerHTML = (onlineCount ? '' : `<div class="empty">${emptyMsg}</div>`) + (rows || '') + note;
 }
 
 function renderBoard() {
@@ -586,7 +619,7 @@ async function renderHistory() {
     box.innerHTML = h.length ? h.map((r) => `
       <div class="h-row">
         <span class="h-res ${r.result}">${r.result === 'win' ? 'S' : r.result === 'loss' ? 'N' : 'U'}</span>
-        <div><b>gegen ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</div></div>
+        <div><b>gegen ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
         <span class="h-score">${r.my_score} : ${r.opp_score}</span>
         <span class="pill ${r.delta > 0 ? 'good' : r.delta < 0 ? 'bad' : 'soft'}">${signed(r.delta)}</span>
       </div>`).join('') : '<div class="empty">Noch keine Duelle. Ab in die Arena! ⚔️</div>';
@@ -612,16 +645,93 @@ function openUnitModal() {
   };
 }
 
+async function saveTest(seq, part) {
+  try {
+    await rpc('set_test', { p_seq: seq, p_part: part });
+    S.me = { ...S.me, test_seq: seq, test_part: part };
+    S.players.set(S.me.id, { ...S.players.get(S.me.id), test_seq: seq, test_part: part });
+    closeModal();
+    renderMe();
+    renderLists();
+    Sound.play(seq == null ? 'tap' : 'go');
+    toast(seq == null ? 'Testtraining beendet – du bist wieder in der normalen Arena.' : `📝 Testtraining: ${testLabel(seq, part)}`);
+  } catch (e) { toast(errText(e)); }
+}
+
+function openTestModal() {
+  const me = S.me;
+  let seq = me.test_seq ?? null;
+  let part = me.test_part ?? null;
+  const classmates = [...S.players.values()].filter((p) => p.class_id === me.class_id && p.id !== me.id && inTest(p));
+  const countFor = (s, pt) => classmates.filter((p) => p.test_seq === s && p.test_part === pt).length;
+  // Welche Tests übt die Klasse gerade?
+  const popular = Object.values(classmates.reduce((acc, p) => {
+    const k = `${p.test_seq}|${p.test_part}`;
+    (acc[k] ||= { seq: p.test_seq, part: p.test_part, n: 0, on: 0 }).n++;
+    if (S.online.get(p.id)) acc[k].on++;
+    return acc;
+  }, {})).sort((a, b) => b.on - a.on || b.n - a.n).slice(0, 4);
+
+  const m = openModal(`
+    <h2>📝 Für einen Test üben</h2>
+    <p class="muted small">Wähle Unité und Volet. Im Duell kommen dann <b>nur diese Wörter</b> dran – und du triffst nur auf Leute, die für <b>genau denselben</b> Test üben.</p>
+    ${popular.length ? `<div class="test-popular"><div class="unit-band-title">Deine Klasse übt gerade</div>${popular.map((t) =>
+      `<button type="button" class="chip pop-chip" data-seq="${t.seq}" data-part="${t.part}">${esc(testLabel(t.seq, t.part))} <small>👥 ${t.n} übt${t.n === 1 ? '' : 'en'}${t.on ? ` · ${t.on} online` : ''}</small></button>`).join('')}</div>` : ''}
+    <div class="test-step"><div class="unit-band-title">1 · Unité</div><div class="test-units"></div></div>
+    <div class="test-step"><div class="unit-band-title">2 · Volet</div><div class="unit-chips test-parts"><p class="muted small">Wähle zuerst eine Unité.</p></div></div>
+    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-primary" data-ok disabled>Los geht's</button></div>`);
+  m.classList.add('test-modal');
+
+  const bands = [...new Set(S.units.map((u) => u.band))].filter((b) => b <= me.band).reverse();
+  $('.test-units', m).innerHTML = bands.map((b) => `
+    <div class="unit-band">
+      <div class="unit-band-title small-title">À plus! ${b}</div>
+      <div class="unit-chips">${S.units.filter((u) => u.band === b)
+        .map((u) => `<button type="button" class="chip" data-unit="${u.seq}">${unitShort(u)}</button>`).join('')}</div>
+    </div>`).join('');
+
+  const paint = () => {
+    $$('[data-unit]', m).forEach((c) => c.classList.toggle('is-on', +c.dataset.unit === seq));
+    const box = $('.test-parts', m);
+    if (seq != null) {
+      const opts = S.parts.filter((p) => p.seq === seq && p.words >= 4)
+        .sort((a, b) => (a.part === '*') - (b.part === '*'));
+      box.innerHTML = opts.map((p) => {
+        const n = countFor(p.seq, p.part);
+        return `<button type="button" class="chip ${p.part === part ? 'is-on' : ''}" data-part="${p.part}">${PART_NAME[p.part] || p.part} <small>${p.words} Wörter${n ? ` · 👥 ${n}` : ''}</small></button>`;
+      }).join('') || '<p class="muted small">Für diese Unité gibt es keine Volets.</p>';
+    }
+    $$('.pop-chip', m).forEach((c) => c.classList.toggle('is-on', +c.dataset.seq === seq && c.dataset.part === part));
+    $('[data-ok]', m).disabled = !(seq != null && part && S.parts.some((p) => p.seq === seq && p.part === part));
+  };
+  m.addEventListener('click', (e) => {
+    const u = e.target.closest('[data-unit]');
+    const pt = e.target.closest('.test-parts [data-part]');
+    const pop = e.target.closest('.pop-chip');
+    if (u) { if (+u.dataset.unit !== seq) part = null; seq = +u.dataset.unit; }
+    else if (pt) part = pt.dataset.part;
+    else if (pop) { seq = +pop.dataset.seq; part = pop.dataset.part; }
+    else return;
+    Sound.play('tap');
+    paint();
+  });
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-ok]', m).onclick = () => saveTest(seq, part);
+  paint();
+}
+
 function openSettings() {
   const m = openModal(`
     <h2>Einstellungen</h2>
     <div style="display:grid;gap:10px;margin-top:16px">
       <button class="btn btn-ghost" data-unit>📚 Unité ändern</button>
+      ${S.parts.length ? `<button class="btn btn-ghost" data-test>📝 ${inTest(S.me) ? 'Testtraining wechseln' : 'Für einen Vokabeltest üben'}</button>` : ''}
       <button class="btn btn-ghost" data-sound>${Sound.on ? '🔇 Ton ausschalten' : '🔊 Ton einschalten'}</button>
       <button class="btn btn-ghost" data-logout>🚪 Abmelden</button>
     </div>
     <p class="muted small" style="margin-top:14px">Zum Wieder-Anmelden brauchst du deinen Namen und deine PIN.</p>`);
   $('[data-unit]', m).onclick = openUnitModal;
+  if ($('[data-test]', m)) $('[data-test]', m).onclick = openTestModal;
   $('[data-sound]', m).onclick = () => { Sound.toggle(); closeModal(); };
   $('[data-logout]', m).onclick = async () => {
     if (!confirm('Wirklich abmelden? Du brauchst danach deinen Namen und deine PIN.')) return;
@@ -680,6 +790,7 @@ async function challenge(pid) {
       <div class="ring">${ringSVG()}<div class="ring-inner">${avatar(opp)}</div></div>
       <h2>Herausforderung gesendet!</h2>
       <p class="muted">Warte auf <b>${esc(opp.name)}</b>…</p>
+      ${inTest(S.me) ? `<p class="test-tag">📝 ${esc(testLabel(S.me.test_seq, S.me.test_part))}</p>` : ''}
       <div class="stake-big"><span class="pill good">Sieg ${signed(k.win)}</span><span class="pill bad">Niederlage ${signed(k.loss)}</span></div>
       <div class="actions single"><button class="btn btn-ghost" data-x>Zurückziehen</button></div>`,
     { dismissable: false, onClose: () => { if (S.out?.id === id) { rpc('cancel_challenge', { p_id: id }).catch(() => {}); S.out = null; } } });
@@ -744,6 +855,7 @@ function onIncoming(row) {
     <div class="ring shake-in">${ringSVG()}<div class="ring-inner">${avatar(from)}</div></div>
     <h2>${esc(from.name)} fordert dich heraus!</h2>
     <p class="muted">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${from.points} Punkte</p>
+    ${inTest(S.me) ? `<p class="test-tag">📝 Testtraining: ${esc(testLabel(S.me.test_seq, S.me.test_part))}</p>` : ''}
     <div class="stake-big"><span class="pill good">Sieg ${signed(k.win)}</span><span class="pill bad">Niederlage ${signed(k.loss)}</span></div>
     <div class="actions"><button class="btn btn-ghost" data-no>Ablehnen</button><button class="btn btn-duel" data-yes>⚔️ Annehmen</button></div>`,
   { dismissable: false, onClose: () => { if (S.incoming?.id === row.id) S.incoming = null; } });
@@ -796,6 +908,8 @@ async function startDuel(duelId, { resume = false } = {}) {
   }, 3000);
 
   show('duel');
+  $('#duel-test').hidden = d.test_seq == null;
+  if (d.test_seq != null) $('#duel-test').textContent = `📝 Testtraining · ${testLabel(d.test_seq, d.test_part)}`;
   $('#q-stage').hidden = false;
   $('#wait-stage').hidden = true;
   renderFighters();

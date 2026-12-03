@@ -467,3 +467,26 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 .q-bonus { font-family: var(--body); font-size: .78rem; margin-left: 6px; vertical-align: 2px; }
 .unit-tip { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(232,214,166,.35); border: 1px solid rgba(194,160,90,.3); color: var(--ink-2); font-size: .86rem; line-height: 1.4; }
 .unit-tip b { color: var(--or-d); }
+
+/* ---------- Testmodus ---------- */
+.btn-test { margin-top: 14px; width: 100%; background: rgba(232,214,166,.38); border: 1px solid rgba(194,160,90,.38); color: var(--or-d); font-weight: 900; }
+.btn-test:hover { background: rgba(232,214,166,.55); }
+.test-card { margin-top: 14px; padding: 12px 14px; border-radius: 16px; text-align: left; background: linear-gradient(135deg, rgba(232,214,166,.5), rgba(255,255,255,.6)); border: 1px solid rgba(194,160,90,.45); position: relative; }
+.test-card-head { font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 900; color: var(--or-d); }
+.test-card-what { font-family: var(--display); font-weight: 700; font-size: 1.05rem; margin: 2px 0 4px; }
+.test-card-actions { display: flex; gap: 14px; }
+.test-banner { margin: -4px 0 14px; padding: 10px 14px; border-radius: 14px; background: rgba(232,214,166,.38); border: 1px solid rgba(194,160,90,.35); color: var(--ink-2); font-size: .9rem; }
+.test-banner b { color: var(--or-d); }
+.test-banner .link-btn { margin-left: 4px; }
+.arena-note { text-align: center; margin: 12px 0 0; }
+.test-tag { display: inline-block; margin: 8px 0 0; padding: 5px 12px; border-radius: 999px; background: rgba(232,214,166,.45); color: var(--or-d); font-weight: 800; font-size: .86rem; }
+.duel-test { text-align: center; margin: 0 auto; padding: 5px 14px; border-radius: 999px; background: rgba(232,214,166,.5); color: var(--or-d); font-weight: 800; font-size: .84rem; width: fit-content; max-width: 100%; }
+.test-modal { text-align: left; width: min(520px, 100%); max-height: calc(100dvh - 36px); overflow: auto; }
+.test-modal h2, .test-modal > p { text-align: center; }
+.test-step { margin-top: 16px; display: grid; gap: 8px; }
+.test-units { display: grid; gap: 10px; }
+.test-units .unit-band { gap: 4px; }
+.small-title { font-size: .7rem; opacity: .85; }
+.test-popular { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 14px; background: var(--bleu-soft); }
+.test-popular .unit-band-title { width: 100%; }
+.chip small { font-weight: 700; opacity: .7; margin-left: 4px; font-size: .76em; }

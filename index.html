@@ -48,6 +48,7 @@
             <li><b>⚔️ 10 Fragen</b> pro Duell, live gegeneinander</li>
             <li><b>📈 Höheres Niveau besiegt?</b> Das gibt richtig viele Punkte!</li>
             <li><b>📚 Nur Vokabeln,</b> die ihr beide schon gelernt habt</li>
+            <li><b>📝 Test in Sicht?</b> Übe gezielt ein Volet – gegen Leute, die für denselben Test lernen</li>
           </ul>
         </div>
 
@@ -132,7 +133,7 @@
           <div class="tab-panel is-on" data-panel="arena">
             <div class="panel-head">
               <div>
-                <h2>Wen forderst du heraus?</h2>
+                <h2 id="arena-title">Wen forderst du heraus?</h2>
                 <p class="muted small">Grün = gerade online. Die Zahlen zeigen, was du bei Sieg oder Niederlage bekommst.</p>
               </div>
               <div class="seg small scope-seg">
@@ -140,6 +141,7 @@
                 <button class="seg-btn" data-scope="all">Ganze Schule</button>
               </div>
             </div>
+            <div class="test-banner" id="test-banner" hidden></div>
             <div class="player-list" id="arena-list"></div>
           </div>
 
@@ -192,6 +194,7 @@
           <div class="duel-vs">VS</div>
           <div class="fighter opp" id="d-opp"></div>
         </div>
+        <div class="duel-test" id="duel-test" hidden></div>
 
         <div class="q-stage" id="q-stage">
           <div class="q-meta">
