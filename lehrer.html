@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Vokabelduell · Lehrerseite</title>
+  <link rel="icon" href="icons/favicon-48.png" type="image/png">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/lehrer.css">
+</head>
+<body>
+  <main class="t-page">
+    <form class="card narrow t-login" id="login">
+      <h1>Lehrerseite</h1>
+      <p class="muted">Aktivität der Klassen im Vokabelduell</p>
+      <input type="text" name="username" value="Vokabelduell Lehrkraft" autocomplete="username" hidden>
+      <label class="field"><span>Lehrer-Passwort</span>
+        <input type="password" id="code" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-xl" id="btn-login">Anmelden</button>
+      <p class="form-error" id="err" role="alert"></p>
+    </form>
+
+    <div id="dash" hidden>
+      <header class="t-head">
+        <h1>Aktivität</h1>
+        <div class="t-actions">
+          <span class="muted small" id="stamp"></span>
+          <button class="btn btn-ghost" id="btn-reload">Aktualisieren</button>
+          <button class="btn btn-ghost" id="btn-out">Abmelden</button>
+        </div>
+      </header>
+      <div class="t-filter">
+        <div class="seg" id="seg-class" role="group" aria-label="Klasse"></div>
+        <div class="seg small" id="seg-days" role="group" aria-label="Zeitraum">
+          <button class="seg-btn is-on" data-days="7">7 Tage</button>
+          <button class="seg-btn" data-days="14">14 Tage</button>
+          <button class="seg-btn" data-days="30">30 Tage</button>
+        </div>
+      </div>
+      <div class="t-tiles" id="tiles"></div>
+      <section class="card t-table">
+        <div class="t-scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+        <p class="muted small">Zeile anklicken für Details. Kästchen: ein Tag, rechts ist heute. Je dunkler, desto mehr Antworten. „Min.“ ist die reine Antwortzeit (ungefähr).</p>
+      </section>
+      <section class="card">
+        <h2>Schwierige Wörter</h2>
+        <p class="muted small">Am häufigsten falsch beantwortet, seit Beginn gezählt</p>
+        <ol class="t-words" id="words"></ol>
+      </section>
+    </div>
+  </main>
+  <script src="js/vendor/supabase.js"></script>
+  <script type="module" src="js/lehrer.js"></script>
+</body>
+</html>

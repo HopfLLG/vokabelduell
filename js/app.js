@@ -150,6 +150,10 @@ function toast(msg, ms = 3200) {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
 }
 
+// Volle Namen nur innerhalb der eigenen Klasse; aus anderen Klassen nur zwei Buchstaben, z. B. „Te…“
+const shortName = (name) => `${[...String(name).replace(/…$/, '').trim()].slice(0, 2).join('')}…`;
+const hideName = (p) => (p?.name && p.class_id !== S.me?.class_id ? { ...p, name: shortName(p.name) } : p);
+
 function initials(name) {
   const parts = String(name).trim().split(/\s+/);
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
@@ -516,7 +520,7 @@ async function loadPlayers() {
     if (!error) break;
   }
   if (error) { toast(errText(error)); return; }
-  S.players = new Map(data.map((p) => [p.id, p]));
+  S.players = new Map(data.map((p) => [p.id, hideName(p)]));
 }
 
 // Sammlung / Lernstand (nur Wörter, die man schon gesehen hat)
@@ -775,11 +779,14 @@ function renderArena() {
 }
 
 /* ---------- Ranglisten ---------- */
-function boardRow(p, i, value, meta) {
+// Klassenansicht: voller Name. Schulweite Ranglisten: alle nur als Kürzel (die Klasse steht daneben)
+const boardName = (p, school) => `${esc(school ? shortName(p.name) : p.name)}${school && p.id === S.me.id ? ' (du)' : ''}`;
+
+function boardRow(p, i, value, meta, school) {
   return `<li class="${p.id === S.me.id ? 'me' : ''}">
     <span class="rank">${i}</span>
     ${badge(levelOf(p.points), 34)}
-    <span class="p-info"><span class="p-name">${esc(p.name)}</span><span class="p-meta">${meta}</span></span>
+    <span class="p-info"><span class="p-name">${boardName(p, school)}</span><span class="p-meta">${meta}</span></span>
     <span class="pts">${value}</span>
   </li>`;
 }
@@ -796,6 +803,7 @@ function renderBoard() {
     list = all.filter((p) => S.board === 'all' || p.class_id === S.me.class_id).sort((a, b) => b.points - a.points || b.wins - a.wins);
     val = (p) => p.points;
   }
+  const school = S.board !== 'class';
   const top = list.slice(0, 3);
   const order = [top[1], top[0], top[2]];
   const cls = ['r2', 'r1', 'r3'];
@@ -803,13 +811,13 @@ function renderBoard() {
   $('#podium').innerHTML = list.length ? order.map((p, i) => p ? `
     <div class="podium-slot ${cls[i]}">
       ${badge(levelOf(p.points), i === 1 ? 64 : 50, i === 1)}
-      <div class="p-name">${esc(p.name)}</div>
+      <div class="p-name">${boardName(p, school)}</div>${school ? `<div class="muted small">${esc(className(p.class_id))}</div>` : ''}
       <div class="podium-pts">${val(p)} P.</div>
       <div class="podium-block">${rank[i]}</div>
     </div>` : '<div></div>').join('') : '';
   const meta = (p) => `${LEVELS[levelOf(p.points)].name}${S.board !== 'class' ? ` · ${esc(className(p.class_id))}` : ''} · ${p.wins} Siege`;
   $('#board').innerHTML = list.length
-    ? list.slice(3, 80).map((p, i) => boardRow(p, i + 4, val(p), meta(p))).join('')
+    ? list.slice(3, 80).map((p, i) => boardRow(p, i + 4, val(p), meta(p), school)).join('')
     : '<div class="empty">Diese Woche hat noch niemand gepunktet – sei die/der Erste! ⚡</div>';
 }
 
@@ -848,7 +856,7 @@ function renderBlitzTab() {
     ? `Es kommen nur Wörter aus deinem Testtraining: <b>${esc(testLabel(me.test_seq, me.test_part))}</b>.`
     : `Es kommen Wörter bis <b>${esc(unitLong(me.unit_seq))}</b>. Wörter, die du noch nicht sicher kannst, kommen öfter.`;
   $('#blitz-board').innerHTML = list.length
-    ? list.slice(0, 50).map((p, i) => boardRow(p, i + 1, weekBlitz(p), `${S.blitzScope === 'all' ? `${esc(className(p.class_id))} · ` : ''}Rekord ${p.blitz_best || 0}`)).join('')
+    ? list.slice(0, 50).map((p, i) => boardRow(p, i + 1, weekBlitz(p), `${S.blitzScope === 'all' ? `${esc(className(p.class_id))} · ` : ''}Rekord ${p.blitz_best || 0}`, S.blitzScope === 'all')).join('')
     : '<div class="empty">Diese Woche gibt es noch keinen Highscore. Hol ihn dir! ⚡</div>';
 }
 
@@ -1159,7 +1167,7 @@ function setPresence(status) { S.lobbyChan?.track({ status }).catch(() => {}); }
 
 function onPlayerChange(row) {
   if (!row?.id) return;
-  S.players.set(row.id, { ...S.players.get(row.id), ...row });
+  S.players.set(row.id, { ...S.players.get(row.id), ...hideName(row) });
   if (row.id === S.me.id && !busy()) {
     S.me = { ...S.me, ...row };
     renderMe();
@@ -1622,7 +1630,7 @@ let battlesTimer, knownBattles = null;
 function loadBattlesSoon() { clearTimeout(battlesTimer); battlesTimer = setTimeout(loadBattles, 300); }
 async function loadBattles() {
   if (!S.me) return;
-  try { S.battles = (await rpc('battle_list')) || []; } catch { S.battles = []; }
+  try { S.battles = ((await rpc('battle_list')) || []).map((b) => ({ ...b, host_name: hideName({ name: b.host_name, class_id: b.class_id }).name })); } catch { S.battles = []; }
   if (knownBattles && !busy()) {
     const fresh = joinableBattles().find((b) => !knownBattles.has(b.id) && b.class_id === S.me.class_id);
     if (fresh && $('#v-lobby').classList.contains('is-active')) {
@@ -1712,7 +1720,7 @@ async function refreshRoom() {
   }
   if ((ps || []).length > R.count && R.count) Sound.play('tap');
   R.count = (ps || []).length;
-  renderRoom(b, ps || []);
+  renderRoom(b, (ps || []).map(hideName));
 }
 function renderRoom(b, ps) {
   const isHost = b.host === S.me.id;
@@ -1839,14 +1847,14 @@ async function startBattleRun(b) {
 }
 
 async function loadLive(R) {
-  const { data } = await sb.from('battle_players').select('player_id,name,hue,score,correct').eq('battle_id', R.id);
+  const { data } = await sb.from('battle_players').select('player_id,name,hue,class_id,score,correct').eq('battle_id', R.id);
   if (S.run !== R || !data) return;
-  data.forEach((row) => R.live.set(row.player_id, { ...R.live.get(row.player_id), ...row }));
+  data.forEach((row) => R.live.set(row.player_id, { ...R.live.get(row.player_id), ...hideName(row) }));
   renderLive(R);
 }
 function onLive(R, row) {
   if (S.run !== R || !row?.player_id) return;
-  R.live.set(row.player_id, { ...R.live.get(row.player_id), ...row });
+  R.live.set(row.player_id, { ...R.live.get(row.player_id), ...hideName(row) });
   renderLive(R);
 }
 function renderLive(R) {
@@ -1996,7 +2004,7 @@ function showBlitzResult(r, before) {
 }
 
 function showBattleResult(r, before) {
-  const ps = r.players || [];
+  const ps = (r.players || []).map((p) => ({ ...p, name: S.players.get(p.id)?.name || shortName(p.name) }));
   const n = ps.length;
   const mine = ps.find((p) => p.id === S.me.id) || { place: n, score: 0, correct: 0, bonus: 0, gained: 0 };
   const won = mine.place === 1 && mine.score > 0;
