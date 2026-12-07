@@ -19,14 +19,23 @@ const LEVELS = [
   { min: 130,  name: 'Fromage',       icon: '🧀', c: ['#ffe58f', '#d9a11e'] },
   { min: 250,  name: 'Crêpe',         icon: '🥞', c: ['#ffc2a1', '#e0663f'] },
   { min: 400,  name: 'Vélo',          icon: '🚲', c: ['#9ff2cb', '#169e69'] },
-  { min: 600,  name: 'Bateau-mouche', icon: '⛵', c: ['#9fd8ff', '#2a74d6'] },
-  { min: 850,  name: 'Tour Eiffel',   icon: '🗼', c: ['#c9b8ff', '#6743e6'] },
-  { min: 1150, name: 'Château',       icon: '🏰', c: ['#ffa3c9', '#c22a70'] },
-  { min: 1500, name: 'Couronne',      icon: '👑', c: ['#fff0a8', '#e09a00'] },
-  { min: 2000, name: 'Légende',       icon: '🌟', c: ['#ffffff', '#ff4fa3'] },
+  { min: 1000, name: 'Bateau-mouche', icon: '⛵', c: ['#9fd8ff', '#2a74d6'] },
+  { min: 1600, name: 'Tour Eiffel',   icon: '🗼', c: ['#c9b8ff', '#6743e6'] },
+  { min: 2200, name: 'Château',       icon: '🏰', c: ['#ffa3c9', '#c22a70'] },
+  { min: 2800, name: 'Couronne',      icon: '👑', c: ['#fff0a8', '#e09a00'] },
+  { min: 3400, name: 'Diamant',       icon: '💎', c: ['#b5f5f7', '#1795a8'] },
+  { min: 4000, name: 'Légende',       icon: '🌟', c: ['#ffffff', '#ff4fa3'] },
 ];
 
 const levelOf = (p) => { let l = 0; LEVELS.forEach((L, i) => { if (p >= L.min) l = i; }); return l; };
+
+// Abzug für einen Tag ohne Üben (muss mit settle_missed in schema.sql übereinstimmen)
+const missLoss = (p) => Math.min(p, Math.max(20, Math.ceil(p / 10)));
+
+// Serien-Booster: Extrapunkte für so viele Tage am Stück (muss mit streak_bonus in schema.sql übereinstimmen)
+const STREAK_BONUS = { 3: 30, 5: 100, 7: 150, 14: 300, 21: 400 };
+const streakBonus = (d) => STREAK_BONUS[d] || (d > 0 && d % 30 === 0 ? 600 : 0);
+const nextBoost = (d) => { let n = d + 1; while (!streakBonus(n)) n++; return n; };
 
 function pointsDelta(my, opp, outcome) {
   const d = opp - my;
@@ -52,7 +61,7 @@ const ACH = [
   { id: 'volt',     icon: '🎆', name: "Feu d'artifice",       desc: '500 Punkte in einer Blitz-Runde',         val: (m) => m.blitz_best, goal: 500 },
   { id: 'day7',     icon: '🥐', name: 'Tous les jours',       desc: '7 Tage hintereinander gespielt',          val: (m) => m.best_day_streak, goal: 7 },
   { id: 'words250', icon: '📚', name: 'Dictionnaire vivant',  desc: '250 Wörter sicher',                       val: (m) => m.mastered, goal: 250 },
-  { id: 'legend',   icon: '🌟', name: 'Légende',              desc: 'Niveau Légende erreicht',                 val: (m) => m.points, goal: 2000 },
+  { id: 'legend',   icon: '🌟', name: 'Légende',              desc: 'Niveau Légende erreicht',                 val: (m) => m.points, goal: 4000 },
 ];
 
 const ERR = {
@@ -104,6 +113,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function mondayISO() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoDate(d); }
 const todayISO = () => isoDate(new Date());
+const daysText = (n) => (n === 1 ? '1 Tag' : `${n} Tage`);
 const weekPts = (p) => (p.week_start === mondayISO() ? p.week_points || 0 : 0);
 const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 
@@ -486,7 +496,7 @@ async function enterLobby() {
   await loadPlayers();
   renderLists();
   subscribeLobby();
-  checkPendingIncoming();
+  checkPendingIncoming().finally(() => setTimeout(remindStreak, 900));
   loadCollection().then(() => { renderBadges(); checkAchievements(true); });
   loadBattles();
   clearInterval(S.battlePoll);
@@ -573,7 +583,6 @@ function renderMe() {
   const next = LEVELS[lvl + 1];
   const frac = next ? (me.points - L.min) / (next.min - L.min) : 1;
   const dayStreak = me.streak_alive ? me.day_streak || 0 : 0;
-  const playedToday = me.last_day === todayISO();
   const el = $('#me-card');
   el.style.setProperty('--lvl-c', `${L.c[0]}66`);
   el.innerHTML = `
@@ -584,7 +593,8 @@ function renderMe() {
     <div class="big-points"><span id="me-pts">${me.points}</span> <small>Punkte</small></div>
     <div class="progress"><i style="transform:scaleX(${Math.max(0.02, frac)})"></i></div>
     <div class="next-lvl">${next ? `Noch <b>${next.min - me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Du bist eine Légende! 🌟'}</div>
-    ${dayStreak && !playedToday ? `<div class="streak-warn">📅 ${dayStreak}-Tage-Serie! Spiel heute eine Runde, sonst reißt sie.</div>` : ''}
+    ${me.at_risk && me.missed_loss > 0 ? `<div class="streak-warn miss">📉 <b>−${me.missed_loss} Punkte</b>, weil du ${me.missed_days === 1 ? 'einen Tag' : `${me.missed_days} Tage`} nicht geübt hast.</div>` : ''}
+    ${streakBox(me)}
     <div class="stats">
       <div class="stat"><b>${me.wins}</b><span>Siege</span></div>
       <div class="stat"><b>${me.streak}${me.streak >= 3 ? '🔥' : ''}</b><span>Serie</span></div>
@@ -603,6 +613,66 @@ function renderMe() {
   $('#btn-quick-blitz').onclick = startBlitz;
   if ($('#btn-test')) $('#btn-test').onclick = openTestModal;
   if ($('#btn-test-off')) $('#btn-test-off').onclick = () => saveTest(null, null);
+}
+
+/* ---------- Tages-Serie: Anzeige, Erinnerung, Booster ---------- */
+const liveStreak = (me) => (me.streak_alive ? me.day_streak || 0 : 0);
+
+// Karte mit Serie, Weg zum nächsten Booster und Warnung
+function streakBox(me) {
+  if (me.practiced_today === undefined) return '';   // schema.sql noch nicht aktualisiert
+  const d = liveStreak(me), n = nextBoost(d);
+  const from = [0, 3, 5, 7, 14, 21].filter((x) => x <= d).pop();
+  const start = d >= 30 ? d - (d % 30) : from;
+  const todo = !me.practiced_today;
+  const dots = n - start <= 9
+    ? `<div class="streak-dots" aria-hidden="true">${Array.from({ length: n - start }, (_, i) => `<i class="${start + i < d ? 'on' : start + i === d && todo ? 'now' : ''}"></i>`).join('')}<b>🎁</b></div>` : '';
+  return `<div class="streak-box ${todo ? 'todo' : 'done'}">
+    <div class="streak-title">${d ? `🔥 ${daysText(d)} am Stück` : '🔥 Starte deine Serie!'}</div>
+    ${dots}
+    <div>${n - d === 1 && todo ? `Übe heute und hol dir den Booster: <b>+${streakBonus(n)} Punkte</b>!` : `Noch <b>${daysText(n - d)}</b> bis zum Booster <b>+${streakBonus(n)}</b>`}</div>
+    ${todo ? (me.at_risk && me.points > 0 ? `<div class="streak-risk">⏰ Heute noch nicht geübt – sonst um Mitternacht <b>−${missLoss(me.points)} Punkte</b>${d ? ' und die Serie reißt' : ''}.</div>`
+      : d ? '<div class="streak-risk">⏰ Heute noch nicht geübt – sonst reißt die Serie.</div>' : '')
+      : '<div class="streak-ok">✓ Heute schon geübt – à demain !</div>'}
+  </div>`;
+}
+
+// Einmal am Tag beim Öffnen der Lobby an die Serie erinnern (nie über ein anderes Fenster oder Spiel)
+function remindStreak() {
+  const me = S.me;
+  if (!me || me.practiced_today !== false || busy() || me.active_duel) return;
+  if ($('#modal-root .modal-back') || !$('#v-lobby').classList.contains('is-active')) return;
+  const key = `vd-remind-${me.id}`;
+  try { if (localStorage.getItem(key) === todayISO()) return; localStorage.setItem(key, todayISO()); } catch { return; }
+  const d = liveStreak(me), n = nextBoost(d);
+  const m = openModal(`
+    <div class="levelup">
+      <div style="font-size:4rem;line-height:1">🔥</div>
+      <h2>${d ? `${daysText(d)} am Stück!` : 'Starte heute deine Serie!'}</h2>
+      <p>${n - d === 1 ? `Heute wartet dein Booster: <b>+${streakBonus(n)} Punkte</b>!` : `${d ? 'Bleib dran' : 'Übe jeden Tag'}: Nach <b>${n} Tagen am Stück</b> gibt es <b>+${streakBonus(n)} Punkte</b>.`}</p>
+      <p class="muted small">60 Sekunden reichen – eine richtige Antwort zählt schon.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Später</button><button class="btn btn-blitz" data-go>⚡ Los!</button></div>
+    </div>`);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-go]', m).onclick = () => startBlitz();
+}
+
+// Hat diese Runde die Serie verlängert und einen Booster ausgelöst? → Punkte, sonst 0
+const boostSince = (before) => (S.me.practiced_today && before.practiced_today === false ? streakBonus(S.me.day_streak) : 0);
+
+function showBoost(days, pts) {
+  const n = nextBoost(days);
+  const m = openModal(`
+    <div class="levelup">
+      <div style="font-size:4.5rem;line-height:1">🎁</div>
+      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Serien-Booster!</p>
+      <h2>🔥 ${days} Tage am Stück: +${pts} Punkte</h2>
+      <p class="muted">Nächster Booster nach ${n} Tagen: +${streakBonus(n)}. Continue comme ça !</p>
+      <div class="actions single"><button class="btn btn-gold" data-x>Merci !</button></div>
+    </div>`);
+  $('[data-x]', m).onclick = closeModal;
+  Sound.play('level');
+  confetti(240);
 }
 
 let renderTimer;
@@ -1456,6 +1526,8 @@ function showResult(d, D, before, review) {
 function pointsCard(before, delta, notes) {
   const lvlBefore = levelOf(before.points), lvlAfter = levelOf(S.me.points);
   const L = LEVELS[lvlAfter], next = LEVELS[lvlAfter + 1];
+  const boost = boostSince(before), days = S.me.day_streak;
+  if (boost) notes.push(`🎁 dazu +${boost} Serien-Booster (${days} Tage am Stück)`);
   const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
   $('#result-points').innerHTML = `
     <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
@@ -1470,7 +1542,7 @@ function pointsCard(before, delta, notes) {
     animateNumber($('#res-pts'), before.points, S.me.points, 1200);
     $('#res-bar').style.transform = `scaleX(${Math.max(0.02, fracOf(S.me.points))})`;
   }, 350);
-  return lvlAfter > lvlBefore ? [() => levelUp(lvlAfter)] : [];
+  return [...(boost ? [() => showBoost(days, boost)] : []), ...(lvlAfter > lvlBefore ? [() => levelUp(lvlAfter)] : [])];
 }
 
 // Nach dem Ergebnis: erst Niveau-Aufstieg, dann neue Erfolge – nacheinander
@@ -1808,6 +1880,14 @@ async function endBlitz(aborted = false) {
   if (aborted || !R.id) {
     $('#blitz-go').hidden = true; S.run = null; setPresence('idle'); show('lobby');
     if (R.kind === 'battle') loadBattles();
+    // auch eine abgebrochene Runde kann schon als "heute geübt" zählen
+    const was = S.me;
+    rpc('get_me').then((me) => {
+      if (!me || busy()) return;
+      S.me = me; renderMe();
+      const boost = boostSince(was);
+      if (boost) toast(`🎁 ${me.day_streak} Tage am Stück: +${boost} Punkte!`, 4500);
+    }).catch(() => {});
     return;
   }
   $('#b-secs').textContent = '0';
@@ -1863,7 +1943,7 @@ function showBlitzResult(r, before) {
     <div class="bs"><b>${r.best_combo}</b><span>beste Combo</span></div>
     <div class="bs"><b>${place ? `#${place}` : '–'}</b><span>Woche (Klasse)</span></div>`;
   const notes = ['+1…3 pro richtiger Antwort (je nach Band)'];
-  if (r.counted === false) notes.push('Heute schon 5 Blitz-Runden – diese zählt nur noch für den Highscore.');
+  if (r.counted === false) notes.push('Heute schon 20 Blitz-Runden – diese zählt nur noch für den Highscore.');
   const queue = pointsCard(before, r.gained ?? 0, notes);
   renderReview(r.review || []);
   $('#btn-rematch').textContent = '⚡ Nochmal!';
@@ -1958,7 +2038,7 @@ async function onResume() {
   if (S.me.active_duel) return startDuel(S.me.active_duel, { resume: true });
   await loadPlayers();
   renderLists();
-  checkPendingIncoming();
+  checkPendingIncoming().finally(remindStreak);
   loadBattles();
 }
 document.addEventListener('visibilitychange', onResume);

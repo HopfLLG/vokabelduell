@@ -615,6 +615,16 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 @media (hover: hover) { .btn-blitz:hover { transform: translateY(-2px); } }
 .quick-blitz { width: 100%; margin-top: 14px; }
 .streak-warn { margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(232,214,166,.45); border: 1px solid rgba(194,160,90,.4); color: var(--or-d); font-weight: 800; font-size: .86rem; animation: nudge 2.4s ease-in-out infinite; }
+.streak-warn.miss { background: rgba(208,86,110,.12); border-color: rgba(208,86,110,.4); color: #a8324b; animation: none; }
+.streak-box { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(232,214,166,.3); border: 1px solid rgba(194,160,90,.4); font-size: .86rem; color: var(--ink-2); }
+.streak-box.todo { background: rgba(232,214,166,.5); animation: nudge 2.4s ease-in-out infinite; }
+.streak-title { font-weight: 900; font-size: 1rem; color: var(--or-d); }
+.streak-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0; }
+.streak-dots i { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid rgba(194,160,90,.5); }
+.streak-dots i.on { background: var(--or); border-color: var(--or); }
+.streak-dots i.now { border-color: var(--or-d); border-style: dashed; }
+.streak-risk { margin-top: 6px; color: #a8324b; font-weight: 700; }
+.streak-ok { margin-top: 6px; color: #23795a; font-weight: 800; }
 @keyframes nudge { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-1.2deg); } 95% { transform: rotate(1.2deg); } }
 .empty-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 .h-res.blitz { background: rgba(194,160,90,.16); font-size: 1.1rem; }
