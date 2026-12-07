@@ -65,6 +65,7 @@ const ACH = [
 ];
 
 const ERR = {
+  NO_HEAL: 'Du hast gerade keinen Heiler oder nichts zum Zurückholen.',
   BAD_CODE: 'Der Klassencode stimmt nicht.',
   NAME_TAKEN: 'Diesen Namen gibt es in deiner Klasse schon. Bist du das? Dann tippe auf „Ich war schon dabei“.',
   BAD_NAME: 'Dein Name muss 2–24 Zeichen lang sein.',
@@ -611,6 +612,7 @@ function renderMe() {
     </div>` : '<button class="btn btn-test" id="btn-test">📝 Für einen Test üben</button>'}`;
   $('#btn-unit').onclick = openUnitModal;
   $('#btn-quick-blitz').onclick = startBlitz;
+  if ($('#btn-heal')) $('#btn-heal').onclick = openHeal;
   if ($('#btn-test')) $('#btn-test').onclick = openTestModal;
   if ($('#btn-test-off')) $('#btn-test-off').onclick = () => saveTest(null, null);
 }
@@ -634,7 +636,43 @@ function streakBox(me) {
     ${todo ? (me.at_risk && me.points > 0 ? `<div class="streak-risk">⏰ Heute noch nicht geübt – sonst um Mitternacht <b>−${missLoss(me.points)} Punkte</b>${d ? ' und die Serie reißt' : ''}.</div>`
       : d ? '<div class="streak-risk">⏰ Heute noch nicht geübt – sonst reißt die Serie.</div>' : '')
       : '<div class="streak-ok">✓ Heute schon geübt – à demain !</div>'}
+    ${healLine(me, d)}
   </div>`;
+}
+
+// Heiler: alle 7 Tage am Stück einer; holt die durch verpasste Tage verlorenen Punkte zurück
+function healLine(me, d) {
+  if (me.heal_ready === undefined) return '';   // schema.sql noch nicht aktualisiert
+  if (me.heal_ready && me.lost_pool > 0) return `<button class="btn btn-heal" id="btn-heal">💚 Heiler: +${me.lost_pool} Punkte zurückholen</button>`;
+  if (me.heal_ready) return '<div class="streak-heal">💚 Heiler bereit – falls du mal einen Tag verpasst.</div>';
+  return `<div class="streak-heal">💚 Noch ${daysText(7 - (d % 7))} bis zum Heiler${me.lost_pool > 0 ? `: <b>${me.lost_pool} verlorene Punkte</b> zurückholen` : ''}</div>`;
+}
+
+function openHeal() {
+  if (busy()) return;
+  const m = openModal(`
+    <div class="levelup">
+      <div style="font-size:4rem;line-height:1">💚</div>
+      <h2>Heiler einsetzen?</h2>
+      <p>Du bekommst <b>+${S.me.lost_pool} Punkte</b> zurück, die du durch verpasste Tage verloren hast.</p>
+      <p class="muted small">Das geht einmal. Den nächsten Heiler gibt es wieder für 7 Tage am Stück.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Aufheben</button><button class="btn btn-heal" data-go>Zurückholen</button></div>
+    </div>`);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-go]', m).onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      const before = levelOf(S.me.points);
+      const got = await rpc('use_heal');
+      S.me = await rpc('get_me');
+      closeModal();
+      renderMe();
+      loadPlayers().then(renderLists);
+      const now = levelOf(S.me.points);
+      if (now > before) levelUp(now); else { Sound.play('level'); confetti(); }
+      toast(`💚 +${got} Punkte zurückgeholt!`, 4500);
+    } catch (err) { closeModal(); toast(errText(err)); }
+  };
 }
 
 // Einmal am Tag beim Öffnen der Lobby an die Serie erinnern (nie über ein anderes Fenster oder Spiel)
@@ -667,6 +705,7 @@ function showBoost(days, pts) {
       <div style="font-size:4.5rem;line-height:1">🎁</div>
       <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Serien-Booster!</p>
       <h2>🔥 ${days} Tage am Stück: +${pts} Punkte</h2>
+      ${days % 7 === 0 && S.me.heal_ready ? `<p>💚 Dein <b>Heiler</b> ist bereit${S.me.lost_pool > 0 ? `: Hol dir in der Lobby <b>${S.me.lost_pool} verlorene Punkte</b> zurück!` : '.'}</p>` : ''}
       <p class="muted">Nächster Booster nach ${n} Tagen: +${streakBonus(n)}. Continue comme ça !</p>
       <div class="actions single"><button class="btn btn-gold" data-x>Merci !</button></div>
     </div>`);

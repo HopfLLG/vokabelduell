@@ -624,6 +624,9 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 .streak-dots i.on { background: var(--or); border-color: var(--or); }
 .streak-dots i.now { border-color: var(--or-d); border-style: dashed; }
 .streak-risk { margin-top: 6px; color: #a8324b; font-weight: 700; }
+.streak-heal { margin-top: 6px; color: #23795a; font-weight: 700; }
+.btn-heal { background: #23795a; color: #fff; }
+.streak-box .btn-heal { width: 100%; margin-top: 8px; padding: 10px 8px; font-size: .86rem; }
 .streak-ok { margin-top: 6px; color: #23795a; font-weight: 800; }
 @keyframes nudge { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-1.2deg); } 95% { transform: rotate(1.2deg); } }
 .empty-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
