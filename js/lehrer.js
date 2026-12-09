@@ -38,7 +38,7 @@ function prepare(p) {
   const sum = (k) => p.days.reduce((s, x) => s + x[k], 0);
   p.answers = sum('n'); p.ok = sum('ok'); p.min = Math.round(sum('secs') / 60);
   p.active = p.days.length;
-  p.rounds = p.duels + p.battles + p.runs;
+  p.rounds = p.duels + p.battles + p.runs + (p.quests || 0);
   p.rate = pct(p.ok, p.answers);
   p.today = p.strip[days - 1].n > 0;
   p.ago = p.last ? Math.round((end - Date.parse(p.last)) / dayMs) : null;
@@ -82,7 +82,7 @@ function render() {
       <td>${p.streak}</td><td>${p.mastered}</td><td>${p.points}</td>
     </tr>${open === p.id ? `<tr class="t-detail"><td colspan="${COLS.length}">
       <p><b>${LEVELS[p.level]}</b> · dabei seit ${date(p.since)} · längste Serie: ${p.best_streak} ${p.best_streak === 1 ? 'Tag' : 'Tage'}</p>
-      <p>In ${days} Tagen: ${p.duels} ${p.duels === 1 ? 'Duell' : 'Duelle'}, ${p.battles} Blitz-Battle${p.battles === 1 ? '' : 's'}, ${p.runs} Blitz-Runde${p.runs === 1 ? '' : 'n'} allein</p>
+      <p>In ${days} Tagen: ${p.duels} ${p.duels === 1 ? 'Duell' : 'Duelle'}, ${p.battles} Blitz-Battle${p.battles === 1 ? '' : 's'}, ${p.runs} Blitz-Runde${p.runs === 1 ? '' : 'n'} allein, ${p.quests || 0} Schatzsuche${p.quests === 1 ? '' : 'n'}</p>
       <p>${p.hard.length ? `Oft falsch: ${p.hard.map((w) => `<b lang="fr">${esc(w.fr)}</b> (${esc(w.de)}, ${w.ko}×)`).join(' · ')}` : 'Noch keine falschen Antworten.'}</p>
     </td></tr>` : ''}`).join('') || `<tr><td class="l" colspan="${COLS.length}">In dieser Klasse ist noch niemand angemeldet.</td></tr>`;
 
@@ -134,3 +134,195 @@ $('#tbody').onclick = (e) => {
   render();
   document.querySelector(`[data-id="${r.dataset.id}"] .t-name`)?.focus({ preventScroll: true });
 };
+
+/* =====================================================================
+   Chasse au trésor mit der ganzen Klasse (z. B. am Beamer)
+   Öffnen/Wiederfinden mit dem Lehrer-Passwort, danach mit dem geheimen Raum-Schlüssel.
+   ===================================================================== */
+const QM = { classes: null, units: null, parts: null, token: null, st: null, timer: 0, tick: 0, end: 0, start: 0, req: 0 };
+const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Approches', V: 'Vocabulaire', '*': 'ganze Unité' };
+const unitShort = (u) => (u.unit === 0 ? "C'est parti" : u.band === 4 && u.unit >= 4 ? `Module ${'ABCD'[u.unit - 4]}` : `Unité ${u.unit}`);
+const unitLong = (seq) => { const u = QM.units?.find((x) => x.seq === seq); return u ? `À plus! ${u.band} · ${unitShort(u)}` : ''; };
+const gold = (n) => Number(n || 0).toLocaleString('de-DE');
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const QEV = {
+  steal: (e) => `🦊 ${e.actor} klaut ${e.target} ${gold(e.amount)} Gold`,
+  swap: (e) => `🔄 ${e.actor} tauscht mit ${e.target}`,
+  double: (e) => `✨ ${e.actor}: Gold ×2 (+${gold(e.amount)})`,
+  triple: (e) => `🌟 ${e.actor}: Gold ×3 (+${gold(e.amount)})`,
+  lose: (e) => `💸 ${e.actor} verliert ${gold(e.amount)} Gold`,
+};
+const qmsg = (e) => {
+  const m = `${e?.code || ''} ${e?.message || e}`;
+  if (/BAD_TEACHER/.test(m)) return 'Das Passwort stimmt nicht (oder der Raum gehört nicht zu dieser Sitzung).';
+  if (/TOO_FEW/.test(m)) return 'Es müssen mindestens 2 Leute dabei sein.';
+  if (/BAD_TEST/.test(m)) return 'Dieser Teil hat zu wenige Wörter.';
+  if (/BAD_UNIT/.test(m)) return 'Diese Unité passt nicht zum Band der Klasse.';
+  if (/BATTLE_GONE/.test(m)) return 'Der Raum ist schon gestartet oder geschlossen.';
+  if (/PGRST202|teacher_quest/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
+  return 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.';
+};
+
+async function showQuest(on) {
+  $('#activity').hidden = on;
+  $('#quest').hidden = !on;
+  $('#btn-reload').hidden = on;
+  $('#stamp').hidden = on;
+  $('#t-title').textContent = on ? 'Chasse au trésor' : 'Aktivität';
+  $('#btn-quest').textContent = on ? '📊 Aktivität' : '💰 Schatzsuche';
+  $('#btn-quest').className = `btn ${on ? 'btn-ghost' : 'btn-duel'}`;
+  if (!on) { stopQuestPoll(); return; }
+  try {
+    if (!QM.units) {
+      const [c, u, p] = await Promise.all([sb.rpc('list_classes'), sb.rpc('list_units'), sb.rpc('list_parts')]);
+      if (c.error || u.error || p.error) throw c.error || u.error || p.error;
+      QM.classes = c.data; QM.units = u.data; QM.parts = p.data;
+      fillQuestForm();
+    }
+    if (!QM.token) {
+      const { data, error } = await sb.rpc('teacher_quest_find', { p_code: code });
+      if (error) throw error;
+      if (data) QM.token = data.token;
+    }
+  } catch (err) { $('#tq-err').textContent = qmsg(err); }
+  if (QM.token) startQuestPoll(); else renderQuestSetup();
+}
+
+function fillQuestForm() {
+  $('#tq-class').innerHTML = QM.classes.map((c) => `<option value="${c.id}" ${c.id === cls ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  fillUnits();
+}
+function fillUnits() {
+  const c = QM.classes.find((x) => x.id === +$('#tq-class').value);
+  const max = c ? c.band * 10 + 9 : 99;
+  $('#tq-unit').innerHTML = '<option value="">Automatisch – was alle schon gelernt haben</option>'
+    + QM.units.filter((u) => u.seq <= max).map((u) => `<option value="${u.seq}">bis À plus! ${u.band} · ${esc(unitShort(u))}</option>`).join('');
+  fillParts();
+}
+function fillParts() {
+  const seq = $('#tq-unit').value;
+  const parts = seq ? QM.parts.filter((p) => p.seq === +seq && p.words >= 4) : [];
+  $('#tq-part').disabled = !seq;
+  $('#tq-part').innerHTML = `<option value="">${seq ? 'alle Wörter bis hierhin' : '–'}</option>`
+    + parts.map((p) => `<option value="${esc(p.part)}">nur ${esc(PART_NAME[p.part] || p.part)} (${p.words} Wörter)</option>`).join('');
+}
+$('#tq-class').onchange = fillUnits;
+$('#tq-unit').onchange = fillParts;
+
+function renderQuestSetup() {
+  stopQuestPoll();
+  QM.st = null;
+  $('#tq-setup').hidden = false;
+  $('#tq-live').hidden = true;
+}
+
+$('#tq-open').onclick = async () => {
+  const seq = $('#tq-unit').value, part = $('#tq-part').value;
+  $('#tq-err').textContent = '';
+  $('#tq-open').disabled = true;
+  const { data, error } = await sb.rpc('teacher_quest_open', {
+    p_code: code, p_class: +$('#tq-class').value, p_minutes: +$('#tq-min').value, p_seq: seq ? +seq : null, p_part: part || null,
+  });
+  $('#tq-open').disabled = false;
+  if (error) { $('#tq-err').textContent = qmsg(error); return; }
+  QM.token = data.token;
+  startQuestPoll();
+};
+
+function startQuestPoll() {
+  stopQuestPoll();
+  pollQuest();
+  QM.timer = setInterval(pollQuest, 1500);
+  QM.tick = setInterval(renderClock, 250);
+}
+function stopQuestPoll() { clearInterval(QM.timer); clearInterval(QM.tick); QM.timer = 0; QM.tick = 0; }
+
+async function pollQuest() {
+  const id = ++QM.req, token = QM.token, t0 = performance.now();
+  const { data, error } = await sb.rpc('teacher_quest_state', { p_token: token });
+  if (id !== QM.req || token !== QM.token) return;   // inzwischen neuer angefragt oder neuer Raum
+  if (error) { $('#tq-sub').textContent = qmsg(error); return; }
+  if (data.status === 'cancelled') { QM.token = null; renderQuestSetup(); return; }
+  QM.st = data;
+  if (data.left != null) QM.end = t0 + data.left * 1000;
+  QM.start = t0 + (data.wait || 0) * 1000;
+  if (data.status === 'finished') stopQuestPoll();
+  renderQuestLive();
+}
+
+function questWords(st) {
+  if (st.test_seq != null) return `${unitLong(st.test_seq)} · ${PART_NAME[st.test_part] || st.test_part}`;
+  const seq = st.unit_seq ?? st.fixed_seq;
+  return seq != null ? `bis ${unitLong(seq)}` : 'Wörter, die alle schon gelernt haben';
+}
+function rankList(ps, done) {
+  const max = Math.max(1, ...ps.map((p) => p.gold));
+  return `<ol class="tq-rank">${ps.map((p, i) => `
+    <li class="${i < 3 && p.gold > 0 ? `top r${i + 1}` : ''}">
+      <span class="tq-pl">${i < 3 && p.gold > 0 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+      <span class="tq-name">${esc(p.name)}</span>
+      <span class="tq-bar"><i style="transform:scaleX(${Math.max(0.01, p.gold / max)})"></i></span>
+      <span class="tq-gold">${gold(p.gold)}</span>
+      <small>${p.correct} richtig${done && p.gained != null ? ` · +${p.gained} P.` : ''}</small>
+    </li>`).join('')}</ol>`;
+}
+function renderQuestLive() {
+  const st = QM.st;
+  if (!st) return;
+  $('#tq-setup').hidden = true;
+  $('#tq-live').hidden = false;
+  const ps = st.players || [];
+  $('#tq-kicker').textContent = `Klasse ${st.class_name} · ${st.minutes} Minuten · ${questWords(st)}`;
+  if (st.status === 'open') {
+    $('#tq-title').textContent = 'Kommt alle in die Schatzsuche!';
+    $('#tq-sub').innerHTML = 'Vokabelduell öffnen → <b>Arena</b> → bei „Chasse au trésor“ auf <b>💰 Mitmachen</b> tippen.';
+    $('#tq-board').innerHTML = `<div class="tq-joined">${ps.map((p) => `<span class="tq-chip" style="--h:${p.hue ?? 220}">${esc(p.name)}</span>`).join('')
+      || '<p class="muted">Noch niemand da …</p>'}</div><p class="tq-count">${ps.length} dabei</p>`;
+    $('#tq-feed').innerHTML = '';
+    $('#tq-actions').innerHTML = `<button class="btn btn-duel btn-xl" data-q="start" ${ps.length < 2 ? 'disabled' : ''}>💰 Starten${ps.length >= 2 ? ` (${ps.length})` : ''}</button>
+      <button class="btn btn-ghost" data-q="full">Vollbild</button><button class="btn btn-ghost" data-q="close">Raum schließen</button>`;
+  } else if (st.status === 'running') {
+    const right = ps.reduce((s, p) => s + p.correct, 0);
+    $('#tq-title').textContent = 'Wer findet den größten Schatz?';
+    $('#tq-sub').textContent = `${ps.length} Schatzjäger · ${right} richtige Antworten`;
+    $('#tq-board').innerHTML = rankList(ps, false);
+    $('#tq-feed').innerHTML = (st.events || []).slice(0, 5).map((e) => `<li>${esc((QEV[e.kind] || (() => ''))(e))}</li>`).join('');
+    if (!$('#tq-actions [data-q="end"]')) $('#tq-actions').innerHTML = '<button class="btn btn-ghost" data-q="full">Vollbild</button><button class="btn btn-ghost" data-q="end">Vorzeitig beenden</button>';
+  } else {
+    const win = ps[0];
+    $('#tq-title').textContent = win && win.gold > 0 ? `🏆 Le trésor est à ${win.name} !` : 'Fini !';
+    $('#tq-sub').textContent = `${ps.length} Schatzjäger · ${ps.reduce((s, p) => s + p.correct, 0)} richtige Antworten`;
+    $('#tq-board').innerHTML = rankList(ps, true);
+    $('#tq-feed').innerHTML = '';
+    $('#tq-actions').innerHTML = '<button class="btn btn-duel btn-xl" data-q="new">Neue Runde</button><button class="btn btn-ghost" data-q="full">Vollbild</button>';
+  }
+  renderClock();
+}
+function renderClock() {
+  const st = QM.st, el = $('#tq-clock');
+  if (!st || st.status === 'open') { el.textContent = ''; el.className = 'tq-clock'; return; }
+  if (st.status === 'finished') { el.textContent = 'Fini !'; el.className = 'tq-clock done'; return; }
+  const now = performance.now();
+  if (now < QM.start) { el.textContent = `Start in ${Math.ceil((QM.start - now) / 1000)}`; el.className = 'tq-clock soon'; return; }
+  const left = Math.max(0, (QM.end - now) / 1000);
+  el.textContent = mmss(Math.ceil(left));
+  el.className = `tq-clock ${left < 20 ? 'hurry' : ''}`;
+}
+
+$('#tq-actions').onclick = async (e) => {
+  const b = e.target.closest('[data-q]');
+  if (!b) return;
+  const act = b.dataset.q;
+  if (act === 'full') {
+    if (document.fullscreenElement) document.exitFullscreen?.(); else $('#quest').requestFullscreen?.().catch(() => {});
+    return;
+  }
+  if (act === 'new') { QM.token = null; renderQuestSetup(); return; }
+  if (act === 'end' && !confirm('Runde jetzt beenden? Sie wird ganz normal ausgewertet.')) return;
+  b.disabled = true;
+  const fn = act === 'start' ? 'teacher_quest_start' : 'teacher_quest_close';
+  const { error } = await sb.rpc(fn, { p_token: QM.token });
+  if (error) { b.disabled = false; $('#tq-sub').textContent = qmsg(error); return; }
+  if (!QM.timer) startQuestPoll(); else pollQuest();
+};
+$('#btn-quest').onclick = () => showQuest($('#quest').hidden);

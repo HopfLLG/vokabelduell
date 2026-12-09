@@ -714,3 +714,102 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
   .result-score.blitz-sum { grid-template-columns: repeat(2, 1fr); }
   #board-seg { width: 100%; overflow-x: auto; }
 }
+
+/* =========================================================
+   Chasse au trésor (Schatzsuche)
+   ========================================================= */
+.coin { display: inline-block; width: .72em; height: .72em; margin-left: .22em; border-radius: 50%; vertical-align: -.02em;
+  background: radial-gradient(circle at 35% 30%, #fff6d2 0 18%, #ecc85e 30%, #c2962f 75%, #a07320); box-shadow: inset 0 0 0 .07em rgba(122,85,20,.55); }
+.quest-card { background: linear-gradient(135deg, rgba(240,214,140,.6), rgba(255,255,255,.78) 58%, rgba(232,214,166,.45)); }
+.quest-icon { background: linear-gradient(135deg, #f3dc95, #b98a2e); }
+.quest-card.has-teacher { border-color: var(--or); box-shadow: 0 0 0 3px rgba(194,160,90,.28), var(--shadow-s); }
+.br-row.teacher { border-color: var(--or); background: linear-gradient(135deg, #fffaf0, #fff); animation: rowIn .4s var(--ease-out) both, nudge 2.6s 1s ease-in-out infinite; }
+.teacher-av { background: linear-gradient(135deg, #f3dc95, #c2a05a) !important; font-size: 1.15rem; }
+.quest-q { font-weight: 800; margin: 14px 0 8px; }
+.quest-mins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quest-mins .btn { padding: 12px 8px; }
+.h-res.quest { background: rgba(194,160,90,.2); font-size: 1.1rem; }
+.battle-rank .num .coin { width: .55em; height: .55em; }
+
+#v-quest { padding-top: max(14px, env(safe-area-inset-top)); }
+.quest-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.qg-box { min-width: 0; padding: 10px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-s); border: 1px solid rgba(255,255,255,.9); text-align: center; }
+.qg-box small { display: block; font-size: .7rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.qg-box b { display: block; font-family: var(--display); font-weight: 700; font-size: 1.9rem; line-height: 1.1; color: var(--bleu-d); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qg-gold { background: linear-gradient(135deg, #fff8e3, #fff 70%); border-color: rgba(194,160,90,.45); }
+.qg-gold b { color: var(--or-d); font-size: 2.2rem; }
+.qg-gold.up { animation: goldUp .6s var(--ease-spring); }
+.qg-gold.down { animation: goldDown .5s ease; }
+.qg-gold.hit { animation: shake .45s ease; box-shadow: 0 0 0 3px rgba(208,86,110,.35), var(--shadow-s); }
+@keyframes goldUp { 40% { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(232,200,94,.45), var(--shadow-s); } }
+@keyframes goldDown { 40% { transform: scale(.95); box-shadow: 0 0 0 4px rgba(208,86,110,.3), var(--shadow-s); } }
+#v-quest.hurry .qg-clock b { color: var(--bad); animation: beat 1s ease-in-out infinite; }
+
+.qg-feed { list-style: none; margin: -6px 0 0; padding: 0; display: grid; gap: 4px; justify-items: center; min-height: 0; }
+.qg-feed:empty { display: none; }
+.qg-feed li { font-size: .86rem; font-weight: 800; color: var(--ink-2); padding: 3px 12px; border-radius: 999px; background: rgba(255,255,255,.6); }
+.qg-feed li:first-child { animation: rowIn .35s var(--ease-out); }
+.qg-feed li:nth-child(3) { opacity: .55; }
+.qg-feed li.me { color: #a8324b; background: rgba(208,86,110,.12); }
+
+.qg-stage { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.qg-stage h2 { font-style: italic; color: var(--or-d); }
+.qg-stage > p { margin: 0; }
+.chest-row { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2.5vw, 18px); margin-top: 6px; }
+.chest { position: relative; min-width: 0; display: grid; justify-items: center; padding: 18px 8px 12px; border-radius: 22px; background: rgba(255,255,255,.7);
+  border: 2px solid rgba(194,160,90,.35); box-shadow: var(--shadow-s); animation: pop .45s var(--ease-spring) both;
+  transition: transform .18s var(--ease-out), border-color .2s, opacity .3s; }
+.chest-svg { width: min(100%, 130px); height: auto; overflow: visible; }
+.chest .c-lid { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .45s var(--ease-spring); }
+.chest .k { position: absolute; top: 8px; left: 10px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: .78rem; font-weight: 900; background: rgba(194,160,90,.18); color: var(--or-d); }
+@media (hover: hover) { .chest:not(:disabled):hover { transform: translateY(-4px) rotate(-1.5deg); border-color: var(--or); } }
+.chest:not(:disabled):active { transform: scale(.96); }
+.chest:disabled { cursor: default; }
+.chest.picked:not(.open) { animation: wobble .5s ease-in-out infinite; border-color: var(--or); }
+@keyframes wobble { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+.chest.open .c-lid { transform: translateY(-22%) rotate(-14deg); }
+.chest.open .c-lock { opacity: 0; transition: opacity .2s; }
+.chest-prize { position: absolute; left: 50%; bottom: 22%; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 3px 12px 3px 8px; border-radius: 999px;
+  background: #fff; box-shadow: 0 6px 16px -6px rgba(90,60,20,.55); pointer-events: none; opacity: 0; transform: translateX(-50%); white-space: nowrap; }
+.chest.open .chest-prize { opacity: 1; animation: prizeUp .55s var(--ease-spring) both; }
+.chest-prize i { font-style: normal; font-size: 1.25rem; line-height: 1; }
+.chest-prize b { font-family: var(--display); font-weight: 700; font-size: 1.2rem; }
+@keyframes prizeUp { from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(.6); } }
+.chest.open.mine { border-color: var(--or); background: #fffaf0; transform: scale(1.04); }
+.chest.open.other { opacity: .5; transform: scale(.94); }
+.chest.good .chest-prize b { color: #23795a; }
+.chest.bad .chest-prize b { color: #a8324b; }
+.chest.gold .chest-prize b { color: var(--or-d); }
+.chest.soft .chest-prize b { color: var(--muted); }
+.qg-msg { min-height: 1.5em; margin: 2px 0 0; font-weight: 900; font-size: 1.05rem; }
+.qg-msg.good { color: #23795a; } .qg-msg.bad { color: #a8324b; } .qg-msg.gold { color: var(--or-d); } .qg-msg.soft { color: var(--muted); }
+.qg-msg:not(:empty) { animation: tick .4s var(--ease-spring); }
+
+.target-list { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.target { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: #fff;
+  border: 1.5px solid var(--line); text-align: left; animation: rowIn .35s var(--ease-out) both; transition: transform .16s var(--ease-out), border-color .2s; }
+@media (hover: hover) { .target:not(:disabled):hover { border-color: var(--or); transform: translateY(-2px); } }
+.target:not(:disabled):active { transform: scale(.97); }
+.target:disabled:not(.picked) { opacity: .45; }
+.target.picked { border-color: var(--or); background: #fffaf0; box-shadow: 0 0 0 3px rgba(194,160,90,.3); }
+.target .avatar { width: 36px; height: 36px; border-radius: 12px; font-size: .85rem; }
+.t-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.t-gold { font-family: var(--display); font-weight: 700; color: var(--or-d); white-space: nowrap; }
+.t-gain { font-size: .8rem; font-weight: 900; color: #23795a; background: rgba(58,165,125,.12); padding: 2px 8px; border-radius: 999px; }
+.t-gain.down { color: #a8324b; background: rgba(208,86,110,.12); }
+#btn-quest-stop { justify-self: center; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .quest-head { gap: 6px; }
+  .qg-box { padding: 8px 6px; }
+  .qg-box b { font-size: 1.4rem; }
+  .qg-gold b { font-size: 1.6rem; }
+  .chest { padding: 14px 4px 8px; }
+  .chest-prize { padding: 2px 8px 2px 5px; gap: 2px; }
+  .chest-prize i { font-size: 1rem; }
+  .chest-prize b { font-size: .95rem; }
+  .quest-mins { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chest, .chest .c-lid, .chest.picked:not(.open), .br-row.teacher, .qg-gold.up, .qg-gold.down { animation: none; transition: none; }
+}

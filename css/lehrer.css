@@ -35,3 +35,45 @@
 .t-words li { break-inside: avoid; padding: 4px 0; }
 .t-words small { color: var(--ink-2); }
 @media print { .t-actions, .t-filter { display: none; } .card, .t-tile { box-shadow: none; } }
+
+/* Chasse au trésor mit der Klasse (Beamer) */
+#quest { display: grid; gap: 18px; }
+#quest[hidden] { display: none; }
+#quest:fullscreen { background: var(--bg); padding: 3vw 4vw; overflow: auto; align-content: start; }
+.tq-setup { display: grid; gap: 14px; max-width: 760px; }
+.tq-setup p { margin: 0; }
+.tq-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .tq-form { grid-template-columns: 1fr; } }
+.tq-form select:disabled { opacity: .5; }
+.tq-setup .btn-xl { justify-self: start; }
+.tq-live { display: grid; gap: 18px; }
+.tq-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.tq-kicker { margin: 0; font-weight: 900; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--or-d); }
+.tq-head h2 { font-size: clamp(1.6rem, 3.2vw, 2.8rem); font-style: italic; }
+.tq-sub { margin: 4px 0 0; color: var(--ink-2); font-size: clamp(1rem, 1.5vw, 1.3rem); }
+.tq-clock { font-family: var(--display); font-weight: 700; font-size: clamp(2.6rem, 6vw, 5rem); line-height: 1; color: var(--or-d); font-variant-numeric: tabular-nums; }
+.tq-clock.soon { font-size: clamp(1.6rem, 3vw, 2.6rem); }
+.tq-clock.hurry { color: var(--bad); }
+.tq-clock.done { font-style: italic; }
+.tq-joined { display: flex; flex-wrap: wrap; gap: 10px; }
+.tq-chip { padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: clamp(1rem, 1.5vw, 1.35rem); color: #fff;
+  background: linear-gradient(135deg, hsl(var(--h) 60% 62%), hsl(calc(var(--h) + 40) 50% 48%)); animation: pop .45s var(--ease-spring) both; }
+.tq-count { margin: 12px 0 0; font-weight: 900; color: var(--ink-2); font-size: 1.1rem; }
+.tq-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tq-rank li { display: grid; grid-template-columns: 3rem minmax(8rem, 18rem) 1fr 7rem 9rem; gap: 14px; align-items: center; padding: 8px 14px; border-radius: 14px;
+  background: var(--card); border: 1px solid rgba(255,255,255,.9); box-shadow: var(--shadow-s); font-size: clamp(.95rem, 1.4vw, 1.25rem); }
+.tq-rank li.top { font-size: clamp(1.1rem, 1.8vw, 1.6rem); border-color: rgba(194,160,90,.5); }
+.tq-rank li.r1 { background: linear-gradient(135deg, #fff6dc, #fff 70%); }
+.tq-pl { text-align: center; font-weight: 900; color: var(--muted); }
+.tq-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tq-bar { height: .7em; border-radius: 999px; background: rgba(194,160,90,.16); overflow: hidden; }
+.tq-bar i { display: block; height: 100%; transform-origin: left; border-radius: inherit; background: linear-gradient(90deg, #ecc85e, var(--or-d)); transition: transform .8s var(--ease-out); }
+.tq-gold { text-align: right; font-family: var(--display); font-weight: 700; color: var(--or-d); font-variant-numeric: tabular-nums; }
+.tq-rank small { color: var(--muted); font-weight: 700; font-size: .75em; white-space: nowrap; }
+.tq-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tq-feed li { font-weight: 800; color: var(--ink-2); font-size: clamp(.95rem, 1.3vw, 1.2rem); }
+.tq-feed li:first-child { color: var(--ink); animation: rowIn .35s var(--ease-out); }
+.tq-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tq-actions .btn, .tq-setup .btn-xl { width: auto; }
+.tq-actions .btn-xl { padding-inline: 40px; }
+@media (max-width: 640px) { .tq-rank li { grid-template-columns: 2.4rem 1fr 5rem; } .tq-bar, .tq-rank small { display: none; } }

@@ -56,6 +56,7 @@ const ACH = [
   { id: 'words50',  icon: '📖', name: 'Bon vocabulaire',      desc: '50 Wörter sicher (je 3× richtig)',        val: (m) => m.mastered, goal: 50 },
   { id: 'volet',    icon: '🎯', name: 'Volet complet',        desc: 'Alle Wörter eines Volets sicher',         val: () => S.groupsDone, goal: 1 },
   { id: 'battle',   icon: '👑', name: 'Numéro un',            desc: 'Einen Blitz-Battle gewonnen',             val: (m) => m.battle_wins, goal: 1 },
+  { id: 'quest',    icon: '💰', name: 'Chasseur de trésor',   desc: 'Eine Chasse au trésor gewonnen',          val: (m) => m.quest_wins, goal: 1 },
   { id: 'duels25',  icon: '🤺', name: 'Mousquetaire',         desc: '25 Duelle gespielt',                      val: (m) => m.duels, goal: 25 },
   { id: 'serie7',   icon: '🌪️', name: 'Imbattable',           desc: '7 Siege in Folge',                        val: (m) => m.best_streak, goal: 7 },
   { id: 'volt',     icon: '🎆', name: "Feu d'artifice",       desc: '500 Punkte in einer Blitz-Runde',         val: (m) => m.blitz_best, goal: 500 },
@@ -89,6 +90,11 @@ const ERR = {
   NOT_HOST: 'Nur wer den Raum eröffnet hat, kann starten.',
   NO_BATTLE: 'Dieser Battle wurde nicht gefunden.',
   RUN_OVER: 'Die Runde ist schon vorbei.',
+  WRONG_CLASS: 'Diese Schatzsuche ist für eine andere Klasse.',
+  QUEST_FULL: 'Die Schatzsuche ist voll (40 Leute).',
+  NO_QUEST: 'Diese Schatzsuche wurde nicht gefunden.',
+  BAD_MINUTES: 'Bitte wähle 3, 5 oder 8 Minuten.',
+  BAD_TARGET: 'Das hat nicht geklappt – versuch es nochmal.',
   'Could not find the function': 'Lehrkraft: Bitte die neue schema.sql in Supabase ausführen (siehe ANLEITUNG.md).',
   'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
   'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
@@ -121,9 +127,9 @@ const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
   scope: 'class', board: 'class', blitzScope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
-  run: null, room: null, battles: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
+  run: null, room: null, quest: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
-const busy = () => !!(S.duel || S.out || S.run || S.room);
+const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest);
 
 const sb = (SUPABASE_URL.includes('DEIN-PROJEKT') ? null : createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vokabelduell-auth' },
@@ -565,6 +571,11 @@ function bindLobbyUI() {
     if (b) joinBattle(+b.dataset.battle);
     if (e.target.closest('#btn-battle-open')) openBattle();
   };
+  $('#quest-card').onclick = (e) => {
+    const b = e.target.closest('[data-quest]');
+    if (b) joinQuest(+b.dataset.quest);
+    if (e.target.closest('#btn-quest-open')) openQuest();
+  };
   $('#btn-room-leave').onclick = leaveRoom;
 }
 function segOn(sel, btn) { $$(`${sel} .seg-btn`).forEach((x) => x.classList.toggle('is-on', x === btn)); Sound.play('tap'); }
@@ -721,7 +732,7 @@ function showBoost(days, pts) {
 let renderTimer;
 function renderListsSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(renderLists, 120); }
 function renderLists() {
-  renderArena(); renderBattles(); renderBoard(); renderLadder();
+  renderArena(); renderBattles(); renderQuests(); renderBoard(); renderLadder();
   if (S.tab === 'blitz') renderBlitzTab();
 }
 
@@ -883,6 +894,12 @@ async function renderHistory() {
         <span class="h-res blitz">⚡</span>
         <div><b>Blitz-Runde · ${r.correct} richtig</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · beste Combo ${r.best}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
         <span class="h-score">${r.my_score} P.</span>
+        <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
+      </div>` : r.kind === 'quest' ? `
+      <div class="h-row">
+        <span class="h-res quest">${['🥇', '🥈', '🥉'][r.place - 1] || '💰'}</span>
+        <div><b>Chasse au trésor · Platz ${r.place} von ${r.n}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} richtig${r.by_teacher ? ' · 🎓 mit der Klasse' : ''}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.gold} Gold</span>
         <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
       </div>` : r.kind === 'battle' ? `
       <div class="h-row">
@@ -1160,6 +1177,7 @@ function subscribeLobby() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, (p) => onPlayerChange(p.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'battles' }, () => loadBattlesSoon())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'battle_players' }, () => loadBattlesSoon())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'quests' }, () => loadBattlesSoon())
     .subscribe();
 }
 
@@ -1630,16 +1648,24 @@ let battlesTimer, knownBattles = null;
 function loadBattlesSoon() { clearTimeout(battlesTimer); battlesTimer = setTimeout(loadBattles, 300); }
 async function loadBattles() {
   if (!S.me) return;
-  try { S.battles = ((await rpc('battle_list')) || []).map((b) => ({ ...b, host_name: hideName({ name: b.host_name, class_id: b.class_id }).name })); } catch { S.battles = []; }
-  if (knownBattles && !busy()) {
-    const fresh = joinableBattles().find((b) => !knownBattles.has(b.id) && b.class_id === S.me.class_id);
-    if (fresh && $('#v-lobby').classList.contains('is-active')) {
+  const [bs, qs] = await Promise.all([rpc('battle_list').catch(() => []), rpc('quest_list').catch(() => [])]);
+  S.battles = (bs || []).map((b) => ({ ...b, host_name: hideName({ name: b.host_name, class_id: b.class_id }).name }));
+  S.quests = (qs || []).map((q) => ({ ...q, host_name: q.by_teacher ? 'Lehrkraft' : hideName({ name: q.host_name, class_id: q.class_id }).name }));
+  if (knownBattles && !busy() && $('#v-lobby').classList.contains('is-active')) {
+    const fresh = joinableBattles().find((b) => !knownBattles.has(`b${b.id}`) && b.class_id === S.me.class_id);
+    const freshQ = joinableQuests().find((q) => !knownBattles.has(`q${q.id}`) && q.class_id === S.me.class_id);
+    if (freshQ?.by_teacher) {
       Sound.play('ping');
-      toast(`⚡ ${fresh.host_name} hat einen Blitz-Battle eröffnet – mach mit!`, 4500);
+      toast('💰 Deine Lehrkraft hat eine Chasse au trésor eröffnet – mach mit!', 6000);
+    } else if (fresh || freshQ) {
+      Sound.play('ping');
+      toast(fresh ? `⚡ ${fresh.host_name} hat einen Blitz-Battle eröffnet – mach mit!`
+        : `💰 ${freshQ.host_name} hat eine Chasse au trésor eröffnet – mach mit!`, 4500);
     }
   }
-  knownBattles = new Set(S.battles.map((b) => b.id));
+  knownBattles = new Set([...S.battles.map((b) => `b${b.id}`), ...S.quests.map((q) => `q${q.id}`)]);
   renderBattles();
+  renderQuests();
 }
 // Räume, bei denen ich mitmachen kann: gleiches Testtraining (oder beide ohne); bei „Meine Klasse“ nur die eigene Klasse
 function joinableBattles() {
@@ -1670,17 +1696,25 @@ async function joinBattle(id) {
   if (busy()) return;
   try { await rpc('battle_join', { p_battle: id }); Sound.play('go'); enterRoom(id); } catch (e) { toast(errText(e)); loadBattles(); }
 }
-function enterRoom(id) {
+// Warteraum: Blitz-Battle (kind 'battle') oder Chasse au trésor (kind 'quest')
+const ROOMS = {
+  battle: { table: 'battles', ptable: 'battle_players', fk: 'battle_id', arg: 'p_battle', leave: 'battle_leave', start: 'battle_start' },
+  quest: { table: 'quests', ptable: 'quest_players', fk: 'quest_id', arg: 'p_quest', leave: 'quest_leave', start: 'quest_start' },
+};
+function enterRoom(id, kind = 'battle') {
   closeModal();
-  const R = { id, chan: null, poll: null, started: false, count: 0 };
+  const C = ROOMS[kind];
+  const R = { id, kind, C, chan: null, poll: null, started: false, count: 0 };
   S.room = R;
   setPresence('duel');
   $('#room-players').innerHTML = '';
   $('#room-actions').innerHTML = '';
+  $('#room-mode').textContent = '';
+  $('#room-kicker').textContent = kind === 'quest' ? 'Chasse au trésor · Warteraum' : 'Blitz-Battle · Warteraum';
   show('room');
-  R.chan = sb.channel(`room-${id}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'battles', filter: `id=eq.${id}` }, () => refreshRoom())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'battle_players', filter: `battle_id=eq.${id}` }, () => refreshRoom())
+  R.chan = sb.channel(`room-${kind}-${id}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: C.table, filter: `id=eq.${id}` }, () => refreshRoom())
+    .on('postgres_changes', { event: '*', schema: 'public', table: C.ptable, filter: `${C.fk}=eq.${id}` }, () => refreshRoom())
     .subscribe();
   R.poll = setInterval(refreshRoom, 2500);
   refreshRoom();
@@ -1696,7 +1730,7 @@ async function leaveRoom() {
   const R = S.room;
   if (!R) return;
   closeRoom();
-  await rpc('battle_leave', { p_battle: R.id }).catch(() => {});
+  await rpc(R.C.leave, { [R.C.arg]: R.id }).catch(() => {});
   setPresence('idle');
   show('lobby');
   loadBattles();
@@ -1705,8 +1739,8 @@ async function refreshRoom() {
   const R = S.room;
   if (!R) return;
   const [{ data: b }, { data: ps }] = await Promise.all([
-    sb.from('battles').select('*').eq('id', R.id).maybeSingle(),
-    sb.from('battle_players').select('player_id,name,hue,class_id,joined_at').eq('battle_id', R.id).order('joined_at'),
+    sb.from(R.C.table).select('*').eq('id', R.id).maybeSingle(),
+    sb.from(R.C.ptable).select('player_id,name,hue,class_id,joined_at').eq(R.C.fk, R.id).order('joined_at'),
   ]);
   if (S.room !== R) return;
   if (!b || b.status === 'cancelled') {
@@ -1715,14 +1749,15 @@ async function refreshRoom() {
     return;
   }
   if (b.status !== 'open') {
-    if (!R.started) { R.started = true; closeRoom(); startBattleRun(b); }
+    if (!R.started) { R.started = true; closeRoom(); if (R.kind === 'quest') startQuestRun(b); else startBattleRun(b); }
     return;
   }
   if ((ps || []).length > R.count && R.count) Sound.play('tap');
   R.count = (ps || []).length;
-  renderRoom(b, (ps || []).map(hideName));
+  renderRoom(b, (ps || []).map(hideName), R.kind);
 }
-function renderRoom(b, ps) {
+function renderRoom(b, ps, kind) {
+  if (kind === 'quest') return renderQuestRoom(b, ps);
   const isHost = b.host === S.me.id;
   const host = ps.find((p) => p.player_id === b.host);
   $('#room-mode').textContent = b.test_seq != null ? `📝 Testtraining · ${testLabel(b.test_seq, b.test_part)}` : '📚 Wörter, die alle schon gelernt haben';
@@ -2037,6 +2072,536 @@ function showBattleResult(r, before) {
   loadBattles();
 }
 
+/* =====================================================================
+   Chasse au trésor: richtig antworten ⇒ eine von 3 Schatztruhen wählen ⇒ Gold.
+   Den Inhalt der Truhen lost der Server erst nach der Wahl aus (quest_draw in schema.sql).
+   ===================================================================== */
+const CHEST = {
+  gain: (c) => ({ icon: '💰', big: `+${c.amount}`, text: `${c.amount} Gold gefunden!`, tone: 'good' }),
+  double: () => ({ icon: '✨', big: '×2', text: 'Dein Gold verdoppelt sich!', tone: 'good' }),
+  triple: () => ({ icon: '🌟', big: '×3', text: 'Dein Gold verdreifacht sich!', tone: 'good' }),
+  lose: (c) => ({ icon: '💸', big: `−${c.pct} %`, text: `Oh non ! Du verlierst ${c.pct} % deines Golds.`, tone: 'bad' }),
+  nothing: () => ({ icon: '🕸️', big: 'Rien', text: 'Leer … diesmal passiert nichts.', tone: 'soft' }),
+  steal: (c) => ({ icon: '🦊', big: `${c.pct} %`, text: `Du darfst jemandem ${c.pct} % Gold klauen!`, tone: 'gold' }),
+  swap: () => ({ icon: '🔄', big: 'Échange', text: 'Du tauschst dein Gold mit jemandem!', tone: 'gold' }),
+};
+const chestInfo = (c) => (CHEST[c?.kind] || CHEST.nothing)(c || {});
+const fmtGold = (n) => Number(n || 0).toLocaleString('de-DE');
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const CHEST_SVG = `<svg class="chest-svg" viewBox="0 0 100 86" aria-hidden="true">
+  <g class="c-body"><rect x="10" y="38" width="80" height="44" rx="7" fill="#9c5f22"/><rect x="10" y="38" width="80" height="7" fill="#7d4a18"/>
+    <rect x="22" y="38" width="9" height="44" fill="#d9b86c"/><rect x="69" y="38" width="9" height="44" fill="#d9b86c"/></g>
+  <g class="c-lid"><path d="M10 40 V30 Q10 10 50 10 Q90 10 90 30 V40 Z" fill="#b5762f"/>
+    <path d="M22 40 V15.5 Q26 13 31 12 V40 Z" fill="#e3c57c"/><path d="M69 12 Q74 13 78 15.5 V40 H69 Z" fill="#e3c57c"/></g>
+  <rect class="c-lock" x="43" y="33" width="14" height="17" rx="3.5" fill="#f1dc9b" stroke="#a8843c" stroke-width="2"/>
+</svg>`;
+
+/* ---------- Lobby: Räume anzeigen, eröffnen, beitreten ---------- */
+// Räume der Lehrkraft: nur die eigene Klasse (Testtraining egal). Sonst wie beim Blitz-Battle.
+function joinableQuests() {
+  const me = S.me;
+  if (!me) return [];
+  return (S.quests || []).filter((q) => !(q.members || []).includes(me.id) && (q.by_teacher
+    ? q.class_id === me.class_id
+    : sameTest(q, me) && (S.scope === 'all' || q.class_id === me.class_id)));
+}
+function renderQuests() {
+  const box = $('#quest-list');
+  if (!box || !S.me) return;
+  const rooms = joinableQuests();
+  box.innerHTML = rooms.map((q) => (q.by_teacher ? `
+    <div class="br-row teacher">
+      <span class="avatar teacher-av" aria-hidden="true">🎓</span>
+      <span class="br-who"><b>Deine Lehrkraft</b> lädt die ganze Klasse ein
+        <small>${q.members.length} dabei · ${q.minutes} Minuten</small></span>
+      <button class="btn-challenge gold" data-quest="${q.id}">💰 Mitmachen</button>
+    </div>` : `
+    <div class="br-row">
+      ${avatar(S.players.get(q.host) || { name: q.host_name })}
+      <span class="br-who"><b>${esc(q.host_name)}</b> sucht Schatzjäger
+        <small>${q.members.length} dabei · ${q.minutes} Minuten${q.class_id !== S.me.class_id ? ` · ${esc(className(q.class_id))}` : ''}</small></span>
+      <button class="btn-challenge gold" data-quest="${q.id}">💰 Mitmachen</button>
+    </div>`)).join('');
+  $('#quest-card').classList.toggle('has-rooms', rooms.length > 0);
+  $('#quest-card').classList.toggle('has-teacher', rooms.some((q) => q.by_teacher));
+}
+
+function openQuest() {
+  if (busy()) return;
+  const m = openModal(`
+    <h2>💰 Chasse au trésor</h2>
+    <p class="muted">Jede richtige Antwort öffnet eine <b>Schatztruhe</b>: Gold, ×2, ×3 – oder du darfst jemandem Gold <b>klauen</b> oder mit jemandem <b>tauschen</b>. Manchmal geht auch Gold verloren. Am Ende gewinnt, wer am meisten Gold hat.</p>
+    <p class="quest-q">Wie lange spielt ihr?</p>
+    <div class="quest-mins">${[3, 5, 8].map((n) => `<button class="btn ${n === 5 ? 'btn-duel' : 'btn-ghost'}" data-min="${n}">${n} Minuten</button>`).join('')}</div>
+    <div class="actions single"><button class="link-btn" data-x>Abbrechen</button></div>`);
+  m.onclick = async (e) => {
+    if (e.target.closest('[data-x]')) { closeModal(); return; }
+    const b = e.target.closest('[data-min]');
+    if (!b || b.disabled) return;
+    $$('[data-min]', m).forEach((x) => { x.disabled = true; });
+    try {
+      const id = await rpc('quest_open', { p_minutes: +b.dataset.min });
+      Sound.play('go');
+      enterRoom(id, 'quest');
+    } catch (err) { closeModal(); toast(errText(err)); }
+  };
+}
+async function joinQuest(id) {
+  if (busy()) return;
+  try { await rpc('quest_join', { p_quest: id }); Sound.play('go'); enterRoom(id, 'quest'); } catch (e) { toast(errText(e)); loadBattles(); }
+}
+
+function questWords(b) {
+  if (b.test_seq != null) return `📝 Testtraining · ${testLabel(b.test_seq, b.test_part)}`;
+  const seq = b.unit_seq ?? b.fixed_seq;
+  return seq != null ? `📚 Wörter bis ${unitLong(seq)}` : '📚 Wörter, die alle schon gelernt haben';
+}
+function renderQuestRoom(b, ps) {
+  const isHost = b.host === S.me.id;
+  const host = ps.find((p) => p.player_id === b.host);
+  $('#room-kicker').textContent = b.by_teacher ? 'Chasse au trésor · mit der ganzen Klasse' : 'Chasse au trésor · Warteraum';
+  $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} Minuten`;
+  $('#room-players').innerHTML = ps.map((p) => `
+    <div class="rp ${p.player_id === S.me.id ? 'me' : ''}">${avatar({ name: p.name, hue: p.hue })}<b>${esc(p.name)}</b>
+      ${p.class_id !== S.me.class_id ? `<small>${esc(className(p.class_id))}</small>` : ''}
+      ${p.player_id === b.host ? '<span class="crown" title="hat den Raum eröffnet">👑</span>' : ''}</div>`).join('')
+    + (b.by_teacher ? '' : Array.from({ length: Math.max(0, 4 - ps.length) }, () => '<div class="rp free"><span class="avatar ghost">?</span><b>frei</b></div>').join(''));
+  $('#room-count').textContent = `${ps.length} von max. ${b.by_teacher ? 40 : 8} dabei`;
+  $('#room-actions').innerHTML = isHost
+    ? `<button class="btn btn-duel btn-xl" id="room-start" ${ps.length < 2 ? 'disabled' : ''}>💰 Schatzsuche starten${ps.length >= 2 ? ` (${ps.length})` : ''}</button>`
+    : `<div class="room-wait"><div class="logo-mark"></div><span>Warte, bis ${b.by_teacher ? '<b>deine Lehrkraft</b>' : `<b>${esc(host?.name || 'die Gastgeberin / der Gastgeber')}</b>`} startet…</span></div>`;
+  $('#room-hint').innerHTML = (isHost && ps.length < 2 ? 'Ihr braucht mindestens 2 Leute. Dein Raum erscheint bei allen in der <b>Arena</b>, die dasselbe üben – sag Bescheid!<br>' : '')
+    + 'Jede richtige Antwort öffnet eine <b>Schatztruhe</b>: Gold, ×2, ×3 – oder du darfst jemandem Gold <b>klauen</b> oder mit jemandem <b>tauschen</b>. Am Ende gewinnt, wer am meisten Gold hat.';
+  const st = $('#room-start');
+  if (st) st.onclick = async () => {
+    st.disabled = true;
+    try { await rpc('quest_start', { p_quest: b.id }); refreshRoom(); } catch (e) { toast(errText(e)); st.disabled = false; }
+  };
+}
+
+/* ---------- Spiel ---------- */
+function questStage(stage) {
+  const R = S.quest;
+  if (R) R.stage = stage;
+  $('#qg-q').hidden = stage !== 'q';
+  $('#qg-chest').hidden = stage !== 'chest';
+  $('#qg-target').hidden = stage !== 'target';
+}
+function setGold(R, gold, animate = false) {
+  if (gold == null || gold === R.gold) return;
+  const el = $('#qg-gold');
+  if (animate) animateNumber(el, R.gold, gold, 650, fmtGold); else el.textContent = fmtGold(gold);
+  const box = $('#qg-goldbox');
+  box.classList.remove('up', 'down');
+  void box.offsetWidth;
+  box.classList.add(gold > R.gold ? 'up' : 'down');
+  R.gold = gold;
+  renderQuestLive(R);
+}
+const syncClock = (R, left) => { if (left != null) R.end = performance.now() + left * 1000; };
+
+async function startQuestRun(b) {
+  const R = { id: b.id, b, gold: 0, end: 0, sec: -1, over: false, locked: true, busy: false, stage: null, q: null, pending: null,
+    targetsShown: false, raf: 0, live: new Map(), events: [], lastEv: 0, syncAt: 0, chan: null, poll: null };
+  S.quest = R;
+  setPresence('duel');
+  show('quest');
+  $('#qg-tag').textContent = `${b.by_teacher ? '🎓 Mit der Klasse · ' : ''}${questWords(b)}`;
+  $('#qg-gold').textContent = '0';
+  $('#qg-time').textContent = mmss(b.minutes * 60);
+  $('#qg-place').textContent = '–';
+  $('#qg-live').innerHTML = '';
+  $('#qg-feed').innerHTML = '';
+  $('#qg-prompt').textContent = '';
+  $('#qg-options').innerHTML = '';
+  questStage('q');
+  // Gold-Stände und Meldungen alle 2 Sekunden abholen (Live-Nachrichten für jede Antwort wären bei 40 Leuten zu viel);
+  // live kommt nur, wenn der Raum geschlossen oder vorzeitig beendet wird
+  R.chan = sb.channel(`quest-${b.id}`)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'quests', filter: `id=eq.${b.id}` }, (p) => onQuestRow(R, p.new))
+    .subscribe();
+  R.poll = setInterval(() => loadQuestLive(R), 2000);
+  loadQuestLive(R, true);
+  let q;
+  try { q = await rpc('quest_next', { p_quest: b.id }); } catch (e) { toast(errText(e)); return endQuest(true); }
+  if (S.quest !== R || R.over) return;
+  if (q.done) return endQuest(q.cancelled);
+  syncClock(R, q.left);
+  // Countdown nach der Startzeit des Servers – alle beginnen gleichzeitig
+  const go = $('#quest-go');
+  const target = performance.now() + (q.wait || 0) * 1000;
+  let last = null;
+  go.hidden = false;
+  for (;;) {
+    const left = target - performance.now();
+    if (left <= 0) break;
+    const n = Math.ceil(left / 1000);
+    if (n !== last) { go.innerHTML = `<span>${n}</span>`; Sound.play('tick'); last = n; }
+    await sleep(Math.min(left, (left % 1000) || 1000));
+  }
+  go.innerHTML = '<span>Allez !</span>';
+  Sound.play('go');
+  await sleep(350);
+  go.hidden = true;
+  if (S.quest !== R || R.over) return;
+  runQuestClock(R);
+  if (q.wait) questStep(); else applyQuestStep(R, q);
+}
+
+function runQuestClock(R) {
+  const tick = () => {
+    if (S.quest !== R || R.over) return;
+    const left = Math.max(0, (R.end - performance.now()) / 1000);
+    const sec = Math.ceil(left);
+    if (sec !== R.sec) {
+      R.sec = sec;
+      $('#qg-time').textContent = mmss(sec);
+      $('#v-quest').classList.toggle('hurry', left < 20);
+    }
+    if (left <= 0) { endQuest(); return; }
+    R.raf = requestAnimationFrame(tick);
+  };
+  R.raf = requestAnimationFrame(tick);
+}
+
+function applyQuestStep(R, q) {
+  if (q.done) return endQuest(q.cancelled);
+  syncClock(R, q.left);
+  R.syncAt = performance.now();
+  setGold(R, q.gold);
+  if (q.phase === 'chest') return showChests(R);
+  if (q.phase === 'target') return showTargets(R, q.pending);
+  showQuestion(R, q);
+}
+async function questStep() {
+  const R = S.quest;
+  if (!R || R.over) return;
+  let q;
+  try { q = await rpc('quest_next', { p_quest: R.id }); } catch (e) { toast(errText(e)); return endQuest(); }
+  if (S.quest !== R || R.over) return;
+  if (q.wait) { await sleep(q.wait * 1000); return questStep(); }
+  applyQuestStep(R, q);
+}
+
+function showQuestion(R, q) {
+  R.q = q;
+  questStage('q');
+  $('#qg-count').innerHTML = `#${q.idx + 1}` + (q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ×${q.bonus}</span>` : '');
+  $('#qg-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  const card = $('#qg-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  $('#qg-prompt').textContent = q.prompt;
+  $('#qg-options').innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
+  R.locked = false;
+}
+
+// Fehler bei einer Aktion: Runde vorbei ⇒ Ende, sonst Stand neu vom Server holen
+function questFail(R, e) {
+  R.busy = false;
+  if (S.quest !== R) return;
+  if (String(e?.message).includes('RUN_OVER')) { endQuest(); return; }
+  toast(errText(e));
+  questStep();
+}
+
+async function questAnswer(choice) {
+  const R = S.quest;
+  if (!R || R.locked || R.stage !== 'q' || !R.q || R.over) return;
+  R.locked = true; R.busy = true;
+  const btns = $$('#qg-options .opt');
+  btns.forEach((b) => { b.disabled = true; });
+  let r;
+  try { r = await rpc('quest_answer', { p_quest: R.id, p_idx: R.q.idx, p_choice: choice }); } catch (e) { questFail(R, e); return; }
+  R.busy = false; R.syncAt = performance.now();
+  if (S.quest !== R) return;
+  btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
+  syncClock(R, r.left);
+  if (r.correct) { Sound.play('right'); await sleep(450); } else {
+    Sound.play('wrong');
+    if (navigator.vibrate) navigator.vibrate(100);
+    await sleep(1300);
+  }
+  if (S.quest !== R || R.over) return;
+  if (r.phase === 'chest') showChests(R); else questStep();
+}
+
+function showChests(R) {
+  questStage('chest');
+  $('#qg-chest-sub').textContent = 'Richtig! Wähle eine Truhe (Taste 1–3).';
+  $('#qg-chest-msg').className = 'qg-msg';
+  $('#qg-chest-msg').textContent = '';
+  $('#qg-chests').innerHTML = [0, 1, 2].map((i) => `
+    <button class="chest" data-slot="${i}" style="animation-delay:${i * 70}ms" aria-label="Truhe ${i + 1}">
+      <span class="chest-prize"></span>${CHEST_SVG}<span class="k">${i + 1}</span></button>`).join('');
+  R.locked = false;
+}
+async function pickChest(slot) {
+  const R = S.quest;
+  if (!R || R.locked || R.stage !== 'chest' || R.over) return;
+  R.locked = true; R.busy = true;
+  const els = $$('#qg-chests .chest');
+  els.forEach((el) => { el.disabled = true; });
+  els[slot].classList.add('picked');
+  Sound.play('tap');
+  let r;
+  try { r = await rpc('quest_chest', { p_quest: R.id, p_slot: slot }); } catch (e) { questFail(R, e); return; }
+  R.syncAt = performance.now();
+  if (S.quest !== R) return;
+  els.forEach((el, i) => {
+    const c = chestInfo(r.chests[i]);
+    el.classList.add('open', i === slot ? 'mine' : 'other', c.tone);
+    $('.chest-prize', el).innerHTML = `<i>${c.icon}</i><b>${esc(c.big)}</b>`;
+  });
+  const info = chestInfo(r.pick);
+  const d = r.pick.delta || 0;
+  $('#qg-chest-sub').textContent = 'Das war in den Truhen:';
+  const msg = $('#qg-chest-msg');
+  msg.className = `qg-msg ${info.tone}`;
+  msg.textContent = info.text + (d && r.pick.kind !== 'gain' ? ` (${d > 0 ? '+' : '−'}${fmtGold(Math.abs(d))} Gold)` : '');
+  setGold(R, r.gold, true);
+  R.busy = false;
+  if (info.tone === 'good') Sound.play(r.pick.kind === 'gain' ? 'combo' : 'mult', 7);
+  else if (info.tone === 'bad') Sound.play('lose');
+  else if (info.tone === 'gold') Sound.play('ping');
+  else Sound.play('tap');
+  if (r.pick.kind === 'triple' && d > 0) confetti(70);
+  await sleep(r.phase === 'target' ? 1300 : 1700);
+  if (S.quest !== R || R.over) return;
+  if (r.phase === 'target') showTargets(R, r.pick); else questStep();
+}
+
+function showTargets(R, pending) {
+  questStage('target');
+  R.pending = pending?.kind ? pending : { kind: 'swap' };
+  R.targetsShown = false;
+  const steal = R.pending.kind === 'steal';
+  $('#qg-target-title').textContent = steal ? `🦊 Wem klaust du ${R.pending.pct} %?` : '🔄 Mit wem tauschst du?';
+  $('#qg-target-sub').textContent = steal ? 'Tippe auf eine Person – ihr Gold wandert sofort zu dir.'
+    : `Du hast ${fmtGold(R.gold)} Gold. Danach hast du das Gold der anderen Person – und sie deins.`;
+  $('#qg-target-msg').className = 'qg-msg';
+  $('#qg-target-msg').textContent = '';
+  R.locked = false;
+  renderTargets(R);
+}
+// Reihenfolge wird einmal festgelegt – nichts verrutscht, während man tippt
+function renderTargets(R) {
+  if (R.stage !== 'target' || R.targetsShown) return;
+  const steal = R.pending?.kind === 'steal';
+  const list = [...R.live.values()].filter((p) => p.player_id !== S.me.id).sort((a, b) => b.gold - a.gold);
+  R.targetsShown = list.length > 0;
+  $('#qg-targets').innerHTML = list.map((p) => `
+    <button class="target" data-target="${p.player_id}">
+      ${avatar(p)}<span class="t-name">${esc(p.name)}</span>
+      <span class="t-gold">${fmtGold(p.gold)}<i class="coin" aria-hidden="true"></i></span>
+      ${steal ? `<span class="t-gain">+${fmtGold(Math.floor((p.gold * R.pending.pct) / 100))}</span>`
+    : `<span class="t-gain ${p.gold > R.gold ? '' : 'down'}">${p.gold > R.gold ? '▲' : '▼'}</span>`}
+    </button>`).join('') || '<p class="muted">Lade Mitspieler…</p>';
+}
+async function pickTarget(pid) {
+  const R = S.quest;
+  if (!R || R.locked || R.stage !== 'target' || R.over) return;
+  R.locked = true; R.busy = true;
+  $$('#qg-targets .target').forEach((b) => { b.disabled = true; b.classList.toggle('picked', b.dataset.target === pid); });
+  let r;
+  try { r = await rpc('quest_target', { p_quest: R.id, p_target: pid }); } catch (e) { questFail(R, e); return; }
+  R.syncAt = performance.now();
+  if (S.quest !== R) return;
+  const t = R.live.get(pid);
+  const name = t?.name || 'jemand';
+  if (t) t.gold = r.target_gold;
+  const msg = $('#qg-target-msg');
+  if (r.kind === 'steal') {
+    msg.className = `qg-msg ${r.amount > 0 ? 'good' : 'soft'}`;
+    msg.textContent = r.amount > 0 ? `+${fmtGold(r.amount)} Gold von ${name}!` : `${name} hatte gar kein Gold … 🙈`;
+    Sound.play(r.amount > 0 ? 'mult' : 'tap');
+  } else {
+    msg.className = `qg-msg ${r.amount >= 0 ? 'good' : 'bad'}`;
+    msg.textContent = `Getauscht mit ${name}! Du hast jetzt ${fmtGold(r.gold)} Gold.`;
+    Sound.play(r.amount >= 0 ? 'mult' : 'lose');
+  }
+  setGold(R, r.gold, true);
+  R.busy = false;
+  await sleep(1400);
+  if (S.quest !== R || R.over) return;
+  questStep();
+}
+
+/* ---------- Live: Rangliste, Meldungen, Ende durch die Lehrkraft ---------- */
+async function loadQuestLive(R, silent = false) {
+  const t0 = performance.now();
+  const [{ data: ps }, { data: ev }] = await Promise.all([
+    sb.from('quest_players').select('player_id,name,hue,class_id,gold,correct').eq('quest_id', R.id),
+    sb.from('quest_events').select('id,actor,target,kind,amount').eq('quest_id', R.id).gt('id', R.lastEv).order('id').limit(30),
+  ]);
+  if (S.quest !== R) return;
+  // eigener Stand nur übernehmen, wenn die Abfrage nicht älter ist als die letzte eigene Aktion
+  (ps || []).forEach((row) => setQuestLive(R, row, t0 >= R.syncAt));
+  (ev || []).forEach((e) => onQuestEvent(R, e, silent));
+  renderQuestLive(R);
+  renderQuestFeed(R);
+  renderTargets(R);
+}
+function setQuestLive(R, row, mineOk = true) {
+  R.live.set(row.player_id, { ...R.live.get(row.player_id), ...hideName(row) });
+  if (row.player_id === S.me.id && mineOk && !R.busy && row.gold != null && row.gold !== R.gold) setGold(R, row.gold, true);
+}
+function onQuestRow(R, row) {
+  if (S.quest !== R || R.over || !row) return;
+  if (row.status === 'cancelled') { endQuest(true); return; }
+  // Lehrkraft hat die Runde vorzeitig beendet
+  if (row.status === 'finished' || (row.ends_at && R.b.ends_at && Date.parse(row.ends_at) < Date.parse(R.b.ends_at) - 1000)) {
+    R.end = Math.min(R.end, performance.now());
+  }
+}
+async function resumeQuest(R) {
+  loadQuestLive(R);
+  try {
+    const q = await rpc('quest_next', { p_quest: R.id });
+    if (S.quest !== R || R.over) return;
+    if (q.done) endQuest(q.cancelled); else syncClock(R, q.left);
+  } catch { /* nächster Versuch beim nächsten Schritt */ }
+}
+
+function renderQuestLive(R) {
+  const mine = R.live.get(S.me.id);
+  if (mine) mine.gold = R.gold;
+  const list = [...R.live.values()].sort((a, b) => b.gold - a.gold || b.correct - a.correct);
+  const myPlace = list.findIndex((p) => p.player_id === S.me.id) + 1;
+  $('#qg-place').textContent = myPlace ? `${myPlace}/${list.length}` : '–';
+  const top = myPlace > 5 ? [...list.slice(0, 4), list[myPlace - 1]] : list.slice(0, 5);
+  $('#qg-live').innerHTML = top.map((p) => {
+    const i = list.indexOf(p);
+    const lead = i === 0 && p.gold > 0;
+    return `<li class="${p.player_id === S.me.id ? 'me' : ''} ${lead ? 'lead' : ''}">
+      <span class="lr">${lead ? '👑' : i + 1}</span><b>${esc(p.name)}</b><span class="ls">${fmtGold(p.gold)}</span></li>`;
+  }).join('');
+}
+
+const QUEST_EVENT = {
+  steal: (a, t, e) => `🦊 ${a} klaut ${t} ${fmtGold(e.amount)} Gold`,
+  swap: (a, t) => `🔄 ${a} tauscht mit ${t}`,
+  double: (a, t, e) => `✨ ${a}: Gold ×2 (+${fmtGold(e.amount)})`,
+  triple: (a, t, e) => `🌟 ${a}: Gold ×3 (+${fmtGold(e.amount)})`,
+  lose: (a, t, e) => `💸 ${a} verliert ${fmtGold(e.amount)} Gold`,
+};
+function onQuestEvent(R, e, silent = false) {
+  if (S.quest !== R || !e?.id || e.id <= R.lastEv) return;
+  R.lastEv = e.id;
+  if (e.actor === S.me.id || !QUEST_EVENT[e.kind]) return;   // eigene Aktionen sieht man schon auf dem Bildschirm
+  const hitMe = e.target === S.me.id;
+  const a = R.live.get(e.actor)?.name || '?';
+  const t = hitMe ? 'dir' : R.live.get(e.target)?.name || '?';
+  R.events.unshift({ id: e.id, text: QUEST_EVENT[e.kind](a, t, e), me: hitMe });
+  R.events.length = Math.min(R.events.length, 3);
+  if (silent) return;
+  renderQuestFeed(R);
+  if (hitMe) {
+    Sound.play(e.kind === 'steal' ? 'wrong' : 'ping');
+    const box = $('#qg-goldbox');
+    box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit');
+    toast(e.kind === 'steal' ? `🦊 ${a} hat dir ${fmtGold(e.amount)} Gold geklaut!` : `🔄 ${a} hat mit dir getauscht!`, 3500);
+  }
+}
+function renderQuestFeed(R) {
+  $('#qg-feed').innerHTML = R.events.map((x) => `<li class="${x.me ? 'me' : ''}">${esc(x.text)}</li>`).join('');
+}
+
+/* ---------- Ende und Ergebnis ---------- */
+async function endQuest(aborted = false) {
+  const R = S.quest;
+  if (!R || R.over) return;
+  R.over = true;
+  cancelAnimationFrame(R.raf);
+  clearInterval(R.poll);
+  if (R.chan) sb.removeChannel(R.chan);
+  $('#v-quest').classList.remove('hurry');
+  $$('#qg-options .opt, #qg-chests .chest, #qg-targets .target').forEach((b) => { b.disabled = true; });
+  const go = $('#quest-go');
+  if (aborted) {
+    go.hidden = true; S.quest = null; setPresence('idle'); show('lobby'); loadBattles();
+    // auch eine abgebrochene Runde kann schon als "heute geübt" zählen
+    const was = S.me;
+    rpc('get_me').then((me) => {
+      if (!me || busy()) return;
+      S.me = me; renderMe();
+      const boost = boostSince(was);
+      if (boost) toast(`🎁 ${me.day_streak} Tage am Stück: +${boost} Punkte!`, 4500);
+    }).catch(() => {});
+    return;
+  }
+  $('#qg-time').textContent = '0:00';
+  go.hidden = false;
+  go.innerHTML = '<span>Fini !</span>';
+  Sound.play('tick');
+  let res = null;
+  for (let i = 0; i < 12 && !res; i++) {
+    try { res = await rpc('quest_result', { p_quest: R.id }); } catch (e) {
+      if (!String(e.message).includes('NOT_FINISHED')) { toast(errText(e)); break; }
+      await sleep(800);
+    }
+  }
+  go.hidden = true;
+  const before = { ...S.me };
+  try { S.me = await rpc('get_me'); } catch { /* alter Stand bleibt */ }
+  S.quest = null;
+  setPresence('idle');
+  await loadPlayers();
+  renderLists(); renderMe();
+  if (!res) { show('lobby'); return; }
+  showQuestResult(res, before);
+}
+
+function showQuestResult(r, before) {
+  const ps = (r.players || []).map((p) => ({ ...p, name: S.players.get(p.id)?.name || hideName(p).name }));
+  const n = ps.length;
+  const mine = ps.find((p) => p.id === S.me.id) || { place: n, gold: 0, correct: 0, bonus: 0, gained: 0 };
+  const won = mine.place === 1 && mine.gold > 0;
+  const hero = won ? ['👑', 'Le trésor est à toi !', `Du hast am meisten Gold gesammelt – vor ${n - 1} ${n === 2 ? 'Person' : 'Leuten'}!`]
+    : mine.place === 2 ? ['🥈', '2e place !', 'Fast der ganze Schatz – nächstes Mal holst du ihn dir.']
+      : mine.place === 3 ? ['🥉', '3e place !', 'Auf dem Treppchen – stark!']
+        : ['💪', `${mine.place}e place`, 'Jede richtige Antwort ist eine neue Chance auf Gold!'];
+  $('#result-hero').className = `result-hero ${won ? 'win' : 'loss'}`;
+  $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
+  $('#result-score').className = 'card result-score battle-rank';
+  $('#result-score').innerHTML = `<ol>${ps.map((p, i) => `
+    <li class="${p.id === S.me.id ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 70}ms">
+      <span class="medal">${['🥇', '🥈', '🥉'][p.place - 1] || p.place}</span>${avatar(p)}
+      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} richtig</small></span>
+      <span class="num">${fmtGold(p.gold)}<i class="coin" aria-hidden="true"></i></span></li>`).join('')}</ol>`;
+  const notes = [];
+  if (mine.counted !== false) {
+    if (mine.bonus) notes.push(`+${mine.bonus} Wort-Bonus`);
+    if (mine.gold > 0 && n > mine.place) notes.push(`+${5 * Math.min(7, n - mine.place)} Platz-Bonus`);
+  } else notes.push('Heute schon 5 Schatzsuchen – diese zählt nur noch zum Spaß.');
+  const queue = pointsCard(before, mine.gained ?? 0, notes);
+  renderReview(r.review || []);
+  $('#btn-rematch').textContent = r.by_teacher ? '💰 Eigene Schatzsuche' : '💰 Neue Schatzsuche';
+  $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
+  $('#btn-rematch').onclick = () => { show('lobby'); openQuest(); };
+  show('result');
+  Sound.play(won ? 'win' : mine.place <= 3 ? 'right' : 'tap');
+  if (won) confetti();
+  afterResult(queue);
+  loadBattles();
+}
+
+$('#qg-options').addEventListener('click', (e) => {
+  const b = e.target.closest('.opt');
+  if (b && !b.disabled) questAnswer(+b.dataset.i);
+});
+$('#qg-chests').addEventListener('click', (e) => {
+  const b = e.target.closest('.chest');
+  if (b && !b.disabled) pickChest(+b.dataset.slot);
+});
+$('#qg-targets').addEventListener('click', (e) => {
+  const b = e.target.closest('.target');
+  if (b && !b.disabled) pickTarget(b.dataset.target);
+});
+$('#btn-quest-stop').addEventListener('click', () => {
+  if (!confirm('Schatzsuche wirklich verlassen? Dein Gold bleibt bis zum Ende in der Wertung – andere können dir aber noch etwas klauen.')) return;
+  endQuest(true);
+});
+
 $('#b-options').addEventListener('click', (e) => {
   const b = e.target.closest('.opt');
   if (b && !b.disabled) blitzAnswer(+b.dataset.i);
@@ -2054,6 +2619,11 @@ $('#options').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   const n = parseInt(e.key, 10);
   if (!(n >= 1 && n <= 4)) return;
+  if (S.quest && $('#v-quest').classList.contains('is-active')) {
+    if (S.quest.stage === 'q') return questAnswer(n - 1);
+    if (S.quest.stage === 'chest' && n <= 3) return pickChest(n - 1);
+    return;
+  }
   if (S.run && $('#v-blitz').classList.contains('is-active')) return blitzAnswer(n - 1);
   if (!S.duel || S.duel.locked || !$('#v-duel').classList.contains('is-active')) return;
   answer(n - 1);
@@ -2078,6 +2648,7 @@ async function onResume() {
   }
   if (S.room) refreshRoom();
   if (S.run?.kind === 'battle' && !S.run.over) loadLive(S.run);
+  if (S.quest && !S.quest.over) resumeQuest(S.quest);
   if (busy()) return;
   try { S.me = await rpc('get_me'); } catch { return; }
   if (!S.me) return location.reload();   // Sitzung abgelaufen → neu anmelden

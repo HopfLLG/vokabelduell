@@ -25,13 +25,15 @@
 
     <div id="dash" hidden>
       <header class="t-head">
-        <h1>Aktivität</h1>
+        <h1 id="t-title">Aktivität</h1>
         <div class="t-actions">
           <span class="muted small" id="stamp"></span>
+          <button class="btn btn-duel" id="btn-quest">💰 Schatzsuche</button>
           <button class="btn btn-ghost" id="btn-reload">Aktualisieren</button>
           <button class="btn btn-ghost" id="btn-out">Abmelden</button>
         </div>
       </header>
+      <div id="activity">
       <div class="t-filter">
         <div class="seg" id="seg-class" role="group" aria-label="Klasse"></div>
         <div class="seg small" id="seg-days" role="group" aria-label="Zeitraum">
@@ -49,6 +51,38 @@
         <h2>Schwierige Wörter</h2>
         <p class="muted small">Am häufigsten falsch beantwortet, seit Beginn gezählt</p>
         <ol class="t-words" id="words"></ol>
+      </section>
+      </div>
+
+      <!-- Chasse au trésor mit der ganzen Klasse (z. B. am Beamer) -->
+      <section id="quest" hidden>
+        <div class="card tq-setup" id="tq-setup">
+          <h2>💰 Chasse au trésor mit der Klasse</h2>
+          <p class="muted">Alle aus der Klasse spielen gleichzeitig (bis 40). Jede richtige Antwort öffnet eine Schatztruhe: Gold, ×2, ×3, Verlust, Gold klauen oder tauschen. Am Ende gewinnt, wer am meisten Gold hat. Punkte wie im Blitz-Battle (Wort-Bonus + Platz-Bonus, höchstens 5 Runden pro Tag).</p>
+          <div class="tq-form">
+            <label class="field"><span>Klasse</span><select id="tq-class"></select></label>
+            <label class="field"><span>Dauer</span><select id="tq-min">
+              <option value="3">3 Minuten</option><option value="5">5 Minuten</option><option value="7" selected>7 Minuten</option>
+              <option value="10">10 Minuten</option><option value="15">15 Minuten</option></select></label>
+            <label class="field"><span>Wörter</span><select id="tq-unit"></select></label>
+            <label class="field"><span>Teil</span><select id="tq-part"></select></label>
+          </div>
+          <button class="btn btn-duel btn-xl" id="tq-open">Raum öffnen</button>
+          <p class="form-error" id="tq-err" role="alert"></p>
+        </div>
+        <div class="tq-live" id="tq-live" hidden>
+          <header class="tq-head">
+            <div>
+              <p class="tq-kicker" id="tq-kicker"></p>
+              <h2 id="tq-title"></h2>
+              <p class="tq-sub" id="tq-sub"></p>
+            </div>
+            <div class="tq-clock" id="tq-clock" aria-live="off"></div>
+          </header>
+          <div id="tq-board"></div>
+          <ul class="tq-feed" id="tq-feed"></ul>
+          <div class="tq-actions" id="tq-actions"></div>
+        </div>
       </section>
     </div>
   </main>
