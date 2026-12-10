@@ -1351,10 +1351,47 @@ body:is([data-view="duel"], [data-view="blitz"], [data-view="world"], [data-view
   radial-gradient(1px 1px at 62% 30%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 90% 8%, #fff 99%, transparent),
   radial-gradient(1px 1px at 33% 36%, #fff 99%, transparent),
   linear-gradient(180deg, #1d2552 0%, #3b3f7a 50%, #c8794e 74%, #8a5636 74%, #a66f45 100%); }
-.adv-stage[data-bg="toit"] .adv-person small, .adv-stage[data-bg="toit"] .adv-scene-title { color: #fff; }
+.adv-stage:is([data-bg="toit"], [data-bg="nuit-paris"]) .adv-person small, .adv-stage:is([data-bg="toit"], [data-bg="nuit-paris"]) .adv-scene-title { color: #fff; }
+/* Paris (L’énigme de la clé) */
+.adv-stage[data-bg="gare"] { background:
+  radial-gradient(ellipse 60% 70% at 50% 62%, transparent 97%, #5b6472 98% 100%, transparent 101%) no-repeat,
+  repeating-linear-gradient(90deg, transparent 0 46px, rgba(70,78,92,.45) 46px 49px) 0 0 / 100% 66% no-repeat,
+  linear-gradient(180deg, transparent 66%, #9aa1ab 66% 70%, #7d848f 70%),
+  linear-gradient(180deg, #cfe2f2, #e9f1f7 66%); }
+.adv-stage[data-bg="librairie"] { background:
+  repeating-linear-gradient(90deg, #b3473b 0 10px, #2f6f8f 10px 18px, #d9a441 18px 27px, #5f7d3a 27px 34px, #7b4a8c 34px 41px, #c9b79c 41px 48px) 0 12% / 100% 13% no-repeat,
+  repeating-linear-gradient(90deg, #3d6e8a 0 8px, #c75b3f 8px 17px, #e2c76b 17px 24px, #4f6b45 24px 33px, #a1593a 33px 40px) 0 38% / 100% 13% no-repeat,
+  repeating-linear-gradient(180deg, #6b4428 0 4%, transparent 4% 26%),
+  linear-gradient(180deg, #8a5a36 0 64%, #b98a5f 64%); }
+.adv-stage[data-bg="cafe"] { background:
+  repeating-linear-gradient(90deg, #c8433a 0 26px, #fff6ea 26px 52px) 0 0 / 100% 14% no-repeat,
+  repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 2px, transparent 2px 34px) 0 100% / 100% 38% no-repeat,
+  linear-gradient(180deg, #8ec5ec 0 14%, #bfe0f5 14% 62%, #d6c2a4 62%); }
+.adv-stage[data-bg="metro"] { background:
+  linear-gradient(180deg, transparent 22%, #1f5f8b 22% 26%, transparent 26%),
+  linear-gradient(90deg, rgba(0,0,0,.06) 1px, transparent 1px) 0 0 / 26px 14px,
+  linear-gradient(180deg, rgba(0,0,0,.06) 1px, transparent 1px) 0 0 / 26px 14px,
+  linear-gradient(180deg, #f6f3ea 0 64%, #c9a227 64% 66%, #6d6f74 66%); }
+.adv-stage[data-bg="seine"] { background:
+  linear-gradient(180deg, transparent 45%, #2f7a4f 45% 51%, #b9ad94 51% 52%, transparent 52%) 0 0 / 40% 100% no-repeat,
+  linear-gradient(180deg, transparent 52%, #3f88b5 52% 70%, #d7c7a6 70%),
+  linear-gradient(180deg, #9fd0f2, #dff0fb 52%); }
+.adv-stage[data-bg="louvre"] { background:
+  linear-gradient(180deg, transparent 56%, #5e1c27 56% 58%, transparent 58%),
+  repeating-linear-gradient(90deg, #b88a5a 0 40px, #a87a4c 40px 80px) 0 100% / 100% 34% no-repeat,
+  linear-gradient(180deg, #7a2633 0 66%, #b88a5a 66%); }
+.adv-stage[data-bg="nuit-paris"] { background:
+  radial-gradient(1.5px 1.5px at 15% 18%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 38% 10%, #fff 99%, transparent),
+  radial-gradient(1px 1px at 58% 26%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 86% 12%, #fff 99%, transparent),
+  radial-gradient(1px 1px at 28% 34%, #fff 99%, transparent),
+  linear-gradient(180deg, #121a42 0%, #2c2f6e 52%, #5a3f7a 72%, #2b2b3a 72%, #3a3a4c 100%); }
+.wnode-adv { background: linear-gradient(110deg, #fff6e2, #f6e9ff); border: 1px solid rgba(194,160,90,.45); }
+.wnode-adv .wn-ring { background: conic-gradient(#c9a227 0 100%); }
+.wnode-adv.locked { background: rgba(255,255,255,.5); border-color: transparent; }
+.wnode-adv.locked .wn-ring { background: rgba(0,0,0,.06); }
 .adv-scene-title { position: absolute; left: 12px; top: 10px; z-index: 3; padding: 4px 10px; border-radius: 999px; font-weight: 900; font-size: .78rem;
   background: rgba(255,255,255,.75); color: var(--ink); backdrop-filter: blur(4px); }
-.adv-stage[data-bg="toit"] .adv-scene-title { background: rgba(0,0,0,.3); }
+.adv-stage:is([data-bg="toit"], [data-bg="nuit-paris"]) .adv-scene-title { background: rgba(0,0,0,.3); }
 .adv-layer { position: absolute; inset: 0; }
 .adv-prop, .adv-person { position: absolute; transform: translate(-50%, -50%); }
 .adv-prop { font-size: calc(var(--s, 1) * clamp(1.5rem, 4.4vw, 2.5rem)); line-height: 1; padding: 4px; border-radius: 14px;
@@ -1370,7 +1407,7 @@ body:is([data-view="duel"], [data-view="blitz"], [data-view="world"], [data-view
 .adv-person { display: grid; justify-items: center; z-index: 2; pointer-events: none; transition: left .7s var(--ease-out), top .7s var(--ease-out); }
 .ap-ic { font-size: clamp(1.8rem, 5.4vw, 3rem); line-height: 1; filter: drop-shadow(0 5px 4px rgba(0,0,0,.2)); }
 .adv-person small { font-size: .68rem; font-weight: 900; color: var(--ink); background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 999px; margin-top: 2px; white-space: nowrap; }
-.adv-stage[data-bg="toit"] .adv-person small { background: rgba(0,0,0,.35); }
+.adv-stage:is([data-bg="toit"], [data-bg="nuit-paris"]) .adv-person small { background: rgba(0,0,0,.35); }
 .adv-person.talk .ap-ic { animation: advTalk .5s ease 2; }
 @keyframes advTalk { 50% { transform: translateY(-6px); } }
 .adv-hero small { background: var(--bleu) !important; color: #fff !important; }

@@ -3505,6 +3505,7 @@ function renderWorldMap() {
   }
   const bands = [...new Set(m.units.map((u) => u.band))].sort((a, b) => a - b);
   const cur = m.units.find((u) => u.seq === m.unit_seq)?.band ?? bands[bands.length - 1];
+  let side = 0;   // Halte abwechselnd links und rechts (Abenteuer sind eigene Halte nach ihrer Unité)
   $('#world-map').innerHTML = bands.map((b) => {
     const us = m.units.filter((u) => u.band === b);
     const t = worldTheme(b);
@@ -3514,19 +3515,18 @@ function renderWorldMap() {
       <summary><span class="ww-ic" aria-hidden="true">${t.icon}</span>
         <span class="ww-name"><small>Monde ${b} · À plus! ${b}</small><b>${t.name}</b></span>
         <span class="ww-meta">${due ? `<span class="pill bad" title="Mots à réviser">⏰ ${due}</span>` : ''}<span class="pill gold" title="Étoiles dans ce monde">★ ${stars}/${us.length * stationsOn().length * 3}</span></span></summary>
-      <ol class="wpath">${us.map((u, i) => {
+      <ol class="wpath">${us.map((u) => {
         const here = u.seq === m.unit_seq;
         const share = u.words ? u.sicher / u.words : 0;
-        return `<li class="wstop ${i % 2 ? 'r' : 'l'}">
+        return `<li class="wstop ${side++ % 2 ? 'r' : 'l'}">
           <button class="wnode ${u.open ? '' : 'locked'} ${here ? 'here' : ''}" data-seq="${u.seq}"
                   aria-label="${esc(unitLong(u.seq))}${u.open ? `, ${u.sicher} mots maîtrisés sur ${u.words}` : ' – pas encore en classe'}">
             <span class="wn-ring" style="--p:${Math.round(share * 100)}"><span class="wn-ic" aria-hidden="true">${u.open ? worldNode(u) : '🔒'}</span></span>
             <span class="wn-txt"><b>${esc(unitShort(u))}</b>
               ${u.open ? `<small class="wn-stars" aria-label="Étoiles : ${stationsOn().map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${stationsOn().map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>pas encore en classe</small>'}
-              ${advAt(u.seq).length ? `<small class="wn-adv">📜 ${advAt(u.seq).some((a) => a.active) ? 'aventure en cours' : 'Ton aventure'}</small>` : ''}
               ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} à réviser</small>` : ''}
               ${here ? `<small class="wn-here">📍 Vous êtes ici${buddy() ? ` <span class="wn-buddy">${buddy()}</span>` : ''}</small>` : ''}</span>
-          </button></li>`;
+          </button></li>${advAt(u.seq).map((a) => advStop(a, side++)).join('')}`;
       }).join('')}</ol></details>`;
   }).join('');
 }
@@ -3811,12 +3811,23 @@ const advPlain = (t) => String(t || '').replace(/\{\{[^{}]*\}\}/g, '').replace(/
 async function loadAdventures() {
   try { ADV.list = (await rpc('adventure_list')) || []; } catch { ADV.list = []; }   // ältere Datenbank: einfach keine Abenteuer
 }
+const advState = (a) => (!a.open ? '🔒 pas encore en classe'
+  : a.active ? `▶ Continuer · ${a.active.done} sur ${a.active.tasks} missions`
+    : a.plays ? `Rejouer · ${a.plays}× réussi` : `Nouveau ! · ${a.tasks} missions · env. ${Math.max(10, Math.round(a.tasks / 5) * 5)} min`);
+// eigener Halt auf der Weltkarte, direkt nach der Unité des Abenteuers
+function advStop(a, i) {
+  return `<li class="wstop ${i % 2 ? 'r' : 'l'}">
+    <button class="wnode wnode-adv ${a.open ? '' : 'locked'}" data-adv="${esc(a.id)}"
+            aria-label="Ton aventure : ${esc(a.title)}${a.open ? '' : ' – pas encore en classe'}">
+      <span class="wn-ring"><span class="wn-ic" aria-hidden="true">${a.open ? esc(a.icon) : '🔒'}</span></span>
+      <span class="wn-txt"><small class="wn-adv">📜 Ton aventure</small><b>${esc(a.title)}</b>
+        <small>${a.plays && !a.active ? `<span class="wn-stars">${starStr(a.stars)}</span> · ` : ''}${esc(advState(a))}</small></span>
+    </button></li>`;
+}
 // Karte auf der Ortsseite (openWorldPlace)
 function advCards(seq) {
   return advAt(seq).map((a) => {
-    const state = !a.open ? '🔒 pas encore en classe'
-      : a.active ? `▶ Continuer · ${a.active.done} sur ${a.active.tasks} missions`
-        : a.plays ? `Rejouer · ${a.plays}× réussi` : `Nouveau ! · ${a.tasks} missions · env. 15 min`;
+    const state = advState(a);
     return `<button class="wadv" data-adv="${esc(a.id)}" ${a.open ? '' : 'disabled'}>
       <span class="wadv-ic" aria-hidden="true">${esc(a.icon)}</span>
       <span class="wadv-txt"><small>📜 Ton aventure</small><b>${esc(a.title)}</b><small>${state}</small></span>
@@ -4295,7 +4306,12 @@ $('#world-n').addEventListener('click', (e) => {
 });
 $('#world-map').addEventListener('click', (e) => {
   const b = e.target.closest('.wnode');
-  if (b) { Sound.play('tap'); openWorldPlace(+b.dataset.seq); }
+  if (!b) return;
+  Sound.play('tap');
+  if (!b.dataset.adv) { openWorldPlace(+b.dataset.seq); return; }
+  const a = ADV.list.find((x) => x.id === b.dataset.adv);
+  if (a && !a.open) { toast(`🔒 Cette aventure s’ouvre après « ${unitLong(a.seq)} ». Quand vous l’avez faite en classe : touche « changer » à côté de « Appris jusqu’à ».`, 4500); return; }
+  openAdvIntro(b.dataset.adv);
 });
 $('#btn-backpack').addEventListener('click', () => { Sound.play('tap'); openBackpack(); });
 $('#world-focus').addEventListener('click', (e) => {
