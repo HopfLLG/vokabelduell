@@ -441,6 +441,28 @@
       </div>
     </section>
 
+    <!-- Ton aventure: eine Geschichte an einem Ort -->
+    <section id="v-adv" class="view">
+      <div class="adv">
+        <div class="w-head">
+          <div class="w-title"><small id="adv-place"></small><b id="adv-title"></b></div>
+          <div class="w-stats">
+            <button type="button" class="w-stat adv-voice" id="adv-voice" aria-pressed="false" title="Lire les phrases à voix haute">🔈</button>
+            <span class="w-stat" title="missions"><b id="adv-done">0/0</b><small>missions</small></span>
+          </div>
+        </div>
+        <div class="w-progress" aria-hidden="true"><i id="adv-bar"></i></div>
+        <div class="adv-stage" id="adv-stage" data-bg="">
+          <span class="adv-scene-title" id="adv-scene-title"></span>
+          <div class="adv-layer" id="adv-layer"></div>
+          <div class="adv-pop" id="adv-pop" hidden></div>
+        </div>
+        <ol class="adv-log" id="adv-log" aria-live="polite"></ol>
+        <div class="adv-ctrl" id="adv-ctrl"></div>
+        <button class="link-btn" id="btn-adv-pause">⏸ Pause – reprendre ici plus tard</button>
+      </div>
+    </section>
+
     <!-- Chasse au trésor: Spiel -->
     <section id="v-quest" class="view">
       <div class="duel quest">

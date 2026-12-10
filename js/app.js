@@ -124,6 +124,8 @@ const ERR = {
   BAD_MINUTES: 'Choisis 3, 5 ou 8 minutes.',
   BAD_TARGET: 'Ça n’a pas marché – essaie encore.',
   WORLD_LOCKED: 'Vous n’avez pas encore fait cette unité en classe.',
+  NO_ADVENTURE: 'Cette aventure n’existe pas (ou plus).',
+  BAD_STEP: 'Ton aventure a avancé ailleurs. Recharge la page pour continuer.',
   STATION_SOON: 'Cette station arrive bientôt.',
   BAD_STATION: 'Cette station n’existe pas.',
   EXAM_LOCKED: 'L’examen s’ouvre quand tu as ici une étoile au marché et une à la forge.',
@@ -215,9 +217,9 @@ const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
   scope: 'class', board: 'class', blitzScope: 'class', variant: localStorage.getItem('vd-variant') || 'blitz', tab: 'arena', out: null, incoming: null, duel: null,
-  run: null, room: null, quest: null, world: null, defi: null, game: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
+  run: null, room: null, quest: null, world: null, adv: null, defi: null, game: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
-const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest || S.world || S.defi || S.game);
+const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest || S.world || S.adv || S.defi || S.game);
 
 const sb = (SUPABASE_URL.includes('DEIN-PROJEKT') ? null : createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vokabelduell-auth' },
@@ -441,7 +443,7 @@ const Music = (() => {
 
     // Welche Musik passt zur Ansicht?
     view(v) {
-      const s = { duel: 'duel', blitz: 'blitz', world: 'world', mot: 'mot', expl: 'expl' }[v]
+      const s = { duel: 'duel', blitz: 'blitz', world: 'world', adv: 'world', mot: 'mot', expl: 'expl' }[v]
         || (v === 'quest' ? (S.quest?.boss ? 'boss' : 'quest') : null);
       this.want = s;
       this.apply();
@@ -1231,7 +1233,13 @@ async function renderHistory() {
   box.innerHTML = '<p class="muted">Chargement…</p>';
   try {
     const h = await rpc('my_history');
-    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'world' ? `
+    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'aventure' ? `
+      <div class="h-row">
+        <span class="h-res world">${esc(r.icon || '📜')}</span>
+        <div><b>📜 ${esc(r.title)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(unitLong(r.seq))} · ${r.correct} sur ${r.n} du premier coup</div></div>
+        <span class="h-score w-hstars" aria-label="${r.stars} étoiles sur 3">${starStr(r.stars)}</span>
+        <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
+      </div>` : r.kind === 'world' ? `
       <div class="h-row">
         <span class="h-res world">${(STATIONS[r.station] || STATIONS.markt).icon}</span>
         <div><b>${(STATIONS[r.station] || STATIONS.markt).name} · ${esc(unitLong(r.seq))}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} justes sur ${r.n}${r.almost ? ` · ${r.almost} presque` : ''}</div></div>
@@ -3455,11 +3463,15 @@ const isNetErr = (e) => /fetch|network|Load failed|NetworkError/i.test(e?.messag
 
 /* ---------- Weltkarte ---------- */
 async function loadWorldMap() {
-  try { WORLD.map = await rpc('world_map'); } catch (e) {
-    if (!WORLD.map) $('#world-map').innerHTML = `<p class="muted">${esc(worldErr(e))}</p>`;
-    return;
-  }
-  renderWorldMap();
+  let ok = true;
+  await Promise.all([
+    rpc('world_map').then((m) => { WORLD.map = m; }, (e) => {
+      ok = false;
+      if (!WORLD.map) $('#world-map').innerHTML = `<p class="muted">${esc(worldErr(e))}</p>`;
+    }),
+    loadAdventures(),
+  ]);
+  if (ok) renderWorldMap();
 }
 function renderWorldMap() {
   const m = WORLD.map;
@@ -3511,6 +3523,7 @@ function renderWorldMap() {
             <span class="wn-ring" style="--p:${Math.round(share * 100)}"><span class="wn-ic" aria-hidden="true">${u.open ? worldNode(u) : '🔒'}</span></span>
             <span class="wn-txt"><b>${esc(unitShort(u))}</b>
               ${u.open ? `<small class="wn-stars" aria-label="Étoiles : ${stationsOn().map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${stationsOn().map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>pas encore en classe</small>'}
+              ${advAt(u.seq).length ? `<small class="wn-adv">📜 ${advAt(u.seq).some((a) => a.active) ? 'aventure en cours' : 'Ton aventure'}</small>` : ''}
               ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} à réviser</small>` : ''}
               ${here ? `<small class="wn-here">📍 Vous êtes ici${buddy() ? ` <span class="wn-buddy">${buddy()}</span>` : ''}</small>` : ''}</span>
           </button></li>`;
@@ -3531,6 +3544,7 @@ function openWorldPlace(seq) {
         <div><small class="muted">Monde ${u.band} · ${esc(worldTheme(u.band).name)}</small><h2>${esc(unitLong(seq))}</h2></div></div>
       <div class="wp-stack" aria-hidden="true">${parts.map(([k, n]) => (n ? `<i class="s-${k}" style="flex:${n}"></i>` : '')).join('')}</div>
       <p class="wp-legend">${parts.filter(([, n]) => n).map(([k, n]) => `<span><i class="s-${k}"></i>${n} ${STAGE[k]}</span>`).join('')}</p>
+      ${advCards(seq)}
       <div class="wp-stations">${Object.entries(STATIONS).map(([k, s]) => {
         const why = !stationOn(k) ? 'désactivé par votre prof'
           : k === 'pruefung' && !examOk ? `🔒 il faut 1 étoile : ${needs.map((x) => `${STATIONS[x].icon} ${STATIONS[x].name}`).join(' et ')}`
@@ -3548,6 +3562,8 @@ function openWorldPlace(seq) {
     </div>`);
   m.onclick = (e) => {
     if (e.target.closest('[data-x]')) { closeModal(); return; }
+    const av = e.target.closest('[data-adv]');
+    if (av && !av.disabled) { Sound.play('tap'); openAdvIntro(av.dataset.adv); return; }
     const b = e.target.closest('[data-station]');
     if (b && !b.disabled) { Speech.unlock(); closeModal(); startWorld(seq, b.dataset.station); }
   };
@@ -3784,6 +3800,452 @@ async function endWorld() {
   }
 }
 
+/* =====================================================================
+   Ton aventure: eine kleine Geschichte an einem Ort der Weltkarte.
+   Die Seite bekommt vom Server immer nur die Geschichte bis zur nächsten Aufgabe (adventure_view),
+   ohne Lösungen. Fehler beantwortet eine Figur im Gespräch (adventure_answer → reply).
+   ===================================================================== */
+const ADV = { list: [], voice: localStorage.getItem('vd-adv-voice') === '1' };
+const advAt = (seq) => ADV.list.filter((a) => a.seq === seq);
+const advPlain = (t) => String(t || '').replace(/\{\{[^{}]*\}\}/g, '').replace(/\s+([,.!?…])/g, '$1').trim();
+async function loadAdventures() {
+  try { ADV.list = (await rpc('adventure_list')) || []; } catch { ADV.list = []; }   // ältere Datenbank: einfach keine Abenteuer
+}
+// Karte auf der Ortsseite (openWorldPlace)
+function advCards(seq) {
+  return advAt(seq).map((a) => {
+    const state = !a.open ? '🔒 pas encore en classe'
+      : a.active ? `▶ Continuer · ${a.active.done} sur ${a.active.tasks} missions`
+        : a.plays ? `Rejouer · ${a.plays}× réussi` : `Nouveau ! · ${a.tasks} missions · env. 15 min`;
+    return `<button class="wadv" data-adv="${esc(a.id)}" ${a.open ? '' : 'disabled'}>
+      <span class="wadv-ic" aria-hidden="true">${esc(a.icon)}</span>
+      <span class="wadv-txt"><small>📜 Ton aventure</small><b>${esc(a.title)}</b><small>${state}</small></span>
+      ${a.plays ? `<span class="wst-stars" aria-label="${a.stars} étoiles sur 3">${starStr(a.stars)}</span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+// Vor dem Start: die Mission
+function openAdvIntro(id) {
+  const a = ADV.list.find((x) => x.id === id);
+  if (!a) return;
+  if (a.active) { Speech.unlock(); closeModal(); startAdv(id); return; }
+  const m = openModal(`
+    <div class="adv-intro">
+      <span class="adv-intro-ic" aria-hidden="true">${esc(a.icon)}</span>
+      <small class="muted">📜 Ton aventure · ${esc(unitLong(a.seq))}</small>
+      <h2>${esc(a.title)}</h2>
+      <p class="adv-goal">🎯 ${esc(a.goal)}</p>
+      <ul class="adv-how">
+        <li>💬 Tu parles avec les personnages {{Figuren}}. Si tu te trompes, ils te posent une question – comme dans la vraie vie.</li>
+        <li>👆 Touche les choses dans l’image pour apprendre les mots.</li>
+        <li>🇩🇪 Besoin d’aide ? Touche le drapeau à côté d’une phrase.</li>
+        <li>⭐ Ce qui compte : ta première réponse. Tu peux faire une pause à tout moment.</li>
+      </ul>
+      <div class="actions"><button class="btn btn-duel" data-go>C’est parti !</button><button class="link-btn" data-x>Plus tard</button></div>
+    </div>`);
+  m.onclick = (e) => {
+    if (e.target.closest('[data-x]')) closeModal();
+    if (e.target.closest('[data-go]')) { Speech.unlock(); closeModal(); startAdv(id); }
+  };
+}
+
+async function startAdv(id) {
+  if (busy()) return;
+  let rid;
+  try { rid = await rpc('adventure_start', { p_id: id }); } catch (e) { toast(worldErr(e), 4500); return; }
+  playAdv(Number(rid), id);
+}
+async function playAdv(rid, advId) {
+  if (busy()) return;
+  const A = { id: rid, advId, view: null, queue: [], scene: null, task: null, waiting: false, sending: false, finished: false, tried: new Set() };
+  S.adv = A;
+  resetTally();
+  setPresence('duel');
+  show('adv');
+  $('#adv-log').innerHTML = '';
+  $('#adv-ctrl').innerHTML = '<p class="muted">…</p>';
+  $('#adv-voice').setAttribute('aria-pressed', ADV.voice);
+  $('#adv-voice').textContent = ADV.voice ? '🔊' : '🔈';
+  let v;
+  try { v = await rpc('adventure_view', { p_run: rid }); } catch (e) {
+    if (S.adv !== A) return;
+    advProblem(isNetErr(e) ? 'Pas de connexion au serveur.' : worldErr(e), () => { S.adv = null; playAdv(rid, advId); });
+    return;
+  }
+  if (S.adv !== A) return;
+  A.view = v;
+  $('#adv-place').textContent = unitLong(v.adv.seq);
+  $('#adv-title').textContent = `${v.adv.icon} ${v.adv.title}`;
+  advProgress(v.done, v.tasks);
+  if (v.scene) advScene(v.scene, true);
+  if (v.from > 0) advSys('↻ Tu reprends ton aventure.');
+  A.queue = [...v.steps];
+  A.finished = v.finished;
+  advPlay();
+}
+function advProgress(done, tasks) {
+  $('#adv-done').textContent = `${done}/${tasks}`;
+  $('#adv-bar').style.transform = `scaleX(${tasks ? done / tasks : 0})`;
+}
+const advWho = (who) => {
+  const v = S.adv?.view?.adv;
+  if (who === 'moi') return { name: 'Toi', icon: v?.hero?.icon || '🧑', me: true };
+  return { name: v?.cast?.[who]?.name || '', icon: v?.cast?.[who]?.icon || '💬', me: false };
+};
+
+/* ---------- Bühne: Ort, Figuren, Gegenstände ---------- */
+function advScene(id, instant = false) {
+  const A = S.adv;
+  const sc = A.view.adv.scenes[id];
+  if (!sc) return;
+  A.scene = id;
+  const stage = $('#adv-stage');
+  stage.dataset.bg = sc.bg || '';
+  stage.classList.remove('finding');
+  $('#adv-scene-title').textContent = sc.title;
+  const pos = (x, y) => `left:${x}%;top:${y}%`;
+  const [hx, hy] = sc.hero || [40, 78];
+  $('#adv-layer').innerHTML =
+    (sc.props || []).map((p) => `<button type="button" class="adv-prop" data-prop="${esc(p.id)}" style="${pos(p.x, p.y)};--s:${p.s || 1}"
+        aria-label="${esc(p.fr)}"><span aria-hidden="true">${esc(p.icon)}</span></button>`).join('') +
+    Object.entries(sc.cast || {}).map(([who, [x, y]]) => {
+      const c = advWho(who);
+      return `<span class="adv-person" data-who="${esc(who)}" style="${pos(x, y)}"><span class="ap-ic" aria-hidden="true">${esc(c.icon)}</span><small>${esc(c.name)}</small></span>`;
+    }).join('') +
+    `<span class="adv-person adv-hero" id="adv-hero" style="${pos(hx, hy)}"><span class="ap-ic" aria-hidden="true">${esc(advWho('moi').icon)}</span>${buddy() ? `<span class="ap-buddy" aria-hidden="true">${buddy()}</span>` : ''}<small>Toi</small></span>`;
+  $('#adv-pop').hidden = true;
+  if (!instant) {
+    stage.classList.remove('enter'); void stage.offsetWidth; stage.classList.add('enter');
+    advSys(`📍 ${sc.title}`);
+  }
+}
+// eigene Figur läuft zu einer Stelle (Prozent), etwas daneben
+function advWalk(x, y) {
+  const h = $('#adv-hero');
+  if (!h) return;
+  const nx = Math.max(6, Math.min(94, x + (x > 50 ? -9 : 9))), ny = Math.max(12, Math.min(90, y + 4));
+  h.style.left = `${nx}%`;
+  h.style.top = `${ny}%`;
+}
+function advTalk(who) {
+  $$('#adv-layer .adv-person').forEach((p) => p.classList.toggle('talk', p.dataset.who === who));
+  const p = $(`#adv-layer .adv-person[data-who="${CSS.escape(who)}"]`);
+  if (p) advWalk(parseFloat(p.style.left), parseFloat(p.style.top));
+}
+
+/* ---------- Gespräch ---------- */
+function advSys(text) {
+  $('#adv-log').insertAdjacentHTML('beforeend', `<li class="adv-sys">${esc(text)}</li>`);
+  advScroll();
+}
+function advLine(who, fr, de, extra = '') {
+  const c = advWho(who);
+  const li = document.createElement('li');
+  li.className = `adv-line ${c.me ? 'me' : ''}`;
+  li.innerHTML = `<span class="al-ic" aria-hidden="true">${esc(c.icon)}</span>
+    <div class="al-bubble"><small>${esc(c.name)}</small><p lang="fr">${esc(fr)}</p>${de ? `<p class="al-de" lang="de" hidden>${esc(de)}</p>` : ''}${extra}</div>
+    <span class="al-tools">${speakBtn(advPlain(fr))}${de ? '<button type="button" class="al-de-btn" aria-label="Deutsche Hilfe" title="Deutsche Hilfe">🇩🇪</button>' : ''}</span>`;
+  $('#adv-log').append(li);
+  if (!c.me) advTalk(who);
+  if (ADV.voice && !c.me) Speech.say(advPlain(fr));
+  advScroll();
+  return li;
+}
+function advScroll() {
+  const log = $('#adv-log');
+  log.scrollTop = log.scrollHeight;
+  const last = log.lastElementChild;
+  if (last && document.body.dataset.view === 'adv') last.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+// „Weiter“ zwischen zwei Sätzen
+function advWait(next) {
+  const A = S.adv;
+  A.waiting = true;
+  $('#adv-ctrl').innerHTML = '<button type="button" class="btn btn-primary adv-next" id="adv-next">Continuer ▸</button>';
+  $('#adv-next').onclick = () => { if (S.adv !== A || !A.waiting) return; A.waiting = false; Sound.play('tap'); next(); };
+  $('#adv-next').focus({ preventScroll: true });
+}
+// Geschichte abspielen, bis eine Aufgabe kommt
+function advPlay() {
+  const A = S.adv;
+  if (!A) return;
+  const s = A.queue.shift();
+  if (!s) {
+    if (A.finished) {
+      $('#adv-ctrl').innerHTML = '<button type="button" class="btn btn-duel btn-xl" id="adv-end">🏁 Mission accomplie – voir le résultat</button>';
+      $('#adv-end').onclick = advEnd;
+      $('#adv-end').focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (s.t === 'scene') { advScene(s.id); setTimeout(advPlay, reduceMotion ? 0 : 350); return; }
+  if (s.t === 'say') { advLine(s.who, s.fr, s.de); advWait(advPlay); return; }
+  A.task = s;
+  A.tried = new Set();
+  advLine(s.who, s.fr, s.de);
+  advTask();
+}
+// mehrere Antwortzeilen nacheinander, jede mit „Weiter“ (außer der letzten, wenn danach die Aufgabe bleibt)
+function advLines(lines, done, waitLast = true) {
+  const A = S.adv;
+  const step = (i) => {
+    if (S.adv !== A) return;
+    if (i >= lines.length) { done(); return; }
+    const l = lines[i];
+    advLine(l.who, l.fr, l.de);
+    if (i === lines.length - 1 && !waitLast) { done(); return; }
+    advWait(() => step(i + 1));
+  };
+  step(0);
+}
+
+/* ---------- Aufgaben ---------- */
+function advTask(help = null) {
+  const A = S.adv, s = A.task;
+  const ctrl = $('#adv-ctrl');
+  $('#adv-stage').classList.toggle('finding', s.t === 'find');
+  if (s.t === 'choose') {
+    ctrl.innerHTML = `<p class="adv-ask">💬 Tu réponds :</p><div class="adv-opts">${s.options.map((o, k) => `
+      <button type="button" class="opt adv-opt" data-i="${o.i}" ${A.tried.has(o.i) ? 'disabled' : ''}><span class="k">${k + 1}</span>${esc(o.fr)}</button>`).join('')}</div>`;
+  } else if (s.t === 'build') {
+    A.tray = [];
+    ctrl.innerHTML = `<p class="adv-ask">🧩 Construis ta réponse {{Bau deine Antwort}} :</p>
+      <div class="adv-tray" id="adv-tray" aria-label="Ta phrase"><span class="muted small">Touche les mots dans le bon ordre.</span></div>
+      <div class="adv-chips" id="adv-chips">${s.chips.map((c, k) => `<button type="button" class="adv-chip" data-k="${k}" lang="fr">${esc(c)}</button>`).join('')}</div>
+      <div class="adv-row"><button type="button" class="link-btn" id="adv-clear">Effacer</button>
+        <button type="button" class="btn btn-duel" id="adv-say" disabled>💬 Dire</button></div>`;
+  } else if (s.t === 'type') {
+    ctrl.innerHTML = `<form class="w-type adv-type" id="adv-type" autocomplete="off">
+        ${s.hint ? `<p class="adv-ask">✍️ En français : <b lang="de">${esc(s.hint)}</b></p>` : ''}
+        <input class="w-input" id="adv-input" type="text" lang="fr" autocomplete="off" autocapitalize="off" autocorrect="off"
+               spellcheck="false" enterkeyhint="send" maxlength="80" placeholder="En français …" aria-label="Ta réponse en français">
+        <div class="w-accents" id="adv-accents">${ACCENTS.map((c) => `<button type="button" class="w-acc" data-c="${c}" tabindex="-1" lang="fr">${c}</button>`).join('')}</div>
+        ${help ? `<p class="adv-ask">Ou choisis :</p><div class="adv-help">${help.map((h) => `<button type="button" class="adv-chip" data-help="${esc(h)}" lang="fr">${esc(h)}</button>`).join('')}</div>` : ''}
+        <button class="btn btn-duel btn-xl" id="adv-send">💬 Dire</button>
+      </form>`;
+    $('#adv-input').focus({ preventScroll: true });
+  } else if (s.t === 'find') {
+    ctrl.innerHTML = '<p class="adv-ask adv-find">👆 Touche le bon endroit dans l’image {{Tipp auf die richtige Stelle im Bild}}.</p>';
+  }
+}
+
+async function advAnswer(arg, mine) {
+  const A = S.adv, s = A?.task;
+  if (!A || !s || A.sending || A.waiting) return;
+  A.sending = true;
+  if (mine) advLine('moi', mine);
+  $$('#adv-ctrl button, #adv-ctrl input').forEach((b) => { b.disabled = true; });
+  let r;
+  try {
+    r = await rpc('adventure_answer', { p_run: A.id, p_pos: s.pos, p_choice: arg.choice ?? null, p_text: arg.text ?? null,
+      p_words: arg.words ?? null, p_target: arg.target ?? null });
+  } catch (e) {
+    if (S.adv !== A) return;
+    A.sending = false;
+    advProblem(isNetErr(e) ? 'Pas de connexion – ta réponse n’est pas encore arrivée.' : worldErr(e), () => advAnswer(arg, null));
+    return;
+  }
+  if (S.adv !== A) return;
+  A.sending = false;
+  if (r.repeat) { advAfter(r); return; }
+  if (r.attempt === 1) tally({ correct: r.grade === 'ok', paid: r.paid !== false });   // Aufgaben ohne Vokabel zählen nicht als „heute schon 3×“
+  if (r.grade === 'ok') Sound.play('right'); else if (r.grade === 'almost') Sound.play('tap'); else Sound.play(r.solved ? 'tap' : 'wrong');
+  if (s.t === 'choose' && !r.solved) A.tried.add(arg.choice);
+  if (s.t === 'find') {
+    const el = $(`#adv-layer [data-prop="${CSS.escape(arg.target)}"]`);
+    if (!r.solved && el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+    const t = $(`#adv-layer [data-prop="${CSS.escape(r.target || '')}"]`);
+    if (r.solved && t) { t.classList.add('found'); advWalk(parseFloat(t.style.left), parseFloat(t.style.top)); }
+  }
+  // kleine Anzeige unter der eigenen Antwort: Punkte oder Hinweis
+  const myLast = $$('#adv-log .adv-line.me').at(-1);
+  const chip = r.attempt === 1 && r.grade === 'ok' && r.points > 0 ? `<span class="pill gold">+${r.points}</span>`
+    : r.attempt === 1 && r.grade === 'ok' ? '<span class="pill good">✓</span>'
+      : r.grade === 'almost' && REASON[r.reason] ? `<span class="pill soft">💡 ${REASON[r.reason]}</span>` : '';
+  if (chip && myLast && mine) myLast.querySelector('.al-bubble').insertAdjacentHTML('beforeend', `<div class="al-chip">${chip}</div>`);
+  if (!r.solved) {
+    advLines(r.reply || [], () => advTask(r.help), false);
+    return;
+  }
+  advLines(r.reply || [], () => advAfter(r));
+}
+function advAfter(r) {
+  const A = S.adv;
+  if (!A) return;
+  const v = r.view;
+  if (!v) { advPlay(); return; }
+  A.view = { ...A.view, ...v, adv: A.view.adv };
+  A.task = null;
+  $('#adv-stage').classList.remove('finding');
+  advProgress(v.done, v.tasks);
+  A.queue = [...v.steps];
+  A.finished = v.finished;
+  advPlay();
+}
+
+function advProblem(msg, retry) {
+  const ctrl = $('#adv-ctrl');
+  ctrl.innerHTML = `<div class="w-feedback problem"><div class="wf-top"><span class="wf-ic" aria-hidden="true">📡</span><b>${esc(msg)}</b></div>
+    <p class="wf-why">Rien n’est perdu : ton aventure est enregistrée et continue exactement ici.</p>
+    <div class="wf-foot"><button type="button" class="btn btn-primary" id="adv-retry">Réessayer</button></div></div>`;
+  $('#adv-retry').onclick = () => { ctrl.innerHTML = ''; retry(); };
+}
+
+function pauseAdv() {
+  if (!S.adv) return;
+  S.adv = null;
+  Speech.stop();
+  setPresence('idle');
+  show('lobby');
+  switchTab('welten');
+  toast('⏸ En pause – ton aventure continue ici, sur la carte des mondes.', 3500);
+}
+
+async function advEnd() {
+  const A = S.adv;
+  if (!A || A.ending) return;
+  A.ending = true;
+  let res = null;
+  for (let i = 0; i < 3 && !res; i++) {
+    try { res = await rpc('adventure_result', { p_run: A.id }); } catch (e) {
+      if (i === 2) { A.ending = false; advProblem(isNetErr(e) ? 'Pas de connexion au serveur.' : worldErr(e), advEnd); return; }
+      await sleep(800);
+    }
+  }
+  if (S.adv !== A) return;
+  const before = { ...S.me };
+  try { S.me = await rpc('get_me'); } catch { /* alter Stand bleibt */ }
+  S.adv = null;
+  Speech.stop();
+  setPresence('idle');
+  renderMe();
+  loadAdventures();
+  showAdvResult(res, before, A.advId);
+}
+
+function showAdvResult(r, before, advId) {
+  const pct = r.tasks ? Math.round((100 * (2 * r.correct + r.almost)) / (2 * r.tasks)) : 0;
+  const hero = r.stars === 3 ? 'Parfait !' : r.stars === 2 ? 'Très bien !' : r.stars === 1 ? 'Bien joué !' : 'Mission accomplie !';
+  $('#result-hero').className = `result-hero ${r.stars >= 2 ? 'win' : 'draw'}`;
+  $('#result-hero').innerHTML = `<div class="emblem w-stars" role="img" aria-label="${r.stars} étoiles sur 3">${starStr(r.stars)}</div>
+    <h1>${hero}</h1><p>${esc(r.icon)} ${esc(r.title)} · ${esc(unitLong(r.seq))}</p>
+    ${r.new_stars && r.stars ? '<p><span class="pill gold">Nouveau record pour cette aventure !</span></p>' : ''}
+    <p>${r.stars === 3 ? 'Tu as tout compris du premier coup.' : 'Les mots en bas reviendront dans les mondes.'}</p>`;
+  const words = r.words || [];
+  $('#result-score').className = 'card result-score w-sum';
+  $('#result-score').innerHTML = `
+    <div class="w-grid">
+      <div><b>${pct} %</b><small>réussite</small></div>
+      <div><b>${r.correct}${r.almost ? `<small> +${r.almost} presque</small>` : ''}</b><small>du premier coup sur ${r.tasks}</small></div>
+      <div><b>${words.length}</b><small>mots de l’unité</small></div>
+      <div><b>${mmss(r.secs || 0)}</b><small>temps</small></div>
+    </div>
+    ${words.length ? `<p class="w-strong-h">📖 Les mots de l’aventure :</p><p class="w-strong">${words.map((w) => `<span class="pill ${w.grade === 'ok' ? 'good' : 'soft'}" lang="fr" title="${esc(w.de)}">${esc(w.fr)}</span>`).join(' ')}</p>` : ''}`;
+  const notes = [];
+  if (r.bonus) notes.push(`+${r.bonus} bonus mots`);
+  if (r.first_done) notes.push('+15 première aventure réussie');
+  const queue = pointsCard(before, r.gained ?? 0, notes);
+  renderReview(words.map((w) => ({ prompt: w.de, answer: w.fr, ok: w.grade === 'ok' })));
+  if (words.some((w) => w.grade !== 'ok')) $('.review h3').textContent = '🔁 À revoir :';
+  $('#btn-rematch').textContent = '📜 Rejouer';
+  $('#btn-rematch').onclick = () => { show('lobby'); switchTab('welten'); startAdv(advId); };
+  $('#btn-back').textContent = 'Retour à la carte';
+  $('#btn-back').onclick = () => { show('lobby'); switchTab('welten'); };
+  show('result');
+  Sound.play(r.stars >= 2 ? 'win' : 'right');
+  if (r.stars === 3 && r.first_done) confetti();
+  afterResult(queue);
+}
+
+/* ---------- Bedienung ---------- */
+$('#adv-ctrl').addEventListener('click', (e) => {
+  const A = S.adv;
+  if (!A?.task || A.sending || A.waiting) return;
+  const s = A.task;
+  const o = e.target.closest('.adv-opt');
+  if (o && !o.disabled) { const i = +o.dataset.i; advAnswer({ choice: i }, s.options.find((x) => x.i === i).fr); return; }
+  const c = e.target.closest('#adv-chips .adv-chip');
+  if (c && !c.disabled) {
+    A.tray.push(+c.dataset.k);
+    c.disabled = true;
+    renderTray();
+    Sound.play('tap');
+    return;
+  }
+  const t = e.target.closest('#adv-tray .adv-chip');
+  if (t) {
+    const k = +t.dataset.k;
+    A.tray = A.tray.filter((x) => x !== k);
+    $(`#adv-chips .adv-chip[data-k="${k}"]`).disabled = false;
+    renderTray();
+    return;
+  }
+  if (e.target.closest('#adv-clear')) { A.tray = []; $$('#adv-chips .adv-chip').forEach((b) => { b.disabled = false; }); renderTray(); return; }
+  if (e.target.closest('#adv-say') && A.tray.length) {
+    const words = A.tray.map((k) => s.chips[k]);
+    advAnswer({ words }, words.join(' '));
+    return;
+  }
+  const h = e.target.closest('[data-help]');
+  if (h) { advAnswer({ text: h.dataset.help }, h.dataset.help); }
+});
+function renderTray() {
+  const A = S.adv, s = A.task;
+  $('#adv-tray').innerHTML = A.tray.length ? A.tray.map((k) => `<button type="button" class="adv-chip on" data-k="${k}" lang="fr">${esc(s.chips[k])}</button>`).join('')
+    : '<span class="muted small">Touche les mots dans le bon ordre.</span>';
+  $('#adv-say').disabled = !A.tray.length;
+}
+$('#adv-ctrl').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#adv-input')?.value.trim();
+  if (!v) { $('#adv-input')?.focus(); return; }
+  advAnswer({ text: v }, v);
+});
+$('#adv-ctrl').addEventListener('pointerdown', (e) => { if (e.target.closest('.w-acc')) e.preventDefault(); });
+$('#adv-ctrl').addEventListener('click', (e) => {
+  const b = e.target.closest('.w-acc');
+  const inp = $('#adv-input');
+  if (!b || !inp || inp.disabled) return;
+  const s = inp.selectionStart ?? inp.value.length, t = inp.selectionEnd ?? s;
+  inp.value = inp.value.slice(0, s) + b.dataset.c + inp.value.slice(t);
+  inp.setSelectionRange(s + 1, s + 1);
+  inp.focus();
+});
+// Gegenstände: bei „find“ ist Antippen die Antwort, sonst zeigt es das Wort
+$('#adv-layer').addEventListener('click', (e) => {
+  const b = e.target.closest('.adv-prop');
+  const A = S.adv;
+  if (!b || !A) return;
+  const sc = A.view.adv.scenes[A.scene];
+  const p = sc?.props?.find((x) => x.id === b.dataset.prop);
+  if (!p) return;
+  advWalk(p.x, p.y);
+  if (A.task?.t === 'find' && !A.sending && !A.waiting) { advAnswer({ target: p.id }, null); return; }
+  const pop = $('#adv-pop');
+  pop.innerHTML = `<span aria-hidden="true">${esc(p.icon)}</span><b lang="fr">${esc(p.fr)}</b><small lang="de">${esc(p.de || '')}</small>${speakBtn(advPlain(p.fr))}`;
+  pop.style.left = `${Math.max(18, Math.min(82, p.x))}%`;
+  pop.style.top = `${p.y > 55 ? p.y - 22 : p.y + 14}%`;
+  pop.hidden = false;
+  if (ADV.voice) Speech.say(advPlain(p.fr));
+  clearTimeout(ADV.popT);
+  ADV.popT = setTimeout(() => { pop.hidden = true; }, 3500);
+});
+$('#adv-log').addEventListener('click', (e) => {
+  const d = e.target.closest('.al-de-btn');
+  if (d) { const p = d.closest('.adv-line').querySelector('.al-de'); p.hidden = !p.hidden; d.classList.toggle('on', !p.hidden); }
+});
+$('#adv-voice').addEventListener('click', () => {
+  if (!Speech.ok) { toast('Ton appareil ne peut pas lire le français à voix haute.', 3000); return; }
+  Speech.unlock();
+  ADV.voice = !ADV.voice;
+  localStorage.setItem('vd-adv-voice', ADV.voice ? '1' : '0');
+  $('#adv-voice').setAttribute('aria-pressed', ADV.voice);
+  $('#adv-voice').textContent = ADV.voice ? '🔊' : '🔈';
+  if (!ADV.voice) Speech.stop();
+});
+$('#btn-adv-pause').addEventListener('click', pauseAdv);
+
 function showWorldResult(r, before) {
   const st = STATIONS[r.station] || STATIONS.markt;
   const pct = r.n ? Math.round((100 * (2 * r.correct + r.almost)) / (2 * r.n)) : 0;
@@ -3857,7 +4319,7 @@ $('#w-options').addEventListener('click', (e) => {
 $('#w-feedback').addEventListener('click', (e) => { if (e.target.closest('#w-next')) worldContinue(); });
 // 🔊 / 🐢 in der Aufgabe und im Feedback
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('#v-world [data-say], .review [data-say], #v-mot [data-say]');
+  const b = e.target.closest('#v-world [data-say], #v-adv [data-say], .review [data-say], #v-mot [data-say]');
   if (b) Speech.say(b.dataset.say, !!b.dataset.slow);
 });
 // Akzent-Tasten: Zeichen an der Schreibmarke einfügen, die Handy-Tastatur bleibt offen
@@ -3883,6 +4345,13 @@ $('#jokers').addEventListener('click', (e) => {
   if (b && !b.disabled) useJoker(b.dataset.j);
 });
 document.addEventListener('keydown', (e) => {
+  if (S.adv && $('#v-adv').classList.contains('is-active') && !$('#modal-root .modal')) {
+    const nx = $('#adv-next');
+    if ((e.key === 'Enter' || e.key === ' ') && nx && e.target !== nx && e.target.tagName !== 'INPUT') { e.preventDefault(); nx.click(); return; }
+    const k = parseInt(e.key, 10);
+    if (k >= 1 && k <= 4 && e.target.tagName !== 'INPUT') $$('#adv-ctrl .adv-opt')[k - 1]?.click();
+    return;
+  }
   if (S.world && $('#v-world').classList.contains('is-active') && !$('#modal-root .modal')) {
     const W = S.world;
     if (e.key === 'Enter' && W.answered && e.target.id !== 'w-next' && e.target.id !== 'w-input') { e.preventDefault(); worldContinue(); return; }
