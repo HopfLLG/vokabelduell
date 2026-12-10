@@ -135,6 +135,7 @@
         <div class="main-col">
           <nav class="tabs" role="tablist">
             <button class="tab is-on" data-tab="arena">⚔️ <span>Arena</span></button>
+            <button class="tab" data-tab="welten">🌍 <span>Welten</span></button>
             <button class="tab" data-tab="blitz">⚡ <span>Blitz</span></button>
             <button class="tab" data-tab="board">🏆 <span>Classement</span></button>
             <button class="tab" data-tab="collection">📚 <span>Sammlung</span></button>
@@ -177,6 +178,22 @@
               <div class="battle-list" id="quest-list"></div>
             </div>
             <div class="player-list" id="arena-list"></div>
+          </div>
+
+          <div class="tab-panel" data-panel="welten">
+            <div class="panel-head">
+              <div>
+                <h2>Vokabelwelten</h2>
+                <p class="muted small">Allein üben, Ort für Ort. Was du noch nicht sicher kannst, kommt öfter dran – sichere Wörter später zur Wiederholung.</p>
+              </div>
+              <div class="seg small" id="world-n" role="group" aria-label="Aufgaben pro Runde">
+                <button class="seg-btn" data-n="5">5</button>
+                <button class="seg-btn is-on" data-n="10">10</button>
+                <button class="seg-btn" data-n="15">15 Aufgaben</button>
+              </div>
+            </div>
+            <div class="world-resume" id="world-resume" hidden></div>
+            <div class="world-map" id="world-map"><p class="muted">Lade die Weltkarte …</p></div>
           </div>
 
           <div class="tab-panel" data-panel="blitz">
@@ -336,6 +353,36 @@
         </div>
       </div>
       <div class="blitz-go" id="blitz-go" hidden><span></span></div>
+    </section>
+
+    <!-- Vokabelwelten: eine Runde an einer Station -->
+    <section id="v-world" class="view">
+      <div class="duel world">
+        <div class="w-head">
+          <div class="w-title"><small id="w-place"></small><b id="w-station"></b></div>
+          <div class="w-stats">
+            <span class="w-stat" title="richtig"><b id="w-right">0</b><small>richtig</small></span>
+            <span class="w-stat" id="w-combo-box" title="richtig in Folge"><b id="w-combo">0</b><small>in Folge</small></span>
+            <span class="w-stat w-time" id="w-time-box" title="Sekunden übrig" hidden><b id="w-time"></b><small>Sek.</small></span>
+          </div>
+        </div>
+        <div class="w-progress" aria-hidden="true"><i id="w-bar"></i></div>
+        <div class="q-meta"><span class="q-count" id="w-count"></span><span class="q-dir" id="w-dir"></span></div>
+        <div class="q-card" id="w-card">
+          <span class="w-stage" id="w-stage"></span>
+          <p class="q-prompt" id="w-prompt"></p>
+          <div class="w-hints" id="w-hints"></div>
+        </div>
+        <div class="options" id="w-options"></div>
+        <form class="w-type" id="w-type" autocomplete="off" hidden>
+          <input class="w-input" id="w-input" type="text" lang="fr" autocomplete="off" autocapitalize="off" autocorrect="off"
+                 spellcheck="false" enterkeyhint="done" maxlength="80" placeholder="Auf Französisch …" aria-label="Deine Antwort auf Französisch">
+          <div class="w-accents" id="w-accents" aria-label="Sonderzeichen"></div>
+          <button class="btn btn-duel btn-xl" id="w-submit">Prüfen</button>
+        </form>
+        <div class="w-feedback" id="w-feedback" hidden aria-live="polite"></div>
+        <button class="link-btn" id="btn-world-pause">⏸ Pause – später an dieser Stelle weitermachen</button>
+      </div>
     </section>
 
     <!-- Chasse au trésor: Spiel -->

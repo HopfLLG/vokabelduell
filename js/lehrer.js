@@ -38,7 +38,7 @@ function prepare(p) {
   const sum = (k) => p.days.reduce((s, x) => s + x[k], 0);
   p.answers = sum('n'); p.ok = sum('ok'); p.min = Math.round(sum('secs') / 60);
   p.active = p.days.length;
-  p.rounds = p.duels + p.battles + p.runs + (p.quests || 0);
+  p.rounds = p.duels + p.battles + p.runs + (p.quests || 0) + (p.worlds || 0);
   p.rate = pct(p.ok, p.answers);
   p.today = p.strip[days - 1].n > 0;
   p.ago = p.last ? Math.round((end - Date.parse(p.last)) / dayMs) : null;
@@ -82,7 +82,7 @@ function render() {
       <td>${p.streak}</td><td>${p.mastered}</td><td>${p.points}</td>
     </tr>${open === p.id ? `<tr class="t-detail"><td colspan="${COLS.length}">
       <p><b>${LEVELS[p.level]}</b> · dabei seit ${date(p.since)} · längste Serie: ${p.best_streak} ${p.best_streak === 1 ? 'Tag' : 'Tage'}</p>
-      <p>In ${days} Tagen: ${p.duels} ${p.duels === 1 ? 'Duell' : 'Duelle'}, ${p.battles} Blitz-Battle${p.battles === 1 ? '' : 's'}, ${p.runs} Blitz-Runde${p.runs === 1 ? '' : 'n'} allein, ${p.quests || 0} Schatzsuche${p.quests === 1 ? '' : 'n'} oder Boss-Kämpfe</p>
+      <p>In ${days} Tagen: ${p.duels} ${p.duels === 1 ? 'Duell' : 'Duelle'}, ${p.battles} Blitz-Battle${p.battles === 1 ? '' : 's'}, ${p.runs} Blitz-Runde${p.runs === 1 ? '' : 'n'} allein, ${p.quests || 0} Schatzsuche${p.quests === 1 ? '' : 'n'} oder Boss-Kämpfe, ${p.worlds || 0} Runde${p.worlds === 1 ? '' : 'n'} in den Vokabelwelten</p>
       <p>${p.hard.length ? `Oft falsch: ${p.hard.map((w) => `<b lang="fr">${esc(w.fr)}</b> (${esc(w.de)}, ${w.ko}×)`).join(' · ')}` : 'Noch keine falschen Antworten.'}</p>
     </td></tr>` : ''}`).join('') || `<tr><td class="l" colspan="${COLS.length}">In dieser Klasse ist noch niemand angemeldet.</td></tr>`;
 

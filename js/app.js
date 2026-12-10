@@ -113,6 +113,15 @@ const ERR = {
   NO_QUEST: 'Diese Schatzsuche wurde nicht gefunden.',
   BAD_MINUTES: 'Bitte wähle 3, 5 oder 8 Minuten.',
   BAD_TARGET: 'Das hat nicht geklappt – versuch es nochmal.',
+  WORLD_LOCKED: 'Diese Unité kommt im Unterricht erst noch.',
+  STATION_SOON: 'Diese Station kommt bald.',
+  BAD_STATION: 'Diese Station gibt es nicht.',
+  EXAM_LOCKED: 'Die Prüfung ist frei, sobald du hier je einen Stern im Marktplatz und in der Wortschmiede hast.',
+  NO_AUDIO: 'Dein Gerät kann gerade nichts auf Französisch vorlesen – die Hörhöhle geht hier leider nicht.',
+  NO_WORDS: 'Für diese Station gibt es hier noch keine passenden Wörter.',
+  NO_RUN: 'Diese Runde gibt es nicht mehr. Starte einfach eine neue.',
+  BAD_N: 'Bitte wähle 5, 10 oder 15 Aufgaben.',
+  BAD_QUESTION: 'Diese Aufgabe gibt es nicht. Starte die Runde neu.',
   'Could not find the function': 'Lehrkraft: Bitte die neue schema.sql in Supabase ausführen (siehe ANLEITUNG.md).',
   'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
   'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
@@ -145,9 +154,9 @@ const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
   scope: 'class', board: 'class', blitzScope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
-  run: null, room: null, quest: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
+  run: null, room: null, quest: null, world: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
-const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest);
+const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest || S.world);
 
 const sb = (SUPABASE_URL.includes('DEIN-PROJEKT') ? null : createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vokabelduell-auth' },
@@ -625,6 +634,7 @@ function switchTab(tab) {
   if (tab === 'collection') { renderCollection(); loadCollection().then(renderCollection); }
   if (tab === 'badges') renderBadges();
   if (tab === 'blitz') renderBlitzTab();
+  if (tab === 'welten') { renderWorldMap(); loadWorldMap(); }
   Sound.play('tap');
 }
 
@@ -926,7 +936,13 @@ async function renderHistory() {
   box.innerHTML = '<p class="muted">Lade…</p>';
   try {
     const h = await rpc('my_history');
-    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'quest' && r.game === 'boss' ? `
+    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'world' ? `
+      <div class="h-row">
+        <span class="h-res world">${(STATIONS[r.station] || STATIONS.markt).icon}</span>
+        <div><b>${(STATIONS[r.station] || STATIONS.markt).name} · ${esc(unitLong(r.seq))}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} von ${r.n} richtig${r.almost ? ` · ${r.almost} fast` : ''}</div></div>
+        <span class="h-score w-hstars" aria-label="${r.stars} von 3 Sternen">${starStr(r.stars)}</span>
+        <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
+      </div>` : r.kind === 'quest' && r.game === 'boss' ? `
       <div class="h-row">
         <span class="h-res quest">${r.won ? '🏆' : bossOf(r.id).icon}</span>
         <div><b>Le Boss · ${r.won ? 'besiegt!' : 'entkommen'}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(bossOf(r.id).name)} · ${r.correct} richtig${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
@@ -956,7 +972,7 @@ async function renderHistory() {
         <div><b>gegen ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
         <span class="h-score">${r.my_score} : ${r.opp_score}</span>
         <span class="pill ${r.delta > 0 ? 'good' : r.delta < 0 ? 'bad' : 'soft'}">${signed(r.delta)}</span>
-      </div>`).join('') : '<div class="empty">Noch nichts gespielt. Ab in die Arena oder in die Blitz-Runde! ⚔️⚡</div>';
+      </div>`).join('') : '<div class="empty">Noch nichts gespielt. Ab in die Arena, in die Blitz-Runde oder in die Welten! ⚔️⚡🌍</div>';
   } catch (e) { box.innerHTML = `<p class="muted">${esc(errText(e))}</p>`; }
 }
 
@@ -1682,6 +1698,7 @@ function showResult(d, D, before, review) {
 
   $('#btn-rematch').textContent = '⚔️ Revanche';
   $('.review h3').textContent = 'Nochmal anschauen';
+  $('#btn-back').textContent = 'Zur Arena';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => {
     show('lobby');
@@ -2146,6 +2163,7 @@ function showBlitzResult(r, before) {
   const queue = pointsCard(before, r.gained ?? 0, notes);
   renderReview(r.review || []);
   $('#btn-rematch').textContent = '⚡ Nochmal!';
+  $('#btn-back').textContent = 'Zur Arena';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => startBlitz();
   show('result');
@@ -2180,6 +2198,7 @@ function showBattleResult(r, before) {
   const queue = pointsCard(before, mine.gained ?? 0, notes);
   renderReview(r.review || []);
   $('#btn-rematch').textContent = '⚡ Neuer Battle';
+  $('#btn-back').textContent = 'Zur Arena';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => { show('lobby'); openBattle(); };
   show('result');
@@ -2787,6 +2806,7 @@ function showBossResult(r, before) {
   const queue = pointsCard(before, mine.gained ?? 0, notes);
   renderReview(r.review || []);
   $('#btn-rematch').textContent = '💰 Eigene Schatzsuche';
+  $('#btn-back').textContent = 'Zur Arena';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => { show('lobby'); openQuest(); };
   show('result');
@@ -2822,6 +2842,7 @@ function showQuestResult(r, before) {
   const queue = pointsCard(before, mine.gained ?? 0, notes);
   renderReview(r.review || []);
   $('#btn-rematch').textContent = r.by_teacher ? '💰 Eigene Schatzsuche' : '💰 Neue Schatzsuche';
+  $('#btn-back').textContent = 'Zur Arena';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => { show('lobby'); openQuest(); };
   show('result');
@@ -2858,12 +2879,475 @@ $('#btn-blitz-stop').addEventListener('click', () => {
   endBlitz(true);
 });
 
+/* =====================================================================
+   Vokabelwelten: allein üben, Ort für Ort (eine Unité = ein Ort), an jedem Ort Stationen.
+   Fragen, Bewertung, Lernstufe und Punkte kommen vom Server (world_* in schema.sql).
+   Eine Runde steht beim Start fest: Pause, Neuladen oder Funkloch – es geht an derselben Stelle weiter.
+   ===================================================================== */
+const WORLD = { n: [5, 10, 15].includes(+localStorage.getItem('vd-world-n')) ? +localStorage.getItem('vd-world-n') : 10, map: null, open: null };
+const STATIONS = {
+  markt: { icon: '🏪', name: 'Marktplatz', desc: 'Wörter erkennen · beide Richtungen' },
+  schnell: { icon: '🏎️', name: 'Schnellstraße', desc: '8 Sekunden pro Wort · schnell richtig = +1' },
+  schmiede: { icon: '🔨', name: 'Wortschmiede', desc: 'Selbst auf Französisch schreiben' },
+  hoer: { icon: '🦇', name: 'Hörhöhle', desc: 'Hören, verstehen, aufschreiben' },
+  pruefung: { icon: '🏆', name: 'Prüfung', desc: 'Alles gemischt · ohne Hilfen · mit Zeit' },
+};
+const PLAYABLE = Object.keys(STATIONS);
+const WORLD_THEME = {
+  1: { name: 'Le Village', icon: '🥐', nodes: ['🏡', '🥖', '🧀', '🚲', '🌻', '🎪', '🐓'] },
+  2: { name: 'La Côte', icon: '⛵', nodes: ['🐚', '🏖️', '⚓', '🦀', '🌊', '🐬'] },
+  3: { name: 'Les Montagnes', icon: '🏔️', nodes: ['🌲', '🐐', '⛷️', '🏕️', '🦅', '🧗'] },
+  4: { name: 'La Capitale', icon: '🗼', nodes: ['🚇', '🥐', '🎨', '🏛️', '🎭', '🎵', '⛲', '📚'] },
+};
+const STAGE = { neu: 'neu', uebung: 'in Übung', fast: 'fast sicher', sicher: 'sicher', faellig: 'Wiederholung fällig' };
+const REASON = {
+  accent: 'Achte auf die Akzente.',
+  article: 'Denk an den Artikel.',
+  typo: 'Nur ein kleiner Tippfehler.',
+  gender: 'Schau auf den Artikel: Das Nomen ist anders (männlich/weiblich).',
+  time: 'Die Zeit war um. Beim nächsten Mal klappt es!',
+};
+// Vorlesen (Hörhöhle, Aussprache im Feedback) mit der französischen Stimme des Geräts
+const Speech = {
+  ok: 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
+  voice: null,
+  pickVoice() {
+    if (!this.ok) return;
+    const vs = speechSynthesis.getVoices();
+    if (!vs.length) return;   // Liste kommt manchmal erst später (voiceschanged)
+    const fr = vs.filter((v) => /^fr/i.test(v.lang));
+    this.voice = fr.find((v) => /fr[-_]FR/i.test(v.lang) && v.localService) || fr.find((v) => /fr[-_]FR/i.test(v.lang)) || fr[0] || null;
+    if (!fr.length) this.ok = false;
+  },
+  // iOS spricht erst, nachdem einmal direkt bei einem Tipp etwas gesagt wurde
+  unlock() {
+    if (!this.ok || this.unlocked) return;
+    this.unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch { /* egal */ }
+  },
+  say(text, slow) {
+    if (!this.ok || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = this.voice?.lang || 'fr-FR';
+    if (this.voice) u.voice = this.voice;
+    u.rate = slow ? 0.6 : 0.9;
+    speechSynthesis.speak(u);
+  },
+  stop() { if (this.ok) speechSynthesis.cancel(); },
+};
+if (Speech.ok) { Speech.pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', () => Speech.pickVoice()); }
+const speakBtn = (text, label = 'Anhören') => (Speech.ok && text ? `<button type="button" class="w-say" data-say="${esc(text)}" aria-label="${label}" title="${label}">🔊</button>` : '');
+const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ô', 'î', 'ï', 'ù', 'û', 'ë', 'œ'];
+const starStr = (n) => '★'.repeat(n || 0) + '☆'.repeat(3 - (n || 0));
+const worldTheme = (band) => WORLD_THEME[band] || WORLD_THEME[1];
+const worldNode = (u) => { const t = worldTheme(u.band); return t.nodes[(u.unit || 0) % t.nodes.length]; };
+// Fehlermeldungen ohne Technik: bekannte Fälle erklären, sonst freundlich um einen neuen Versuch bitten
+const worldErr = (e) => {
+  const m = e?.message || String(e);
+  const k = Object.keys(ERR).find((key) => m.includes(key));
+  return k ? ERR[k] : 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.';
+};
+const isNetErr = (e) => /fetch|network|Load failed|NetworkError/i.test(e?.message || String(e));
+
+/* ---------- Weltkarte ---------- */
+async function loadWorldMap() {
+  try { WORLD.map = await rpc('world_map'); } catch (e) {
+    if (!WORLD.map) $('#world-map').innerHTML = `<p class="muted">${esc(worldErr(e))}</p>`;
+    return;
+  }
+  renderWorldMap();
+}
+function renderWorldMap() {
+  const m = WORLD.map;
+  if (!m) return;
+  $$('#world-n .seg-btn').forEach((b) => b.classList.toggle('is-on', +b.dataset.n === WORLD.n));
+  const act = m.active;
+  const box = $('#world-resume');
+  box.hidden = !act;
+  if (act) {
+    const st = STATIONS[act.station] || STATIONS.markt;
+    box.innerHTML = `<span class="wr-ic" aria-hidden="true">${st.icon}</span>
+      <span class="wr-txt"><b>Deine Runde wartet</b><small>${st.name} · ${esc(unitLong(act.seq))} · ${act.done} von ${act.n} geschafft</small></span>
+      <button class="btn btn-duel" data-resume="${act.id}">▶ Weiter</button>`;
+  }
+  const bands = [...new Set(m.units.map((u) => u.band))].sort((a, b) => a - b);
+  const cur = m.units.find((u) => u.seq === m.unit_seq)?.band ?? bands[bands.length - 1];
+  $('#world-map').innerHTML = bands.map((b) => {
+    const us = m.units.filter((u) => u.band === b);
+    const t = worldTheme(b);
+    const stars = us.reduce((s, u) => s + PLAYABLE.reduce((k, st) => k + (u.stars?.[st] || 0), 0), 0);
+    const due = us.filter((u) => u.open).reduce((s, u) => s + u.faellig, 0);
+    return `<details class="wworld b${b}" ${b === cur ? 'open' : ''}>
+      <summary><span class="ww-ic" aria-hidden="true">${t.icon}</span>
+        <span class="ww-name"><small>Welt ${b} · À plus! ${b}</small><b>${t.name}</b></span>
+        <span class="ww-meta">${due ? `<span class="pill bad" title="Wörter mit fälliger Wiederholung">⏰ ${due}</span>` : ''}<span class="pill gold" title="Sterne in dieser Welt">★ ${stars}/${us.length * PLAYABLE.length * 3}</span></span></summary>
+      <ol class="wpath">${us.map((u, i) => {
+        const here = u.seq === m.unit_seq;
+        const share = u.words ? u.sicher / u.words : 0;
+        return `<li class="wstop ${i % 2 ? 'r' : 'l'}">
+          <button class="wnode ${u.open ? '' : 'locked'} ${here ? 'here' : ''}" data-seq="${u.seq}"
+                  aria-label="${esc(unitLong(u.seq))}${u.open ? `, ${u.sicher} von ${u.words} Wörtern sicher` : ' – noch nicht im Unterricht'}">
+            <span class="wn-ring" style="--p:${Math.round(share * 100)}"><span class="wn-ic" aria-hidden="true">${u.open ? worldNode(u) : '🔒'}</span></span>
+            <span class="wn-txt"><b>${esc(unitShort(u))}</b>
+              ${u.open ? `<small class="wn-stars" aria-label="Sterne: ${PLAYABLE.map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${PLAYABLE.map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>noch nicht dran</small>'}
+              ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} zum Wiederholen</small>` : ''}
+              ${here ? '<small class="wn-here">📍 Hier seid ihr</small>' : ''}</span>
+          </button></li>`;
+      }).join('')}</ol></details>`;
+  }).join('');
+}
+
+function openWorldPlace(seq) {
+  const u = WORLD.map?.units.find((x) => x.seq === seq);
+  if (!u) return;
+  if (!u.open) { toast('🔒 Diese Unité kommt im Unterricht erst noch. Sobald ihr so weit seid: bei „Gelernt bis“ auf „ändern“ tippen.', 4500); return; }
+  const parts = [['sicher', u.sicher], ['faellig', u.faellig], ['fast', u.fast], ['uebung', u.uebung], ['neu', u.neu]];
+  const examOk = (u.stars?.markt || 0) >= 1 && (u.stars?.schmiede || 0) >= 1;
+  const m = openModal(`
+    <div class="wplace">
+      <div class="wp-head"><span class="wp-ic" aria-hidden="true">${worldNode(u)}</span>
+        <div><small class="muted">Welt ${u.band} · ${esc(worldTheme(u.band).name)}</small><h2>${esc(unitLong(seq))}</h2></div></div>
+      <div class="wp-stack" aria-hidden="true">${parts.map(([k, n]) => (n ? `<i class="s-${k}" style="flex:${n}"></i>` : '')).join('')}</div>
+      <p class="wp-legend">${parts.filter(([, n]) => n).map(([k, n]) => `<span><i class="s-${k}"></i>${n} ${STAGE[k]}</span>`).join('')}</p>
+      <div class="wp-stations">${Object.entries(STATIONS).map(([k, s]) => {
+        const why = k === 'pruefung' && !examOk ? `🔒 frei ab je 1 Stern in 🏪 Marktplatz und 🔨 Wortschmiede`
+          : k === 'hoer' && !Speech.ok ? 'Dein Gerät kann nichts auf Französisch vorlesen' : '';
+        return `
+        <button class="wst ${why ? 'soon' : ''}" data-station="${k}" ${why ? 'disabled' : ''}>
+          <span class="wst-ic" aria-hidden="true">${s.icon}</span>
+          <span class="wst-txt"><b>${s.name}</b><small>${why || s.desc}</small></span>
+          ${why ? '' : `<span class="wst-stars" aria-label="${u.stars?.[k] || 0} von 3 Sternen">${starStr(u.stars?.[k])}</span>`}
+        </button>`;
+      }).join('')}</div>
+      <p class="muted small">${WORLD.n} Aufgaben pro Runde (auf der Karte änderbar). Punkte wie sonst: Wort-Bonus für jedes richtige Wort.
+        ${u.typeable < u.words ? ` In der Wortschmiede kommen ${u.typeable} von ${u.words} Wörtern dran – Lückensätze und Erklärungen nicht.` : ''}</p>
+      <div class="actions single"><button class="link-btn" data-x>Schließen</button></div>
+    </div>`);
+  m.onclick = (e) => {
+    if (e.target.closest('[data-x]')) { closeModal(); return; }
+    const b = e.target.closest('[data-station]');
+    if (b && !b.disabled) { Speech.unlock(); closeModal(); startWorld(seq, b.dataset.station); }
+  };
+}
+
+/* ---------- Runde ---------- */
+async function startWorld(seq, station) {
+  if (busy()) return;
+  let id;
+  try { id = await rpc('world_start', { p_seq: seq, p_station: station, p_n: WORLD.n, p_audio: Speech.ok }); } catch (e) { toast(worldErr(e), 4500); loadWorldMap(); return; }
+  Sound.play('go');
+  playWorld(id, { seq, station });
+}
+function playWorld(id, info) {
+  if (busy()) return;
+  S.world = { id, ...info, q: null, locked: true, answered: false, last: null };
+  resetTally();
+  setPresence('duel');
+  show('world');
+  const st = STATIONS[info.station] || STATIONS.markt;
+  $('#w-place').textContent = unitLong(info.seq);
+  $('#w-station').textContent = `${st.icon} ${st.name}`;
+  $('#w-right').textContent = '0';
+  setWorldCombo(0);
+  $('#w-bar').style.transform = 'scaleX(0)';
+  $('#w-count').textContent = '';
+  $('#w-prompt').textContent = '…';
+  $('#w-feedback').hidden = true;
+  $('#w-accents').innerHTML = ACCENTS.map((c) => `<button type="button" class="w-acc" data-c="${c}" tabindex="-1" lang="fr">${c}</button>`).join('');
+  worldNext();
+}
+
+async function worldNext() {
+  const W = S.world;
+  if (!W) return;
+  W.locked = true;
+  let q;
+  try { q = await rpc('world_next', { p_run: W.id }); } catch (e) {
+    if (S.world !== W) return;
+    showWorldProblem(isNetErr(e) ? 'Keine Verbindung zum Server.' : worldErr(e), worldNext);
+    return;
+  }
+  if (S.world !== W) return;
+  if (q.done) { endWorld(); return; }
+  W.q = q; W.answered = false; W.locked = false; W.last = null;
+  W.seq = q.seq; W.station = q.station;
+  $('#w-right').textContent = q.correct;
+  setWorldCombo(q.combo);
+  $('#w-bar').style.transform = `scaleX(${q.idx / q.n})`;
+  $('#w-count').innerHTML = `Aufgabe ${q.idx + 1} von ${q.n}${bonusTag(q)}`;
+  $('#w-dir').textContent = q.audio ? (q.kind === 'type' ? '🔊 → ✍️ Schreib, was du hörst' : '🔊 → 🇩🇪 Was bedeutet das?')
+    : q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  $('#w-stage').textContent = STAGE[q.stage] || '';
+  $('#w-stage').className = `w-stage s-${q.stage}`;
+  const pr = $('#w-prompt');
+  pr.lang = q.direction === 'de_fr' ? 'de' : 'fr';
+  pr.classList.toggle('listen', !!q.audio);
+  if (q.audio) {
+    // Das Wort wird nur vorgelesen, nicht gezeigt
+    pr.innerHTML = `<span class="w-ear">
+      <button type="button" class="w-listen" data-say="${esc(q.prompt)}" aria-label="Nochmal anhören">🔊</button>
+      <button type="button" class="w-listen slow" data-say="${esc(q.prompt)}" data-slow="1" aria-label="Langsam anhören">🐢</button></span>`;
+    setTimeout(() => { if (S.world === W && W.q === q && !W.answered) Speech.say(q.prompt); }, reduceMotion ? 0 : 250);
+  } else {
+    pr.textContent = q.prompt;
+  }
+  $('#w-hints').innerHTML = (q.hints || []).map((h) => `<span class="pill soft">💡 ${esc(h)}</span>`).join('');
+  const card = $('#w-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  $('#w-feedback').hidden = true;
+  const typing = q.kind === 'type';
+  $('#w-type').hidden = !typing;
+  $('#w-options').hidden = typing;
+  if (typing) {
+    const inp = $('#w-input');
+    inp.value = ''; inp.disabled = false; inp.className = 'w-input';
+    $('#w-submit').disabled = false;
+    $('#w-submit').hidden = false;
+    inp.focus({ preventScroll: true });
+  } else {
+    $('#w-options').innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
+  }
+  startWorldTimer(q);
+}
+// Prüfung: Zeit pro Aufgabe (der Server zählt mit; nach Neuladen läuft die Uhr dort weiter, wo sie war)
+function startWorldTimer(q) {
+  stopWorldTimer();
+  const box = $('#w-time-box');
+  box.hidden = q.limit == null;
+  if (q.limit == null) return;
+  const W = S.world;
+  const end = performance.now() + Math.max(0, q.left ?? q.limit) * 1000;
+  const tick = () => {
+    if (S.world !== W || W.q !== q || W.answered) { stopWorldTimer(); return; }
+    const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+    $('#w-time').textContent = left;
+    box.classList.toggle('low', left <= 5);
+    if (left <= 0) { stopWorldTimer(); worldAnswer({ timeout: true }); }
+  };
+  tick();
+  if (!box.hidden) WORLD.timer = setInterval(tick, 250);
+}
+function stopWorldTimer() { clearInterval(WORLD.timer); WORLD.timer = null; }
+function setWorldCombo(n) {
+  $('#w-combo').textContent = n;
+  $('#w-combo-box').classList.toggle('hot', n >= 5);
+}
+function lockWorldInput(on) {
+  $$('#w-options .opt').forEach((b) => { b.disabled = on; });
+  $('#w-submit').disabled = on;
+  $('#w-input').disabled = on;
+}
+
+// Antwort abschicken. Bei Funkloch bleibt die Eingabe stehen; nochmal senden ist ungefährlich (der Server wertet nur einmal).
+async function worldAnswer(arg) {
+  const W = S.world;
+  if (!W || W.locked || W.answered || !W.q) return;
+  if (arg.timeout) {
+    // nichts abgeschickt: was schon dasteht, zählt trotzdem
+    const typed = W.q.kind === 'type' ? $('#w-input').value.trim() : '';
+    arg = typed ? { text: typed } : { text: null, choice: null };
+  } else if (arg.text != null && !arg.text.trim()) { $('#w-input').focus(); return; }
+  W.locked = true;
+  stopWorldTimer();
+  const q = W.q;
+  lockWorldInput(true);
+  $('#w-feedback').hidden = true;
+  let r;
+  try {
+    r = await rpc('world_answer', { p_run: W.id, p_idx: q.idx, p_text: arg.text ?? null, p_choice: arg.choice ?? null });
+  } catch (e) {
+    if (S.world !== W) return;
+    W.locked = false;
+    lockWorldInput(false);
+    $('#w-time-box').hidden = true;   // bei Funkloch keine Uhr mehr: der Server wertet die Zeit
+    showWorldProblem(isNetErr(e) ? 'Keine Verbindung – deine Antwort ist noch nicht angekommen.' : worldErr(e), () => worldAnswer(arg));
+    return;
+  }
+  if (S.world !== W) return;
+  W.answered = true; W.last = r;
+  if (!r.repeat) tally({ correct: r.grade === 'ok', paid: r.points > 0 });
+  showWorldFeedback(q, r);
+}
+
+function showWorldFeedback(q, r) {
+  const ok = r.grade === 'ok', almost = r.grade === 'almost';
+  if (q.kind === 'mc') {
+    const mine = q.options.indexOf(r.answer);
+    $$('#w-options .opt').forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === mine ? 'wrong' : 'dim'));
+  } else {
+    $('#w-input').classList.add(ok ? 'ok' : almost ? 'almost' : 'ko');
+    $('#w-submit').hidden = true;
+  }
+  $('#w-right').textContent = r.correct;
+  setWorldCombo(r.combo);
+  $('#w-bar').style.transform = `scaleX(${r.answered / r.n})`;
+  const [ic, head, cls] = ok ? ['✓', 'Richtig!', 'good'] : almost ? ['≈', 'Fast richtig!', 'almost'] : ['→', 'So heißt es:', 'soft'];
+  const move = r.stage && q.stage !== r.stage ? `<span class="w-move">${STAGE[q.stage] || 'neu'} → <b>${STAGE[r.stage]}</b></span>` : '';
+  const pts = ok ? (r.points > 0 ? `${r.speed ? '<span class="pill soft" title="schnell und richtig">⚡ schnell +1</span>' : ''}<span class="pill gold">+${r.points} P.</span>` : `<span class="pill soft">0 P. · heute schon ${WORD_DAY_MAX}×</span>`) : '';
+  const solLang = q.direction === 'de_fr' ? 'fr' : 'de';
+  const fb = $('#w-feedback');
+  fb.className = `w-feedback ${cls}`;
+  fb.innerHTML = `
+    <div class="wf-top"><span class="wf-ic" aria-hidden="true">${ic}</span><b>${head}</b>${pts}</div>
+    ${!ok || q.kind === 'type' ? `<p class="wf-sol" lang="${solLang}">${esc(r.solution)}${solLang === 'fr' ? speakBtn(r.say) : ''}</p>` : ''}
+    ${!ok && r.answer ? `<p class="wf-mine">Deine Antwort: <span>${esc(r.answer)}</span></p>` : ''}
+    ${r.reason && REASON[r.reason] ? `<p class="wf-why">💡 ${REASON[r.reason]}</p>` : ''}
+    ${almost ? '<p class="wf-why">Zählt noch nicht als richtig – das Wort kommt gleich nochmal.</p>' : ''}
+    ${q.kind === 'mc' || q.audio ? `<p class="wf-pair">${q.audio && q.kind === 'mc' ? 'Du hast gehört: ' : ''}<span lang="fr">${esc(r.fr)}</span>${speakBtn(r.say)} = ${esc(r.de)}</p>` : ''}
+    <div class="wf-foot">${move}<button type="button" class="btn btn-primary" id="w-next">${r.done ? 'Zum Ergebnis' : 'Weiter'} →</button></div>`;
+  fb.hidden = false;
+  if (ok) Sound.play(r.combo > 0 && r.combo % 5 === 0 ? 'combo' : 'right', r.combo);
+  else Sound.play(almost ? 'tap' : 'wrong');
+  $('#w-next').focus({ preventScroll: true });
+  fb.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+function worldContinue() {
+  const W = S.world;
+  if (!W || !W.answered) return;
+  W.answered = false;   // doppeltes Tippen auf „Weiter“ zählt nur einmal
+  if (W.last?.done) endWorld(); else worldNext();
+}
+
+// Verbindungsproblem: freundlich melden und nochmal versuchen lassen
+function showWorldProblem(msg, retry) {
+  const fb = $('#w-feedback');
+  fb.className = 'w-feedback problem';
+  fb.innerHTML = `<div class="wf-top"><span class="wf-ic" aria-hidden="true">📡</span><b>${esc(msg)}</b></div>
+    <p class="wf-why">Nichts geht verloren: Die Runde ist gespeichert und geht genau hier weiter.</p>
+    <div class="wf-foot"><button type="button" class="btn btn-primary" id="w-retry">Nochmal versuchen</button></div>`;
+  fb.hidden = false;
+  $('#w-retry').onclick = () => { fb.hidden = true; retry(); };
+}
+
+function pauseWorld() {
+  if (!S.world) return;
+  S.world = null;
+  stopWorldTimer(); Speech.stop();
+  setPresence('idle');
+  show('lobby');
+  switchTab('welten');
+  toast('⏸ Pausiert – unter 🌍 Welten geht es an derselben Stelle weiter.', 3500);
+}
+
+async function endWorld() {
+  const W = S.world;
+  if (!W || W.ending) return;
+  W.ending = true;
+  stopWorldTimer(); Speech.stop();
+  let res = null;
+  for (let i = 0; i < 3 && !res; i++) {
+    try { res = await rpc('world_result', { p_run: W.id }); } catch (e) {
+      if (i === 2) { W.ending = false; showWorldProblem(isNetErr(e) ? 'Keine Verbindung zum Server.' : worldErr(e), endWorld); return; }
+      await sleep(800);
+    }
+  }
+  if (S.world !== W) return;
+  const before = { ...S.me };
+  try { S.me = await rpc('get_me'); } catch { /* alter Stand bleibt */ }
+  S.world = null;
+  setPresence('idle');
+  renderMe();
+  showWorldResult(res, before);
+}
+
+function showWorldResult(r, before) {
+  const st = STATIONS[r.station] || STATIONS.markt;
+  const pct = r.n ? Math.round((100 * (2 * r.correct + r.almost)) / (2 * r.n)) : 0;
+  const hero = r.stars === 3 ? ['Parfait !', 'Drei Sterne – das sitzt!']
+    : r.stars === 2 ? ['Très bien !', 'Noch ein bisschen, dann sind es drei Sterne.']
+      : r.stars === 1 ? ['Bien !', 'Der erste Stern ist da. Die Wörter unten kommen bald wieder dran.']
+        : ['Courage !', 'Jede Runde bringt dich weiter – die schwierigen Wörter kommen gleich wieder.'];
+  $('#result-hero').className = `result-hero ${r.stars >= 2 ? 'win' : 'draw'}`;
+  $('#result-hero').innerHTML = `<div class="emblem w-stars" role="img" aria-label="${r.stars} von 3 Sternen">${starStr(r.stars)}</div>
+    <h1>${hero[0]}</h1><p>${st.icon} ${st.name} · ${esc(unitLong(r.seq))}</p>
+    ${r.new_stars ? '<p><span class="pill gold">Neuer Rekord an dieser Station!</span></p>' : ''}<p>${hero[1]}</p>`;
+  const review = r.review || [];
+  const strong = review.filter((x) => x.grade === 'ok');
+  const uniq = [...new Map(strong.map((x) => [x.fr, x])).values()];
+  $('#result-score').className = 'card result-score w-sum';
+  $('#result-score').innerHTML = `
+    <div class="w-grid">
+      <div><b>${pct} %</b><small>Trefferquote</small></div>
+      <div><b>${r.correct}${r.almost ? `<small> +${r.almost} fast</small>` : ''}</b><small>von ${r.n} richtig</small></div>
+      <div><b>${r.best_combo}</b><small>beste Serie</small></div>
+      <div><b>${mmss(r.secs || 0)}</b><small>Zeit</small></div>
+    </div>
+    ${uniq.length ? `<p class="w-strong-h">💪 Sitzt schon:</p><p class="w-strong">${uniq.map((x) => `<span class="pill good" lang="fr">${esc(x.fr)}</span>`).join(' ')}</p>` : ''}`;
+  const notes = [];
+  if (r.counted === false) notes.push('Heute schon 30 Welt-Runden – Sterne und Lernstand zählen weiter, Punkte erst morgen wieder');
+  else if (r.bonus) notes.push(`+${r.bonus} Wort-Bonus`);
+  const queue = pointsCard(before, r.gained ?? 0, notes);
+  renderReview(review.map((x) => ({ ...x, ok: x.grade === 'ok', mine_text: x.grade === 'ok' ? null : x.mine_text })));
+  if (review.some((x) => x.grade !== 'ok')) $('.review h3').textContent = '🔁 Kommt bald wieder dran:';
+  $('#btn-rematch').textContent = `${st.icon} Nochmal`;
+  $('#btn-rematch').onclick = () => { show('lobby'); switchTab('welten'); startWorld(r.seq, r.station); };
+  $('#btn-back').textContent = 'Zur Weltkarte';
+  $('#btn-back').onclick = () => { show('lobby'); switchTab('welten'); };
+  show('result');
+  Sound.play(r.stars >= 2 ? 'win' : 'right');
+  if (r.stars === 3 && r.new_stars) confetti();
+  afterResult(queue);
+}
+
+/* ---------- Bedienung ---------- */
+$('#world-n').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-btn');
+  if (!b) return;
+  WORLD.n = +b.dataset.n;
+  localStorage.setItem('vd-world-n', WORLD.n);
+  segOn('#world-n', b);
+});
+$('#world-map').addEventListener('click', (e) => {
+  const b = e.target.closest('.wnode');
+  if (b) { Sound.play('tap'); openWorldPlace(+b.dataset.seq); }
+});
+$('#world-resume').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-resume]');
+  const a = WORLD.map?.active;
+  if (b && a) { Speech.unlock(); playWorld(+b.dataset.resume, { seq: a.seq, station: a.station }); }
+});
+$('#w-type').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (S.world?.answered) { worldContinue(); return; }
+  worldAnswer({ text: $('#w-input').value });
+});
+$('#w-options').addEventListener('click', (e) => {
+  const b = e.target.closest('.opt');
+  if (b && !b.disabled) worldAnswer({ choice: +b.dataset.i });
+});
+$('#w-feedback').addEventListener('click', (e) => { if (e.target.closest('#w-next')) worldContinue(); });
+// 🔊 / 🐢 in der Aufgabe und im Feedback
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#v-world [data-say], .review [data-say]');
+  if (b) Speech.say(b.dataset.say, !!b.dataset.slow);
+});
+// Akzent-Tasten: Zeichen an der Schreibmarke einfügen, die Handy-Tastatur bleibt offen
+$('#w-accents').addEventListener('pointerdown', (e) => { if (e.target.closest('.w-acc')) e.preventDefault(); });
+$('#w-accents').addEventListener('click', (e) => {
+  const b = e.target.closest('.w-acc');
+  const inp = $('#w-input');
+  if (!b || inp.disabled) return;
+  const s = inp.selectionStart ?? inp.value.length, t = inp.selectionEnd ?? s;
+  inp.value = inp.value.slice(0, s) + b.dataset.c + inp.value.slice(t);
+  inp.setSelectionRange(s + 1, s + 1);
+  inp.focus();
+});
+$('#btn-world-pause').addEventListener('click', pauseWorld);
+
 /* ---------- Tastatur & Klicks im Duell ---------- */
 $('#options').addEventListener('click', (e) => {
   const b = e.target.closest('.opt');
   if (b && !b.disabled) answer(+b.dataset.i);
 });
 document.addEventListener('keydown', (e) => {
+  if (S.world && $('#v-world').classList.contains('is-active') && !$('#modal-root .modal')) {
+    const W = S.world;
+    if (e.key === 'Enter' && W.answered && e.target.id !== 'w-next' && e.target.id !== 'w-input') { e.preventDefault(); worldContinue(); return; }
+    const k = parseInt(e.key, 10);
+    if (W.q?.kind === 'mc' && k >= 1 && k <= 4 && !W.answered) worldAnswer({ choice: k - 1 });
+    return;
+  }
   const n = parseInt(e.key, 10);
   if (!(n >= 1 && n <= 4)) return;
   if (S.quest && $('#v-quest').classList.contains('is-active')) {
