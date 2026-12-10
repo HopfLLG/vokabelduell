@@ -1274,3 +1274,22 @@ body:is([data-view="duel"], [data-view="blitz"], [data-view="world"], [data-view
 
 /* ---------- Deutsche Hilfen in französischen Texten ---------- */
 .gl { font-size: .74em; font-weight: 600; opacity: .55; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+
+/* ---------- Varianten: Survie, Risque, Joker ---------- */
+.blitz-variant { margin: 2px 0 10px; }
+.b-side b { font-size: 1.35rem; letter-spacing: .04em; white-space: nowrap; }
+.b-side.hit { animation: shake .45s ease; }
+.b-live .lh { font-size: .72rem; letter-spacing: -.08em; }
+.b-live li.out { opacity: .5; }
+.b-out { grid-column: 1 / -1; text-align: center; color: var(--muted); font-weight: 700; margin: 8px 0; }
+.opt.stake { font-family: var(--display); font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.opt.stake small { font-family: var(--body); font-size: .78rem; font-weight: 700; color: var(--muted); }
+.opt.gone { opacity: .18; pointer-events: none; }
+.jokers { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.joker { padding: 6px 12px; border-radius: 999px; font-size: .82rem; font-weight: 800; color: var(--bleu-d);
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-s); transition: transform .15s var(--ease-out), opacity .2s; }
+.joker:active { transform: scale(.95); }
+.joker:disabled { opacity: .35; box-shadow: none; cursor: default; text-decoration: line-through; }
+.q-hint { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; background: var(--bleu-soft); color: var(--bleu-d); font-weight: 900; letter-spacing: .06em; }
+.room-variant { display: flex; justify-content: center; margin: 4px 0 6px; }
+.room-variant:empty { display: none; }

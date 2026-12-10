@@ -10,6 +10,13 @@ const Q_TIME = 12;        // Sekunden pro Frage
 const Q_COUNT = 10;
 const CHALLENGE_SECS = 45;
 const BLITZ_SECS = 60;    // Blitz-Runde und Blitz-Battle
+// Varianten der Blitz-Runde: secs = Uhr (Survie: pro Frage), best = Rekord-Spalte in players
+const RUN_MODES = {
+  blitz:  { icon: '⚡', name: 'Partie éclair', secs: 60, best: 'blitz_best' },
+  survie: { icon: '❤️', name: 'Survie', secs: 10, best: 'survie_best' },
+  risque: { icon: '🎲', name: 'Risque', secs: 90, best: 'risque_best' },
+};
+const hearts = (n) => '❤️'.repeat(Math.max(0, n)) + '🤍'.repeat(Math.max(0, 3 - n));
 const MASTER = 3;         // so oft richtig ⇒ Wort ist "sicher"
 const VOLET_MIN = 5;
 const WORD_DAY_MAX = 3;   // so oft pro Tag bringt ein Wort Punkte (muss mit word_fresh in schema.sql übereinstimmen)
@@ -108,6 +115,9 @@ const ERR = {
   NOT_HOST: 'Seule la personne qui a ouvert la salle peut lancer {{starten}} la partie.',
   NO_BATTLE: 'Bataille introuvable {{nicht gefunden}}.',
   RUN_OVER: 'La partie est déjà finie.',
+  JOKER_USED: 'Tu as déjà utilisé ce joker dans ce duel.',
+  BAD_JOKER: 'Ce joker n’existe pas.',
+  BAD_MODE: 'Ce mode de jeu n’existe pas.',
   WRONG_CLASS: 'Cette chasse au trésor est pour une autre classe.',
   QUEST_FULL: 'La chasse au trésor est pleine (40 personnes).',
   NO_QUEST: 'Chasse au trésor introuvable {{nicht gefunden}}.',
@@ -204,7 +214,7 @@ const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
-  scope: 'class', board: 'class', blitzScope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
+  scope: 'class', board: 'class', blitzScope: 'class', variant: localStorage.getItem('vd-variant') || 'blitz', tab: 'arena', out: null, incoming: null, duel: null,
   run: null, room: null, quest: null, world: null, defi: null, game: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
 const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest || S.world || S.defi || S.game);
@@ -866,7 +876,12 @@ function bindLobbyUI() {
     const b = e.target.closest('.seg-btn'); if (!b) return;
     S.blitzScope = b.dataset.scope; segOn('#blitz-scope', b); renderBlitzTab();
   };
-  $('#btn-blitz').onclick = startBlitz;
+  $('#btn-blitz').onclick = () => startBlitz(S.variant);
+  $('#blitz-variant').onclick = (e) => {
+    const b = e.target.closest('.seg-btn'); if (!b) return;
+    S.variant = b.dataset.v; localStorage.setItem('vd-variant', S.variant);
+    segOn('#blitz-variant', b); renderBlitzTab();
+  };
   $('#collection').onclick = (e) => { const w = e.target.closest('.wchip'); if (w) openWordModal(+w.dataset.id); };
   $('#btn-sound').onclick = () => Sound.toggle();
   $('#btn-settings').onclick = openSettings;
@@ -875,7 +890,7 @@ function bindLobbyUI() {
     if (b) challenge(b.dataset.challenge);
     const df = e.target.closest('[data-defi-to]');
     if (df) confirmDefi(df.dataset.defiTo);
-    if (e.target.closest('[data-blitz]')) startBlitz();
+    if (e.target.closest('[data-blitz]')) startBlitz('blitz');
   };
   $('#test-banner').onclick = (e) => {
     if (e.target.closest('[data-test-off]')) saveTest(null, null);
@@ -943,7 +958,7 @@ function renderMe() {
       <div class="test-card-actions"><button class="link-btn" id="btn-test">changer</button><button class="link-btn" id="btn-test-off">arrêter</button></div>
     </div>` : '<button class="btn btn-test" id="btn-test">📝 Préparer un contrôle {{Test}}</button>'}`;
   $('#btn-unit').onclick = openUnitModal;
-  $('#btn-quick-blitz').onclick = startBlitz;
+  $('#btn-quick-blitz').onclick = () => startBlitz('blitz');
   if ($('#btn-heal')) $('#btn-heal').onclick = openHeal;
   if ($('#btn-test')) $('#btn-test').onclick = openTestModal;
   if ($('#btn-test-off')) $('#btn-test-off').onclick = () => saveTest(null, null);
@@ -1178,8 +1193,16 @@ function renderBlitzTab() {
     .filter((p) => (S.blitzScope === 'all' || p.class_id === me.class_id) && weekBlitz(p) > 0)
     .sort((a, b) => weekBlitz(b) - weekBlitz(a));
   const myRank = list.findIndex((p) => p.id === me.id) + 1;
+  const v = RUN_MODES[S.variant] ? S.variant : 'blitz';
+  $$('#blitz-variant .seg-btn').forEach((x) => x.classList.toggle('is-on', x.dataset.v === v));
+  $('#blitz-desc').innerHTML = {
+    blitz: 'Seul·e, pendant 60 secondes : le plus de mots possible. Chaque bonne réponse rapporte des points (jusqu’à 20 parties par jour). Cinq justes de suite ⇒ <b>×2</b>, dix de suite ⇒ <b>×3</b>. Une erreur – plus de combo.',
+    survie: 'Trois vies {{Leben}}, <b>10 secondes</b> par mot. Une erreur – ou trop lent·e – coûte {{kostet}} une vie. Ton record : le plus de bonnes réponses.',
+    risque: '90 secondes. Avant chaque mot, tu choisis ta mise {{Einsatz}} : <b>×1</b>, <b>×2</b> ou <b>×3</b>. Juste ⇒ points × mise. Faux ⇒ tu perds {{verlierst}} ta mise.',
+  }[v];
+  $('#btn-blitz').textContent = { blitz: '⚡ C’est parti – 60 secondes !', survie: '❤️ C’est parti – 3 vies !', risque: '🎲 C’est parti – 90 secondes !' }[v];
   $('#blitz-stats').innerHTML = `
-    <div class="stat"><b>${me.blitz_best || 0}</b><span>Record</span></div>
+    <div class="stat"><b>${me[RUN_MODES[v].best] || 0}</b><span>Record${v === 'blitz' ? '' : ` ${RUN_MODES[v].icon}`}</span></div>
     <div class="stat"><b>${weekBlitz(S.players.get(me.id) || me)}</b><span>Cette semaine</span></div>
     <div class="stat"><b>${myRank ? `#${myRank}` : '–'}</b><span>Place (semaine)</span></div>`;
   $('#blitz-mode-note').innerHTML = inTest(me)
@@ -1815,14 +1838,51 @@ async function nextQuestion() {
   $('#q-prompt').textContent = q.prompt;
   $('#options').innerHTML = q.options.map((o, i) =>
     `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
+  $('#q-card .q-hint')?.remove();
+  D.used = new Set(q.jokers || []);
+  D.qTotal = Q_TIME + (q.extra || 0);
+  renderJokers(D);
   paintLanes();
+  duelTimer(D, Math.max(1, D.qTotal - (q.elapsed || 0)));
+}
+
+function duelTimer(D, left) {
   const fill = $('#timer-fill');
-  const left = Math.max(1, Q_TIME - (q.elapsed || 0));
   let warned = false;
+  D.stopTimer?.();
   D.stopTimer = countdown(left, (f, secs) => {
-    fill.style.transform = `scaleX(${(secs / Q_TIME).toFixed(4)})`;
+    D.secsLeft = secs;
+    fill.style.transform = `scaleX(${Math.min(1, secs / D.qTotal).toFixed(4)})`;
     if (!warned && secs < 3.2) { warned = true; Sound.play('tick'); }
   }, () => answer(-1));
+}
+
+// Joker im Duell: jeder einmal pro Duell (der Server passt auf)
+const JOKERS = [['fifty', '50:50', 'Deux fausses réponses disparaissent'], ['lettre', '🔤 Lettre', 'La première lettre de la réponse'], ['temps', '⏱ +8 s', '8 secondes de plus']];
+function renderJokers(D) {
+  const box = $('#jokers');
+  box.hidden = false;
+  box.innerHTML = JOKERS.map(([k, label, tip]) =>
+    `<button class="joker" data-j="${k}" title="${tip}" ${D.used.has(k) ? 'disabled' : ''}>${label}</button>`).join('');
+}
+async function useJoker(kind) {
+  const D = S.duel;
+  if (S.defi || !D || D.locked || !D.q || D.used?.has(kind)) return;
+  const q = D.q;
+  D.used.add(kind);
+  renderJokers(D);
+  Sound.play('tap');
+  let r;
+  try { r = await rpc('duel_joker', { p_duel: D.id, p_idx: q.idx, p_kind: kind }); } catch (e) { toast(errText(e)); return; }
+  if (S.duel !== D || D.q !== q || D.locked) return;
+  (r.hide || []).forEach((i) => { const b = $(`#options .opt[data-i="${i}"]`); if (b) { b.disabled = true; b.classList.add('gone'); } });
+  if (r.letter) {
+    const h = document.createElement('span');
+    h.className = 'q-hint';
+    h.textContent = `💡 ${r.letter}…`;
+    $('#q-card').append(h);
+  }
+  if (r.extra) { D.qTotal += r.extra; duelTimer(D, (D.secsLeft ?? 0) + r.extra); }
 }
 
 async function answer(choice) {
@@ -2170,6 +2230,19 @@ function renderRoom(b, ps, kind) {
       ${p.class_id !== S.me.class_id ? `<small>${esc(className(p.class_id))}</small>` : ''}
       ${p.player_id === b.host ? '<span class="crown" title="a ouvert la salle">👑</span>' : ''}</div>`).join('')
     + Array.from({ length: Math.max(0, 4 - ps.length) }, () => '<div class="rp free"><span class="avatar ghost">?</span><b>libre</b></div>').join('');
+  const surv = b.mode === 'survie';
+  if (surv && !isHost) $('#room-mode').textContent += ' · ❤️ Survie';
+  $('#room-variant').innerHTML = isHost ? `<div class="seg small" id="room-var">
+      <button class="seg-btn ${surv ? '' : 'is-on'}" data-m="blitz">⚡ Classique · 60 s</button>
+      <button class="seg-btn ${surv ? 'is-on' : ''}" data-m="survie">❤️ Survie · 3 vies</button></div>` : '';
+  const rv = $('#room-var');
+  if (rv) rv.onclick = async (e) => {
+    const x = e.target.closest('.seg-btn');
+    if (!x || x.classList.contains('is-on')) return;
+    segOn('#room-var', x);
+    try { await rpc('battle_set_mode', { p_battle: b.id, p_mode: x.dataset.m }); } catch (err) { toast(errText(err)); }
+    refreshRoom();
+  };
   $('#room-count').textContent = `${ps.length} sur 8 max.`;
   $('#room-actions').innerHTML = isHost
     ? `<button class="btn btn-duel btn-xl" id="room-start" ${ps.length < 2 ? 'disabled' : ''}>⚡ Lancer la bataille${ps.length >= 2 ? ` (${ps.length})` : ''}</button>`
@@ -2177,7 +2250,8 @@ function renderRoom(b, ps, kind) {
   $('#room-hint').innerHTML = isHost
     ? (ps.length < 2 ? 'Il faut au moins 2 personnes. Ta salle apparaît dans l’<b>arène</b> de tous ceux qui travaillent la même chose – préviens-les !'
       : 'Tout le monde est là ? Alors, c’est parti ! D’autres peuvent encore arriver avant le début.')
-    : 'Ça commence bientôt – tout le monde a <b>les mêmes mots</b>, pendant 60 secondes.';
+    : surv ? 'Ça commence bientôt – tout le monde a <b>les mêmes mots</b> et trois vies {{Leben}}. La dernière personne en jeu gagne.'
+      : 'Ça commence bientôt – tout le monde a <b>les mêmes mots</b>, pendant 60 secondes.';
   const st = $('#room-start');
   if (st) st.onclick = async () => {
     st.disabled = true;
@@ -2186,8 +2260,16 @@ function renderRoom(b, ps, kind) {
 }
 
 /* ---------- Blitz spielen: allein (Blitz-Runde) oder zusammen (Blitz-Battle) ---------- */
-const newRun = (kind, id = null) => ({ kind, id, score: 0, combo: 0, mult: 1, end: 0, locked: true, over: false, q: null, raf: 0, live: new Map(), chan: null, poll: null });
-const rpcNext = (R) => (R.kind === 'battle' ? rpc('battle_next', { p_battle: R.id }) : rpc('run_next', { p_run: R.id }));
+const newRun = (kind, id = null, mode = 'blitz') => ({ kind, id, mode, total: RUN_MODES[mode]?.secs || BLITZ_SECS, lives: 3, stake: 0, qEnd: 0,
+  score: 0, combo: 0, mult: 1, end: 0, locked: true, over: false, q: null, raf: 0, live: new Map(), chan: null, poll: null });
+const rpcNext = (R, stake) => (R.kind === 'battle' ? rpc('battle_next', { p_battle: R.id })
+  : rpc('run_next', stake ? { p_run: R.id, p_stake: stake } : { p_run: R.id }));
+
+// Kästchen neben den Punkten: Leben (Survie) oder Einsatz (Risque)
+function updateSide(R) {
+  if (R.mode === 'survie') { $('#b-side-l').textContent = 'Vies'; $('#b-side-v').textContent = hearts(R.lives); }
+  else if (R.mode === 'risque') { $('#b-side-l').textContent = 'Mise'; $('#b-side-v').textContent = R.stake ? `×${R.stake}` : '–'; }
+}
 const rpcAnswer = (R, idx, choice) => (R.kind === 'battle'
   ? rpc('battle_answer', { p_battle: R.id, p_idx: idx, p_choice: choice })
   : rpc('run_answer', { p_run: R.id, p_idx: idx, p_choice: choice }));
@@ -2200,12 +2282,16 @@ function updateCombo(combo, mult) {
   $('#b-combo-bar').style.transform = `scaleX(${Math.max(0.02, toNext)})`;
 }
 
-function prepRunView(tag, battle) {
+function prepRunView(tag, battle, R) {
   show('blitz');
   $('#blitz-tag').textContent = tag;
   $('#b-score').textContent = '0';
   updateCombo(0, 1);
-  $('#b-secs').textContent = BLITZ_SECS;
+  $('#b-combo').hidden = R.mode !== 'blitz';
+  $('#b-side').hidden = R.mode === 'blitz';
+  $('#b-side').classList.remove('hit');
+  updateSide(R);
+  $('#b-secs').textContent = R.total;
   $('#b-ring').style.strokeDashoffset = 0;
   $('#b-prompt').textContent = '';
   $('#b-options').innerHTML = '';
@@ -2215,30 +2301,39 @@ function prepRunView(tag, battle) {
 }
 
 // 60-Sekunden-Uhr starten und erste Frage holen
+// Survie: die Uhr läuft pro Frage (10 s), sonst für die ganze Runde
 function beginRun(R) {
-  R.end = performance.now() + BLITZ_SECS * 1000;
+  R.end = performance.now() + (R.mode === 'survie' ? 600 : R.total) * 1000;
   const tick = () => {
     if (S.run !== R || R.over) return;
-    const left = Math.max(0, (R.end - performance.now()) / 1000);
+    const now = performance.now();
+    const all = Math.max(0, (R.end - now) / 1000);
+    let left = all;
+    if (R.mode === 'survie') {
+      left = R.qEnd ? Math.max(0, (R.qEnd - now) / 1000) : R.total;
+      if (R.qEnd && left <= 0 && !R.locked && R.q) { R.qEnd = 0; blitzAnswer(-1); }
+    }
     $('#b-secs').textContent = Math.ceil(left);
-    $('#b-ring').style.strokeDashoffset = 326.7 * (1 - left / BLITZ_SECS);
-    $('#v-blitz').classList.toggle('hurry', left < 10);
-    if (left <= 0) { endBlitz(); return; }
+    $('#b-ring').style.strokeDashoffset = 326.7 * (1 - Math.min(1, left / R.total));
+    $('#v-blitz').classList.toggle('hurry', left < (R.mode === 'survie' ? 3.5 : 10));
+    if (all <= 0) { endBlitz(); return; }
     R.raf = requestAnimationFrame(tick);
   };
   R.raf = requestAnimationFrame(tick);
   nextBlitz();
 }
 
-// Blitz-Runde allein: 3-2-1, dann 60 Sekunden
-async function startBlitz() {
+// Blitz-Runde allein: 3-2-1, dann 60 Sekunden (oder Survie / Risque)
+async function startBlitz(mode) {
   if (busy()) return;
+  if (!RUN_MODES[mode]) mode = 'blitz';
   closeModal();
-  const R = newRun('solo');
+  const R = newRun('solo', null, mode);
+  const M = RUN_MODES[mode];
   S.run = R;
   resetTally();
   setPresence('duel');
-  prepRunView(inTest(S.me) ? `⚡ Partie éclair · 📝 ${testLabel(S.me.test_seq, S.me.test_part)}` : `⚡ Partie éclair · jusqu’à ${unitLong(S.me.unit_seq)}`, false);
+  prepRunView(inTest(S.me) ? `${M.icon} ${M.name} · 📝 ${testLabel(S.me.test_seq, S.me.test_part)}` : `${M.icon} ${M.name} · jusqu’à ${unitLong(S.me.unit_seq)}`, false, R);
   const go = $('#blitz-go');
   go.hidden = false;
   for (const t of ['3', '2', '1', 'Allez !']) {
@@ -2248,17 +2343,18 @@ async function startBlitz() {
   }
   go.hidden = true;
   if (S.run !== R || R.over) return;
-  try { R.id = await rpc('run_start'); } catch (e) { toast(errText(e)); S.run = null; setPresence('idle'); show('lobby'); return; }
+  try { R.id = await rpc('run_start', mode === 'blitz' ? {} : { p_mode: mode }); } catch (e) { toast(errText(e)); S.run = null; setPresence('idle'); show('lobby'); return; }
   beginRun(R);
 }
 
 async function startBattleRun(b) {
-  const R = newRun('battle', b.id);
+  const R = newRun('battle', b.id, b.mode === 'survie' ? 'survie' : 'blitz');
   R.b = b;
   S.run = R;
   resetTally();
   setPresence('duel');
-  prepRunView(b.test_seq != null ? `⚡ Bataille éclair · 📝 ${testLabel(b.test_seq, b.test_part)}` : `⚡ Bataille éclair · jusqu’à ${unitLong(b.unit_seq)}`, true);
+  const bt = R.mode === 'survie' ? '❤️ Bataille survie' : '⚡ Bataille éclair';
+  prepRunView(b.test_seq != null ? `${bt} · 📝 ${testLabel(b.test_seq, b.test_part)}` : `${bt} · jusqu’à ${unitLong(b.unit_seq)}`, true, R);
   R.chan = sb.channel(`live-${b.id}`)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_players', filter: `battle_id=eq.${b.id}` }, (p) => onLive(R, p.new))
     .subscribe();
@@ -2288,7 +2384,7 @@ async function startBattleRun(b) {
 }
 
 async function loadLive(R) {
-  const { data } = await sb.from('battle_players').select('player_id,name,hue,class_id,score,correct').eq('battle_id', R.id);
+  const { data } = await sb.from('battle_players').select(`player_id,name,hue,class_id,score,correct${R.mode === 'survie' ? ',lives' : ''}`).eq('battle_id', R.id);
   if (S.run !== R || !data) return;
   data.forEach((row) => R.live.set(row.player_id, { ...R.live.get(row.player_id), ...hideName(row) }));
   renderLive(R);
@@ -2301,21 +2397,38 @@ function onLive(R, row) {
 function renderLive(R) {
   const mine = R.live.get(S.me.id);
   if (mine) mine.score = Math.max(mine.score, R.score);
-  const list = [...R.live.values()].sort((a, b) => b.score - a.score || b.correct - a.correct);
+  const surv = R.mode === 'survie';
+  if (surv && mine) mine.lives = Math.min(mine.lives ?? 3, R.lives);
+  const alive = (p) => (surv && p.lives === 0 ? 0 : 1);
+  const list = [...R.live.values()].sort((a, b) => alive(b) - alive(a) || b.score - a.score || b.correct - a.correct);
   $('#b-live').innerHTML = list.map((p, i) => `
-    <li class="${p.player_id === S.me.id ? 'me' : ''} ${i === 0 && p.score > 0 ? 'lead' : ''}">
-      <span class="lr">${i === 0 && p.score > 0 ? '👑' : i + 1}</span><b>${esc(p.name)}</b><span class="ls">${p.score}</span></li>`).join('');
+    <li class="${p.player_id === S.me.id ? 'me' : ''} ${i === 0 && p.score > 0 ? 'lead' : ''} ${alive(p) ? '' : 'out'}">
+      <span class="lr">${i === 0 && p.score > 0 ? '👑' : i + 1}</span><b>${esc(p.name)}</b>${surv
+        ? `<span class="lh">${p.lives === 0 ? '💀' : '❤️'.repeat(p.lives ?? 3)}</span>` : ''}<span class="ls">${p.score}</span></li>`).join('');
 }
 
-async function nextBlitz() {
+async function nextBlitz(stake) {
   const R = S.run;
   if (!R || R.over) return;
   let q;
-  try { q = await rpcNext(R); } catch (e) { toast(errText(e)); return endBlitz(); }
+  try { q = await rpcNext(R, stake); } catch (e) { toast(errText(e)); return endBlitz(); }
   if (S.run !== R || R.over) return;
   if (q.done) return endBlitz(q.cancelled);
   if (q.wait) { await sleep(q.wait * 1000); return nextBlitz(); }
-  R.end = Math.min(R.end, performance.now() + q.left * 1000 + 300);
+  if (q.left != null) R.end = Math.min(R.end, performance.now() + q.left * 1000 + 300);
+  if (q.out) {   // Survie-Battle: keine Leben mehr – zuschauen, bis es vorbei ist
+    R.q = null; R.locked = true; R.lives = 0; R.qEnd = 0; updateSide(R);
+    $('#b-count').textContent = ''; $('#b-dir').textContent = '';
+    $('#b-prompt').textContent = '💀';
+    $('#b-options').innerHTML = '<p class="b-out">Éliminé·e {{ausgeschieden}} ! On attend la fin de la bataille…</p>';
+    await sleep(2000);
+    return nextBlitz();
+  }
+  if (q.need_stake) return askStake(R);
+  if (q.lives != null) R.lives = q.lives;
+  if (q.stake) R.stake = q.stake;
+  if (R.mode === 'survie') R.qEnd = performance.now() + (q.limit ?? R.total) * 1000;
+  updateSide(R);
   R.q = q; R.locked = false;
   $('#b-count').innerHTML = `#${q.idx + 1}` + bonusTag(q);
   $('#b-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 En français ?' : '🇫🇷 → 🇩🇪 En allemand ?';
@@ -2325,10 +2438,32 @@ async function nextBlitz() {
   $('#b-options').innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
 }
 
+// Risque: vor jeder Frage den Einsatz wählen
+function askStake(R) {
+  R.q = null; R.locked = true; R.stake = 0; R.stakeAsk = true;
+  updateSide(R);
+  $('#b-count').textContent = '';
+  $('#b-dir').innerHTML = 'Combien tu mises {{setzt}} ?';
+  const card = $('#b-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  $('#b-prompt').textContent = '🎲';
+  $('#b-options').innerHTML = [1, 2, 3].map((s) =>
+    `<button class="opt stake" data-s="${s}"><span class="k">${s}</span>×${s}<small>faux : −${10 * s}</small></button>`).join('');
+}
+function pickStake(s) {
+  const R = S.run;
+  if (!R || !R.stakeAsk || R.over) return;
+  R.stakeAsk = false;
+  Sound.play('tap');
+  $$('#b-options .opt').forEach((b) => { b.disabled = true; });
+  nextBlitz(s);
+}
+
 async function blitzAnswer(choice) {
   const R = S.run;
   if (!R || R.locked || !R.q || R.over) return;
   R.locked = true;
+  R.qEnd = 0;
   const btns = $$('#b-options .opt');
   btns.forEach((b) => { b.disabled = true; });
   let r;
@@ -2341,7 +2476,15 @@ async function blitzAnswer(choice) {
   btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
   const fp = document.createElement('div');
   fp.className = `float-pts ${r.correct ? '' : 'miss'}`;
-  fp.textContent = r.correct ? `+${r.points}` : R.combo >= 3 ? 'Combo weg !' : 'Raté !';
+  fp.textContent = r.correct ? `+${r.points}`
+    : R.mode === 'risque' ? `−${Math.abs(r.points)}`
+      : R.mode === 'survie' ? (choice < 0 ? 'Temps écoulé ! 💔' : 'Raté ! 💔')
+        : R.combo >= 3 ? 'Combo perdu !' : 'Raté !';
+  if (r.lives != null && r.lives < R.lives) {
+    R.lives = r.lives; updateSide(R);
+    const s = $('#b-side'); s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit');
+  }
+  if (R.mode === 'risque') { R.stake = 0; updateSide(R); }
   $('#b-card').append(fp);
   setTimeout(() => fp.remove(), 1100);
   if (r.correct) Sound.play(r.mult > R.mult ? 'mult' : 'combo', r.combo);
@@ -2353,6 +2496,7 @@ async function blitzAnswer(choice) {
   if (R.kind === 'battle') renderLive(R);
   await sleep(r.correct ? 380 : 1400);
   if (S.run !== R || R.over) return;
+  if (r.over) return endBlitz();
   if (performance.now() >= R.end) return endBlitz();
   nextBlitz();
 }
@@ -2400,7 +2544,7 @@ async function endBlitz(aborted = false) {
   await loadPlayers();
   renderLists(); renderMe();
   if (!res) { show('lobby'); return; }
-  if (R.kind === 'battle') showBattleResult(res, before); else showBlitzResult(res, before);
+  if (R.kind === 'battle') showBattleResult(res, before); else showBlitzResult(res, before, R.mode);
 }
 
 // Wörter zum Nachlernen (Blitz-Runde und Battle)
@@ -2416,12 +2560,13 @@ function renderReview(review) {
     </li>`).join('') || '<li><span></span><div class="muted">Aucune réponse.</div><span></span></li>';
 }
 
-function showBlitzResult(r, before) {
+function showBlitzResult(r, before, mode = 'blitz') {
   const all = [...S.players.values()].filter((p) => p.class_id === S.me.class_id && weekBlitz(p) > 0).sort((a, b) => weekBlitz(b) - weekBlitz(a));
   const place = all.findIndex((p) => p.id === S.me.id) + 1;
-  const best = before.blitz_best || 0;
-  const hero = r.new_best ? ['🚀', 'Nouveau record !', `${r.score} points – jamais aussi bien !`]
-    : r.score > 0 && r.score >= best * 0.8 ? ['⚡', 'Bien joué !', `Presque ton record (${best}).`]
+  const best = before[RUN_MODES[mode].best] || 0;
+  const val = mode === 'survie' ? r.correct : r.score;
+  const hero = r.new_best ? ['🚀', 'Nouveau record !', mode === 'survie' ? `${r.correct} bonnes réponses – jamais aussi bien !` : `${r.score} points – jamais aussi bien !`]
+    : val > 0 && val >= best * 0.8 ? [RUN_MODES[mode].icon, 'Bien joué !', `Presque ton record (${best}).`]
       : ['💪', 'Terminé !', best ? `Ton record : ${best}. Tu peux faire mieux !` : 'On recommence ?'];
   $('#result-hero').className = `result-hero ${r.new_best ? 'win' : 'draw'}`;
   $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
@@ -2430,15 +2575,16 @@ function showBlitzResult(r, before) {
     <div class="bs"><b id="bs-score">0</b><span>points</span></div>
     <div class="bs"><b>${r.correct}</b><span>justes</span></div>
     <div class="bs"><b>${r.best_combo}</b><span>meilleur combo</span></div>
-    <div class="bs"><b>${place ? `#${place}` : '–'}</b><span>semaine (classe)</span></div>`;
+    ${mode === 'blitz' ? `<div class="bs"><b>${place ? `#${place}` : '–'}</b><span>semaine (classe)</span></div>`
+    : `<div class="bs"><b>${Math.max(best, val)}</b><span>record ${RUN_MODES[mode].icon}</span></div>`}`;
   const notes = ['+1…3 par bonne réponse (selon le tome)'];
   if (r.counted === false) notes.push('Déjà 20 parties éclair aujourd’hui – celle-ci compte seulement pour le record.');
   const queue = pointsCard(before, r.gained ?? 0, notes);
   renderReview(r.review || []);
-  $('#btn-rematch').textContent = '⚡ Encore !';
+  $('#btn-rematch').textContent = `${RUN_MODES[mode].icon} Encore !`;
   $('#btn-back').textContent = 'Retour à l’arène';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
-  $('#btn-rematch').onclick = () => startBlitz();
+  $('#btn-rematch').onclick = () => startBlitz(mode);
   show('result');
   setTimeout(() => animateNumber($('#bs-score'), 0, r.score, 1100), 200);
   Sound.play(r.new_best ? 'win' : 'tap');
@@ -2450,7 +2596,8 @@ function showBattleResult(r, before) {
   const ps = (r.players || []).map((p) => ({ ...p, name: S.players.get(p.id)?.name || shortName(p.name) }));
   const n = ps.length;
   const mine = ps.find((p) => p.id === S.me.id) || { place: n, score: 0, correct: 0, bonus: 0, gained: 0 };
-  const won = mine.place === 1 && mine.score > 0;
+  const surv = r.mode === 'survie';
+  const won = mine.place === 1 && (mine.score > 0 || surv);
   const hero = won ? ['👑', 'Victoire !', `Tu as gagné la bataille éclair contre ${n - 1} ${n === 2 ? 'personne' : 'personnes'} !`]
     : mine.place === 2 ? ['🥈', '2e place !', 'De peu – la prochaine fois, la couronne est à toi.']
       : mine.place === 3 ? ['🥉', '3e place !', 'Sur le podium – bravo !']
@@ -2461,7 +2608,7 @@ function showBattleResult(r, before) {
   $('#result-score').innerHTML = `<ol>${ps.map((p, i) => `
     <li class="${p.id === S.me.id ? 'me' : ''}" style="animation-delay:${i * 90}ms">
       <span class="medal">${['🥇', '🥈', '🥉'][p.place - 1] || p.place}</span>${avatar(p)}
-      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} justes · meilleur combo ${p.best_combo}</small></span>
+      <span class="bn"><b>${esc(p.name)}</b><small>${surv ? `${p.lives > 0 ? '❤️ en jeu' : '💀 éliminé·e'} · ${p.correct} justes` : `${p.correct} justes · meilleur combo ${p.best_combo}`}</small></span>
       <span class="num">${p.score}</span></li>`).join('')}</ol>`;
   const notes = [];
   if (mine.counted !== false) {
@@ -3145,7 +3292,8 @@ $('#btn-quest-stop').addEventListener('click', () => {
 
 $('#b-options').addEventListener('click', (e) => {
   const b = e.target.closest('.opt');
-  if (b && !b.disabled) blitzAnswer(+b.dataset.i);
+  if (!b || b.disabled) return;
+  if (b.dataset.s) pickStake(+b.dataset.s); else blitzAnswer(+b.dataset.i);
 });
 $('#btn-blitz-stop').addEventListener('click', () => {
   if (S.run?.kind === 'battle' && !confirm('Quitter vraiment la bataille ? Tes points jusqu’ici restent.')) return;
@@ -3730,6 +3878,10 @@ $('#options').addEventListener('click', (e) => {
   const b = e.target.closest('.opt');
   if (b && !b.disabled) answer(+b.dataset.i);
 });
+$('#jokers').addEventListener('click', (e) => {
+  const b = e.target.closest('.joker');
+  if (b && !b.disabled) useJoker(b.dataset.j);
+});
 document.addEventListener('keydown', (e) => {
   if (S.world && $('#v-world').classList.contains('is-active') && !$('#modal-root .modal')) {
     const W = S.world;
@@ -3745,7 +3897,7 @@ document.addEventListener('keydown', (e) => {
     if (S.quest.stage === 'chest' && n <= 3) return pickChest(n - 1);
     return;
   }
-  if (S.run && $('#v-blitz').classList.contains('is-active')) return blitzAnswer(n - 1);
+  if (S.run && $('#v-blitz').classList.contains('is-active')) return S.run.stakeAsk ? (n <= 3 && pickStake(n)) : blitzAnswer(n - 1);
   if (S.defi && $('#v-duel').classList.contains('is-active') && !$('#modal-root .modal')) return defiAnswer(n - 1);
   if (!S.duel || S.duel.locked || !$('#v-duel').classList.contains('is-active')) return;
   answer(n - 1);
@@ -4029,6 +4181,8 @@ async function defiNext() {
   $('#q-prompt').textContent = q.prompt;
   $('#options').innerHTML = q.options.map((o, i) =>
     `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
+  $('#jokers').hidden = true;
+  $('#q-card .q-hint')?.remove();
   paintDefiLanes();
   const fill = $('#timer-fill');
   const left = Math.max(1, Q_TIME - (q.elapsed || 0));

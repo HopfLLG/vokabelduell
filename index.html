@@ -248,7 +248,12 @@
               <div class="blitz-bolt" aria-hidden="true">⚡</div>
               <div>
                 <h2>Partie éclair</h2>
-                <p class="muted">Seul·e, pendant 60 secondes : le plus de mots possible. Chaque bonne réponse rapporte des points (jusqu’à 20 parties par jour). Cinq justes de suite ⇒ <b>×2</b>, dix de suite ⇒ <b>×3</b>. Une erreur – plus de combo.</p>
+                <div class="seg small blitz-variant" id="blitz-variant">
+                  <button class="seg-btn is-on" data-v="blitz">⚡ Classique</button>
+                  <button class="seg-btn" data-v="survie">❤️ Survie</button>
+                  <button class="seg-btn" data-v="risque">🎲 Risque</button>
+                </div>
+                <p class="muted" id="blitz-desc">Seul·e, pendant 60 secondes : le plus de mots possible. Chaque bonne réponse rapporte des points (jusqu’à 20 parties par jour). Cinq justes de suite ⇒ <b>×2</b>, dix de suite ⇒ <b>×3</b>. Une erreur – plus de combo.</p>
                 <div class="blitz-stats" id="blitz-stats"></div>
                 <button class="btn btn-blitz btn-xl" id="btn-blitz">⚡ C’est parti – 60 secondes !</button>
                 <p class="muted small" id="blitz-mode-note"></p>
@@ -349,6 +354,7 @@
             <p class="q-prompt" id="q-prompt"></p>
           </div>
           <div class="options" id="options"></div>
+          <div class="jokers" id="jokers" hidden></div>
           <button class="link-btn" id="btn-forfeit">Abandonner</button>
         </div>
 
@@ -374,6 +380,7 @@
         <p class="wiz-kicker" id="room-kicker">Bataille éclair · salle d’attente</p>
         <h2>Qui joue ?</h2>
         <div class="test-tag" id="room-mode"></div>
+        <div class="room-variant" id="room-variant"></div>
         <div class="room-players" id="room-players"></div>
         <p class="muted small" id="room-count"></p>
         <div id="room-actions"></div>
@@ -389,6 +396,7 @@
           <div class="b-clock"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="bar" id="b-ring" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><span id="b-secs">60</span></div>
           <div class="b-score"><small>Points</small><b id="b-score">0</b></div>
           <div class="b-combo" id="b-combo"><small>Combo</small><b><span id="b-combo-n">0</span><i id="b-mult"></i></b><div class="combo-bar"><i id="b-combo-bar"></i></div></div>
+          <div class="b-score b-side" id="b-side" hidden><small id="b-side-l"></small><b id="b-side-v"></b></div>
         </div>
         <div class="duel-test" id="blitz-tag"></div>
         <ol class="b-live" id="b-live"></ol>
