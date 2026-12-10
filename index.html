@@ -137,6 +137,7 @@
             <button class="tab is-on" data-tab="arena">⚔️ <span>Arena</span></button>
             <button class="tab" data-tab="welten">🌍 <span>Welten</span></button>
             <button class="tab" data-tab="blitz">⚡ <span>Blitz</span></button>
+            <button class="tab" data-tab="jeux">🎲 <span>Jeux</span><i class="tab-dot" id="jeux-dot" hidden></i></button>
             <button class="tab" data-tab="board">🏆 <span>Classement</span></button>
             <button class="tab" data-tab="collection">📚 <span>Sammlung</span></button>
             <button class="tab" data-tab="badges">🏅 <span>Erfolge</span></button>
@@ -147,7 +148,7 @@
             <div class="panel-head">
               <div>
                 <h2 id="arena-title">Wen forderst du heraus?</h2>
-                <p class="muted small">Grün = gerade online. Die Zahlen zeigen, was du bei Sieg oder Niederlage bekommst.</p>
+                <p class="muted small">Grün = gerade online. Die Zahlen zeigen, was du bei Sieg oder Niederlage bekommst. Wer aus deiner Klasse offline ist, bekommt einen 📨 Défi.</p>
               </div>
               <div class="seg small scope-seg">
                 <button class="seg-btn is-on" data-scope="class">Meine Klasse</button>
@@ -198,6 +199,47 @@
             <div class="world-resume" id="world-resume" hidden></div>
             <div class="world-resume world-focus" id="world-focus" hidden></div>
             <div class="world-map" id="world-map"><p class="muted">Lade die Weltkarte …</p></div>
+          </div>
+
+          <div class="tab-panel" data-panel="jeux">
+            <div class="panel-head">
+              <div>
+                <h2>Jeux</h2>
+                <p class="muted small">Kurze Spiele: zu zweit, mit der ganzen Klasse oder in der Gruppe an einem Handy.</p>
+              </div>
+            </div>
+            <div class="jeux-grid">
+              <section class="card jeu jeu-defi">
+                <div class="jeu-head">
+                  <span class="jeu-icon" aria-hidden="true">📨</span>
+                  <div><b>Défi</b><span class="muted small">Fordere jemanden aus deiner Klasse heraus, auch wenn die Person gerade offline ist. Ihr spielt nacheinander dieselben 10 Fragen.</span></div>
+                </div>
+                <div id="defi-box"><p class="muted small">Lade …</p></div>
+                <button class="btn btn-duel" id="btn-defi-new">📨 Neuer Défi</button>
+              </section>
+              <section class="card jeu jeu-mot">
+                <div class="jeu-head">
+                  <span class="jeu-icon" aria-hidden="true">🔤</span>
+                  <div><b>Mot mystère</b><span class="muted small">Jeden Tag ein Wort für die ganze Klasse. Du hast 6 Versuche. Akzente zählen!</span></div>
+                </div>
+                <div id="mot-box"></div>
+                <button class="btn btn-primary" id="btn-mot">🔤 Mot du jour</button>
+              </section>
+              <section class="card jeu jeu-bingo">
+                <div class="jeu-head">
+                  <span class="jeu-icon" aria-hidden="true">🎯</span>
+                  <div><b>Bingo</b><span class="muted small">Mit der ganzen Klasse: Deine Lehrkraft ruft französische Wörter auf, du findest sie auf deiner Karte.</span></div>
+                </div>
+                <div id="bingo-box"></div>
+              </section>
+              <section class="card jeu jeu-expl">
+                <div class="jeu-head">
+                  <span class="jeu-icon" aria-hidden="true">🎤</span>
+                  <div><b>Explique !</b><span class="muted small">Zu zweit oder in zwei Teams an einem Handy: Eine Person erklärt das Wort auf Französisch (oder spielt es vor), die anderen raten.</span></div>
+                </div>
+                <button class="btn btn-gold" id="btn-expl">🎤 Spiel starten</button>
+              </section>
+            </div>
           </div>
 
           <div class="tab-panel" data-panel="blitz">
@@ -436,6 +478,49 @@
         <button class="link-btn" id="btn-quest-stop">Schatzsuche verlassen</button>
       </div>
       <div class="blitz-go" id="quest-go" hidden><span></span></div>
+    </section>
+
+    <!-- Mot mystère -->
+    <section id="v-mot" class="view">
+      <div class="duel mot">
+        <div class="mot-head">
+          <div><small id="mot-day">Mot mystère</small><b>🔤 Le mot du jour</b></div>
+          <button class="link-btn" id="btn-mot-back">← Zurück</button>
+        </div>
+        <p class="mot-clue" id="mot-clue"></p>
+        <div class="mot-grid" id="mot-grid" aria-live="polite"></div>
+        <p class="mot-msg" id="mot-msg" role="status"></p>
+        <div class="mot-kb" id="mot-kb"></div>
+        <div class="mot-end" id="mot-end" hidden></div>
+      </div>
+    </section>
+
+    <!-- Bingo mit der Klasse -->
+    <section id="v-bingo" class="view">
+      <div class="duel bingo">
+        <div class="mot-head">
+          <div><small id="bingo-label">mit der Klasse</small><b>🎯 Bingo</b></div>
+          <span class="pill" id="bingo-count"></span>
+        </div>
+        <p class="muted small bingo-help">Deine Lehrkraft sagt ein Wort auf Französisch. Steht es auf deiner Karte (auf Deutsch)? Antippen! Eine Reihe voll – waagerecht, senkrecht oder diagonal? Dann schnell: <b>Bingo&nbsp;!</b></p>
+        <div class="bingo-card" id="bingo-card"></div>
+        <button class="btn btn-gold btn-xl" id="btn-bingo" disabled>Bingo !</button>
+        <p class="mot-msg" id="bingo-msg" role="status"></p>
+        <ol class="bingo-winners" id="bingo-winners"></ol>
+        <button class="link-btn" id="btn-bingo-leave">← Zurück</button>
+      </div>
+    </section>
+
+    <!-- Explique ! (an einem Handy) -->
+    <section id="v-expl" class="view">
+      <div class="duel expl">
+        <div class="ex-head">
+          <div class="ex-teams" id="ex-teams"></div>
+          <div class="ex-clock" id="ex-clock" hidden><b id="ex-left"></b><small>Sek.</small></div>
+        </div>
+        <div class="ex-stage" id="ex-stage"></div>
+        <button class="link-btn" id="btn-ex-stop">Spiel beenden</button>
+      </div>
     </section>
 
     <!-- Ergebnis -->

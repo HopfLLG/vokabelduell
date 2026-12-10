@@ -126,6 +126,20 @@ const ERR = {
   NO_RUN: 'Diese Runde gibt es nicht mehr. Starte einfach eine neue.',
   BAD_N: 'Bitte wähle 5, 10 oder 15 Aufgaben.',
   BAD_QUESTION: 'Diese Aufgabe gibt es nicht. Starte die Runde neu.',
+  OTHER_CLASS: 'Défis gehen nur innerhalb deiner Klasse.',
+  DEFI_EXISTS: 'An diese Person läuft schon ein Défi von dir.',
+  DEFI_LIMIT: 'Du hast schon 5 offene Défis. Warte, bis jemand gespielt hat.',
+  DEFI_OVER: 'Dieser Défi ist schon vorbei.',
+  NO_DEFI: 'Diesen Défi gibt es nicht mehr.',
+  TOO_FEW_WORDS: 'Dafür gibt es noch zu wenige Wörter.',
+  BAD_LENGTH: 'Das Wort hat eine andere Länge.',
+  BAD_WORD: 'Bitte nur Buchstaben eingeben.',
+  MOT_DONE: 'Für heute bist du fertig. Morgen gibt es ein neues Wort!',
+  NO_WORD: 'Heute gibt es kein Wort.',
+  NO_BINGO: 'Dieses Bingo gibt es nicht mehr.',
+  BINGO_OVER: 'Das Bingo ist schon vorbei.',
+  SLOW_DOWN: 'Nicht so schnell – warte kurz.',
+  EXPLIQUE_LIMIT: 'Für heute gibt es keine neuen Wörter mehr für « Explique ! ». Morgen wieder!',
   'Could not find the function': 'Lehrkraft: Bitte die neue schema.sql in Supabase ausführen (siehe ANLEITUNG.md).',
   'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
   'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
@@ -158,9 +172,9 @@ const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
   scope: 'class', board: 'class', blitzScope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
-  run: null, room: null, quest: null, world: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
+  run: null, room: null, quest: null, world: null, defi: null, game: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
-const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest || S.world);
+const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest || S.world || S.defi || S.game);
 
 const sb = (SUPABASE_URL.includes('DEIN-PROJEKT') ? null : createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vokabelduell-auth' },
@@ -559,6 +573,11 @@ async function enterLobby() {
   loadBattles();
   clearInterval(S.battlePoll);
   S.battlePoll = setInterval(() => { if (!busy()) loadBattles(); }, 20000);
+  loadDefis();
+  loadMotBox();
+  checkBingo(true);
+  clearInterval(S.defiPoll);
+  S.defiPoll = setInterval(() => { if (!busy() && !document.hidden) loadDefis(); }, 90000);
   if (S.me.active_duel) startDuel(S.me.active_duel, { resume: true });
 }
 
@@ -610,6 +629,8 @@ function bindLobbyUI() {
   $('#arena-list').onclick = (e) => {
     const b = e.target.closest('[data-challenge]');
     if (b) challenge(b.dataset.challenge);
+    const df = e.target.closest('[data-defi-to]');
+    if (df) confirmDefi(df.dataset.defiTo);
     if (e.target.closest('[data-blitz]')) startBlitz();
   };
   $('#test-banner').onclick = (e) => {
@@ -639,6 +660,7 @@ function switchTab(tab) {
   if (tab === 'badges') renderBadges();
   if (tab === 'blitz') renderBlitzTab();
   if (tab === 'welten') { renderWorldMap(); loadWorldMap(); }
+  if (tab === 'jeux') { renderJeux(); loadDefis(); loadMotBox(); checkBingo(); }
   Sound.play('tap');
 }
 
@@ -828,7 +850,9 @@ function renderArena() {
           ${higher ? '<span class="hot">⭐ Bonus-Gegner</span>' : ''}</div>
       </div>
       <div class="stakes"><span class="pill good" title="bei Sieg">${signed(k.win)}</span><span class="pill bad" title="bei Niederlage">${signed(k.loss)}</span></div>
-      <button class="btn-challenge" data-challenge="${p.id}" ${st === 'idle' ? '' : 'disabled'}>${st === 'idle' ? '⚔️ Défier' : st ? 'im Duell' : 'offline'}</button>
+      ${st !== 'idle' && p.class_id === S.me.class_id
+        ? `<button class="btn-challenge defi" data-defi-to="${p.id}" title="Défi schicken: ${esc(p.name)} spielt später dieselben Fragen">📨 Défi</button>`
+        : `<button class="btn-challenge" data-challenge="${p.id}" ${st === 'idle' ? '' : 'disabled'}>${st === 'idle' ? '⚔️ Défier' : st ? 'im Duell' : 'offline'}</button>`}
     </div>`;
   }).join('');
   const who = S.scope === 'class' ? 'aus deiner Klasse ' : '';
@@ -1305,6 +1329,7 @@ function subscribeLobby() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'battles' }, () => loadBattlesSoon())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'battle_players' }, () => loadBattlesSoon())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'quests' }, () => loadBattlesSoon())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bingos', filter: `class_id=eq.${S.me.class_id}` }, (p) => onBingoRow(p.new))
     .subscribe();
 }
 
@@ -1500,15 +1525,14 @@ function onDuelRow(row) {
   if (row.status === 'finished') endDuel();
 }
 
-async function playIntro() {
-  const D = S.duel;
+async function playIntro(opp = S.duel.opp) {
   const intro = $('#intro');
   const side = (p) => {
     const l = levelOf(p.points);
     return `${avatar(p)}<div class="intro-name">${esc(p.name)}</div><div class="intro-lvl">${LEVELS[l].icon} ${LEVELS[l].name} · ${p.points} P.</div>`;
   };
   $('#intro-me').innerHTML = side(S.me);
-  $('#intro-opp').innerHTML = side(D.opp);
+  $('#intro-opp').innerHTML = side(opp);
   $('#intro-count').innerHTML = '';
   intro.hidden = false;
   // Animationen neu starten
@@ -1558,6 +1582,7 @@ async function nextQuestion() {
 }
 
 async function answer(choice) {
+  if (S.defi) return defiAnswer(choice);
   const D = S.duel;
   if (!D || D.locked || !D.q) return;
   D.locked = true;
@@ -3437,7 +3462,7 @@ $('#w-options').addEventListener('click', (e) => {
 $('#w-feedback').addEventListener('click', (e) => { if (e.target.closest('#w-next')) worldContinue(); });
 // 🔊 / 🐢 in der Aufgabe und im Feedback
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('#v-world [data-say], .review [data-say]');
+  const b = e.target.closest('#v-world [data-say], .review [data-say], #v-mot [data-say]');
   if (b) Speech.say(b.dataset.say, !!b.dataset.slow);
 });
 // Akzent-Tasten: Zeichen an der Schreibmarke einfügen, die Handy-Tastatur bleibt offen
@@ -3474,6 +3499,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (S.run && $('#v-blitz').classList.contains('is-active')) return blitzAnswer(n - 1);
+  if (S.defi && $('#v-duel').classList.contains('is-active') && !$('#modal-root .modal')) return defiAnswer(n - 1);
   if (!S.duel || S.duel.locked || !$('#v-duel').classList.contains('is-active')) return;
   answer(n - 1);
 });
@@ -3498,6 +3524,7 @@ async function onResume() {
   if (S.room) refreshRoom();
   if (S.run?.kind === 'battle' && !S.run.over) loadLive(S.run);
   if (S.quest && !S.quest.over) resumeQuest(S.quest);
+  if (S.game === 'bingo') checkBingo();
   if (busy()) return;
   try { S.me = await rpc('get_me'); } catch { return; }
   if (!S.me) return location.reload();   // Sitzung abgelaufen → neu anmelden
@@ -3507,6 +3534,8 @@ async function onResume() {
   renderLists();
   checkPendingIncoming().finally(remindStreak);
   loadBattles();
+  loadDefis();
+  checkBingo(true);
 }
 document.addEventListener('visibilitychange', onResume);
 window.addEventListener('pageshow', (e) => { if (e.persisted) onResume(); });
@@ -3565,6 +3594,22 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service Worker:', e)));
 }
 $('#btn-forfeit').addEventListener('click', () => {
+  if (S.defi) {
+    const F = S.defi;
+    const m = openModal(`
+      <h2>Défi aufgeben?</h2>
+      <p class="muted">Alle restlichen Fragen zählen dann als falsch.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Weiterspielen</button><button class="btn btn-duel" data-ok>Aufgeben</button></div>`);
+    $('[data-x]', m).onclick = closeModal;
+    $('[data-ok]', m).onclick = async () => {
+      closeModal();
+      F.stopTimer?.();
+      F.locked = true;
+      await rpc('defi_forfeit', { p_defi: F.id }).catch(() => {});
+      defiEnd();
+    };
+    return;
+  }
   const D = S.duel;
   if (!D) return;
   const m = openModal(`
@@ -3579,6 +3624,767 @@ $('#btn-forfeit').addEventListener('click', () => {
     await rpc('forfeit_duel', { p_duel: D.id }).catch(() => {});
     showWaiting();
   };
+});
+
+/* =====================================================================
+   Jeux: Défi (zu zweit, nacheinander), Mot mystère (Wort des Tages),
+   Bingo (mit der Klasse, Lehrkraft am Beamer), Explique ! (an einem Handy)
+   ===================================================================== */
+const JEUX = { defis: null, mot: null, bingoRow: null };
+const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+const agoShort = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 2) return 'gerade eben';
+  if (m < 60) return `vor ${m} Min.`;
+  if (m < 1440) return `vor ${Math.round(m / 60)} Std.`;
+  const d = Math.round(m / 1440);
+  return `vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
+};
+
+function renderJeuxDot() {
+  const n = (JEUX.defis?.incoming || []).filter((d) => d.status === 'open').length + (JEUX.defis?.done || []).filter((d) => d.new).length;
+  const dot = $('#jeux-dot');
+  if (!dot) return;
+  dot.hidden = !n && !JEUX.bingoRow;
+  dot.textContent = n || '';
+}
+function renderJeux() { renderDefis(); renderMotBox(); renderBingoBox(); renderJeuxDot(); }
+
+/* ---------- Défi ---------- */
+async function loadDefis() {
+  try { JEUX.defis = await rpc('defi_list'); } catch (e) { console.warn(e); return; }
+  renderDefis();
+  renderJeuxDot();
+}
+
+function renderDefis() {
+  const box = $('#defi-box');
+  if (!box) return;
+  const L = JEUX.defis;
+  if (!L) { box.innerHTML = '<p class="muted small">Lade …</p>'; return; }
+  const nm = (p) => esc(S.players.get(p.id)?.name || p.name);
+  const inc = L.incoming.map((d) => `
+    <div class="dl-row in">${avatar(d.from)}
+      <div class="dl-txt"><b>${nm(d.from)}</b><small>${d.status === 'p2' ? 'angefangen – weiterspielen' : `fordert dich heraus · ${agoShort(d.sent_at)}`}</small></div>
+      <button class="btn btn-duel btn-s" data-defi-play="${d.id}" data-opp="${d.from.id}" data-resume="${d.status === 'p2' ? 1 : ''}">${d.status === 'p2' ? 'Weiter' : 'Spielen'}</button>
+      ${d.status === 'open' ? `<button class="link-btn dl-no" data-defi-no="${d.id}" title="Ablehnen" aria-label="Ablehnen">✕</button>` : ''}
+    </div>`).join('');
+  const out = L.outgoing.map((d) => `
+    <div class="dl-row">${avatar(d.to)}
+      <div class="dl-txt"><b>${nm(d.to)}</b><small>${d.status === 'p1' ? 'du hast angefangen' : d.status === 'p2' ? 'spielt gerade …' : `ist dran · du hast ${d.my_score} P. vorgelegt`}</small></div>
+      ${d.status === 'p1' ? `<button class="btn btn-duel btn-s" data-defi-play="${d.id}" data-opp="${d.to.id}" data-first="1" data-resume="1">Weiter</button>` : '<span class="pill soft" title="wartet">⏳</span>'}
+    </div>`).join('');
+  const done = L.done.map((d) => `
+    <div class="dl-row ${d.new ? 'new' : ''} ${d.status === 'finished' ? 'click' : ''}" ${d.status === 'finished' ? `data-defi-res="${d.id}" role="button" tabindex="0"` : ''}>${avatar(d.opp)}
+      <div class="dl-txt"><b>${nm(d.opp)}</b><small>${d.status === 'finished' ? `${d.my_score} : ${d.opp_score} · ${agoShort(d.at)}${d.new ? ' · <b>neu!</b>' : ''}` : d.status === 'declined' ? 'abgelehnt' : 'verfallen'}</small></div>
+      ${d.status === 'finished' ? `<span class="h-res ${d.result}">${d.result === 'win' ? 'S' : d.result === 'loss' ? 'N' : 'U'}</span>` : '<span class="pill soft">–</span>'}
+    </div>`).join('');
+  box.innerHTML = (inc ? `<h4>An dich</h4>${inc}` : '') + (out ? `<h4>Von dir</h4>${out}` : '') + (done ? `<h4>Ergebnisse</h4>${done}` : '')
+    || '<p class="muted small">Noch keine Défis. Schick einen los!</p>';
+}
+
+function openDefiPicker() {
+  if (busy()) return;
+  const mates = [...S.players.values()].filter((p) => p.class_id === S.me.class_id && p.id !== S.me.id)
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const waiting = new Set((JEUX.defis?.outgoing || []).map((d) => d.to.id));
+  const m = openModal(`
+    <h2>📨 Wen forderst du heraus?</h2>
+    <p class="muted small">Du spielst gleich 10 Fragen (je 12 Sekunden). Danach bekommt die Person denselben Défi und sieht nach jeder Antwort, wie du warst. Sieg: +15 Punkte. Verlieren kostet nichts.</p>
+    <div class="defi-pick">${mates.map((p) => `<button class="dp" data-p="${p.id}" ${waiting.has(p.id) ? 'disabled' : ''}>${avatar(p)}<span>${esc(p.name)}</span>${waiting.has(p.id) ? '<small>läuft schon</small>' : ''}</button>`).join('')
+      || '<p class="muted">In deiner Klasse ist sonst noch niemand angemeldet.</p>'}</div>
+    <div class="actions single"><button class="btn btn-ghost" data-x>Abbrechen</button></div>`);
+  $('[data-x]', m).onclick = closeModal;
+  m.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) createDefi(b.dataset.p); });
+}
+function confirmDefi(pid) {
+  const p = S.players.get(pid);
+  if (!p || busy()) return;
+  const m = openModal(`
+    <h2>📨 Défi an ${esc(p.name)}?</h2>
+    <p class="muted">${esc(p.name)} ist gerade nicht online. Du spielst jetzt 10 Fragen vor. ${esc(p.name)} bekommt danach dieselben Fragen und sieht, wie du warst.</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-duel" data-go>Los geht's!</button></div>`);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-go]', m).onclick = () => createDefi(pid);
+}
+async function createDefi(pid) {
+  if (busy()) return;
+  closeModal();
+  let id;
+  try { id = await rpc('defi_create', { p_to: pid }); } catch (e) { toast(errText(e)); loadDefis(); return; }
+  playDefi(+id, S.players.get(pid) || { id: pid, name: '???' }, true);
+}
+
+async function playDefi(id, opp, first, resume = false) {
+  if (busy()) return;
+  closeModal();
+  resetTally();
+  const D = { id, opp, first, q: null, locked: false, ended: false, myScore: 0, oppScore: 0, mine: [], theirs: [], stopTimer: null };
+  S.defi = D;
+  setPresence('duel');
+  if (resume) {
+    try {
+      const r = await rpc('defi_result', { p_defi: id });
+      D.mine = r.review.map((x) => ({ c: !!x.mine }));
+      D.myScore = r.my_score;
+      if (!first) {
+        D.theirs = r.review.map((x) => ({ c: !!x.opp }));
+        D.oppScore = r.review.reduce((s, x) => s + (x.opp_pts || 0), 0);
+      }
+    } catch (e) { console.warn(e); }
+  }
+  show('duel');
+  $('#duel-test').hidden = false;
+  $('#duel-test').textContent = first ? `📨 Défi an ${opp.name} · du legst vor` : `📨 Défi von ${opp.name} · nach jeder Antwort siehst du, wie ${opp.name} war`;
+  $('#q-stage').hidden = false;
+  $('#wait-stage').hidden = true;
+  renderDefiFighters();
+  if (!resume) await playIntro(opp);
+  defiNext();
+}
+
+function renderDefiFighters() {
+  const D = S.defi;
+  $('#d-me').innerHTML = `<div class="f-top">${avatar(S.me)}<span class="f-name">${esc(S.me.name)}</span><span class="f-score" id="f-score-me">${D.myScore}</span></div><div class="lane" id="lane-me">${'<i></i>'.repeat(Q_COUNT)}</div>`;
+  $('#d-opp').innerHTML = `<div class="f-top">${avatar(D.opp)}<span class="f-name">${esc(D.opp.name)}</span><span class="f-score" id="f-score-opp">${D.first ? '?' : D.oppScore}</span></div><div class="lane ${D.first ? 'later' : ''}" id="lane-opp">${'<i></i>'.repeat(Q_COUNT)}</div>`;
+  paintDefiLanes();
+}
+function paintDefiLanes() {
+  const D = S.defi;
+  if (!D) return;
+  const paint = (lane, arr, cur) => $$('i', lane).forEach((el, i) => {
+    el.className = i < arr.length ? (arr[i].c === null ? '' : arr[i].c ? 'ok' : 'ko') : i === cur ? 'now' : '';
+  });
+  paint($('#lane-me'), D.mine, D.q ? D.q.idx : -1);
+  paint($('#lane-opp'), D.theirs, -1);
+}
+
+async function defiNext() {
+  const D = S.defi;
+  if (!D || D.ended) return;
+  let q;
+  for (let attempt = 0; ; attempt++) {
+    try { q = await rpc('defi_next', { p_defi: D.id }); break; } catch (e) {
+      if (attempt >= 3) { toast(errText(e)); return defiEnd(); }
+      await sleep(1200);
+    }
+  }
+  if (S.defi !== D || D.ended) return;
+  if (q.done) return defiEnd();
+  // Fragen, deren Zeit inzwischen abgelaufen ist (z. B. App im Hintergrund), zählen als falsch
+  while (D.mine.length < q.idx) { D.mine.push({ c: false }); if (!D.first) D.theirs.push({ c: null }); }
+  D.q = q;
+  D.locked = false;
+  $('#q-count').innerHTML = `${q.idx + 1} / ${Q_COUNT}` + bonusTag(q, true);
+  $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  const card = $('#q-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  $('#q-prompt').textContent = q.prompt;
+  $('#options').innerHTML = q.options.map((o, i) =>
+    `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('');
+  paintDefiLanes();
+  const fill = $('#timer-fill');
+  const left = Math.max(1, Q_TIME - (q.elapsed || 0));
+  let warned = false;
+  D.stopTimer = countdown(left, (f, secs) => {
+    fill.style.transform = `scaleX(${(secs / Q_TIME).toFixed(4)})`;
+    if (!warned && secs < 3.2) { warned = true; Sound.play('tick'); }
+  }, () => defiAnswer(-1));
+}
+
+async function defiAnswer(choice) {
+  const D = S.defi;
+  if (!D || D.locked || !D.q) return;
+  D.locked = true;
+  D.stopTimer?.();
+  const btns = $$('#options .opt');
+  btns.forEach((b) => { b.disabled = true; });
+  if (choice >= 0) Sound.play('tap');
+  let r;
+  try { r = await rpc('defi_answer', { p_defi: D.id, p_idx: D.q.idx, p_choice: choice }); } catch (e) {
+    if (/DEFI_OVER/.test(e.message)) return defiEnd();
+    toast(errText(e));
+    D.locked = false;
+    return defiNext();
+  }
+  if (S.defi !== D) return;
+  tally(r);
+  btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
+  const fp = document.createElement('div');
+  fp.className = `float-pts ${r.correct ? '' : 'miss'}`;
+  fp.textContent = r.correct ? `+${r.points}` : choice < 0 ? 'Zeit um!' : 'Raté !';
+  $('#q-card').append(fp);
+  setTimeout(() => fp.remove(), 1100);
+  Sound.play(r.correct ? 'right' : 'wrong');
+  if (!r.correct && navigator.vibrate) navigator.vibrate(120);
+  D.mine.push({ c: r.correct });
+  animateNumber($('#f-score-me'), D.myScore, D.myScore + r.points, 500);
+  D.myScore += r.points;
+  if (r.opp) {
+    D.theirs.push({ c: r.opp.ok });
+    animateNumber($('#f-score-opp'), D.oppScore, D.oppScore + r.opp.score, 500);
+    D.oppScore += r.opp.score;
+    const g = document.createElement('div');
+    g.className = `ghost-note ${r.opp.ok ? 'ok' : 'ko'}`;
+    g.textContent = `${D.opp.name}: ${r.opp.ok ? '✓ richtig' : '✗ falsch'}`;
+    $('#q-card').append(g);
+    setTimeout(() => g.remove(), 1700);
+  }
+  D.q = r.finished ? null : D.q;
+  paintDefiLanes();
+  await sleep(r.correct ? 950 : 1700);
+  if (S.defi !== D || D.ended) return;
+  if (r.finished) defiEnd(); else defiNext();
+}
+
+async function defiEnd() {
+  const D = S.defi;
+  if (!D || D.ended) return;
+  D.ended = true;
+  D.stopTimer?.();
+  $('#intro').hidden = true;
+  let r = null;
+  try { r = await rpc('defi_result', { p_defi: D.id }); } catch (e) { toast(errText(e)); }
+  const before = { ...S.me };
+  S.me = await rpc('get_me').catch(() => S.me);
+  S.defi = null;
+  setPresence('idle');
+  renderMe();
+  loadDefis();
+  if (!r) { show('lobby'); return; }
+  showDefiResult(r, before, true);
+}
+
+// Ergebnis: frisch gespielt (mit Punktekarte) oder später aus der Liste geöffnet
+async function openDefiResult(id) {
+  if (busy()) return;
+  let r;
+  try { r = await rpc('defi_result', { p_defi: id }); } catch (e) { toast(errText(e)); return; }
+  resetTally();
+  showDefiResult(r, { ...S.me }, false);
+  loadDefis();
+}
+
+function showDefiResult(r, before, fresh) {
+  const opp = { ...r.opp, name: S.players.get(r.opp.id)?.name || r.opp.name };
+  const fin = r.status === 'finished';
+  const gone = r.status === 'expired' || r.status === 'declined';
+  const outcome = fin ? r.result : 'draw';
+  const on = esc(opp.name);
+  const hero = gone ? ['🗑️', 'Abgebrochen', 'Dieser Défi zählt nicht.']
+    : !fin ? ['📨', 'Défi verschickt !', `${on} spielt jetzt dieselben 10 Fragen. Das Ergebnis siehst du unter 🎲 Jeux, sobald ${on} gespielt hat.`]
+      : { win: ['🏆', 'Victoire !', `Du hast den Défi gegen ${on} gewonnen!`],
+          loss: ['💪', 'Défaite…', `${on} war diesmal besser. Revanche?`],
+          draw: ['🤝', 'Égalité !', 'Punktgleich – das war knapp!'] }[outcome];
+  const rh = $('#result-hero');
+  rh.className = `result-hero ${fin ? outcome : 'draw'}`;
+  rh.innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
+  const oppKnown = r.opp_score != null && (fin || !r.mine_first);
+  $('#result-score').className = 'card result-score';
+  $('#result-score').innerHTML = `
+    <div class="rs-side ${outcome === 'win' && fin ? 'winner' : ''}">${avatar(S.me)}<b>${esc(S.me.name)}</b><span class="num">${r.my_score}</span><span class="sub">${r.my_correct} / ${Q_COUNT} richtig</span></div>
+    <div class="rs-mid">VS</div>
+    <div class="rs-side ${outcome === 'loss' && fin ? 'winner' : ''}">${avatar(opp)}<b>${on}</b><span class="num">${oppKnown ? r.opp_score : '?'}</span><span class="sub">${oppKnown ? `${r.opp_correct} / ${Q_COUNT} richtig` : 'spielt noch'}</span></div>`;
+  const notes = [];
+  if (r.my_bonus) notes.push(`+${r.my_bonus} Wort-Bonus`);
+  if (fin && r.counted && outcome !== 'loss') notes.push(outcome === 'win' ? '+15 für den Sieg' : '+5 fürs Unentschieden');
+  if (fin && r.counted === false) notes.push(`Heute schon 3 Défis mit ${on} – nur der Wort-Bonus zählt`);
+  let queue = [];
+  if (fresh) {
+    queue = pointsCard(before, fin ? (r.gain ?? 0) : r.my_bonus, notes);
+  } else {
+    $('#result-points').innerHTML = `<div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Gutgeschrieben</div>
+      <div class="delta ${r.gain > 0 ? 'up' : ''}">${signed(r.gain ?? 0)}</div><div class="delta-note">${notes.join(' · ')}</div>`;
+  }
+  $('.review h3').textContent = 'Nochmal anschauen';
+  $('#review').innerHTML = (r.review || []).map((x) => `
+    <li>
+      <span class="mark ${x.mine ? 'ok' : 'ko'}">${x.mine ? '✓' : '✗'}</span>
+      <div><div class="q">${esc(x.prompt)}</div><div><span class="a">${esc(x.answer)}</span>
+        ${!x.mine && x.mine_text ? ` <span class="yours">${esc(x.mine_text)}</span>` : ''}</div></div>
+      <span class="oppm" title="${on}">${x.opp == null ? '' : `${esc(initials(opp.name))} ${x.opp ? '✓' : '✗'}`}</span>
+    </li>`).join('');
+  $('#btn-rematch').textContent = fin ? '📨 Revanche' : '📨 Noch ein Défi';
+  $('#btn-rematch').onclick = () => { show('lobby'); switchTab('jeux'); if (fin) confirmDefi(opp.id); else openDefiPicker(); };
+  $('#btn-back').textContent = 'Zu den Jeux';
+  $('#btn-back').onclick = () => { show('lobby'); switchTab('jeux'); };
+  show('result');
+  if (fresh || fin) Sound.play(fin && outcome === 'win' ? 'win' : fin && outcome === 'loss' ? 'lose' : 'tap');
+  if (fin && outcome === 'win') confetti();
+  if (fresh) afterResult(queue);
+}
+
+/* ---------- Mot mystère ---------- */
+const MOT = { st: null, cur: '', busy: false };
+const MOT_KB = ['azertyuiop', 'qsdfghjklm', 'wxcvbn', 'éèêàâçôîïûùœ'];
+const MOT_RANK = { g: 4, a: 3, y: 2, x: 1 };
+const MOT_CHAR = /^[a-zàâäçéèêëîïôöûùüÿœæ]$/;
+
+async function loadMotBox() {
+  try { JEUX.mot = await rpc('mot_today'); } catch (e) { console.warn(e); return; }
+  renderMotBox();
+}
+function renderMotBox() {
+  const box = $('#mot-box');
+  if (!box) return;
+  const m = JEUX.mot;
+  if (!m) { box.innerHTML = ''; return; }
+  if (m.none) { box.innerHTML = '<p class="muted small">Heute gibt es kein Wort.</p>'; $('#btn-mot').hidden = true; return; }
+  const n = m.guesses.length, fertig = m.board.length;
+  box.innerHTML = `<p class="mot-sum">${m.done ? (m.solved ? `✅ Gelöst im ${n}. Versuch · +${m.gained} P.` : '❌ Heute nicht geschafft')
+    : `${m.len} Buchstaben · ${n ? `${n} von 6 Versuchen` : 'noch nicht gespielt'}`} · ${fertig} aus deiner Klasse ${fertig === 1 ? 'ist' : 'sind'} fertig</p>`;
+  $('#btn-mot').hidden = false;
+  $('#btn-mot').textContent = m.done ? '🔤 Ergebnis ansehen' : n ? '🔤 Weiterraten' : '🔤 Mot du jour';
+}
+
+async function openMot() {
+  if (busy()) return;
+  S.game = 'mot';
+  MOT.cur = '';
+  show('mot');
+  $('#mot-grid').innerHTML = '';
+  $('#mot-kb').innerHTML = '';
+  $('#mot-end').hidden = true;
+  $('#mot-msg').textContent = 'Lade …';
+  try { MOT.st = await rpc('mot_today'); } catch (e) { toast(errText(e)); closeMot(); return; }
+  $('#mot-msg').textContent = '';
+  if (MOT.st.none) { toast('Heute gibt es kein Wort.'); closeMot(); return; }
+  renderMot();
+}
+function closeMot() {
+  if (S.game !== 'mot') return;
+  S.game = null;
+  show('lobby');
+  switchTab('jeux');
+}
+
+function renderMot(revealRow = -1) {
+  const m = MOT.st;
+  $('#mot-day').textContent = `Mot mystère · ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  $('#mot-clue').innerHTML = `<b>${m.len} Buchstaben</b> · ${m.noun ? 'ein Nomen (ohne Artikel)' : 'kein Nomen'}`
+    + (m.hint && !m.done ? ` · 💡 auf Deutsch: <b>${esc(m.hint)}</b>` : m.done ? '' : ' · 💡 Tipp nach 3 Versuchen');
+  const rows = [];
+  for (let r = 0; r < 6; r++) {
+    const g = m.guesses[r];
+    const cur = !g && r === m.guesses.length && !m.done;
+    const letters = g ? [...g.w] : cur ? [...MOT.cur] : [];
+    rows.push(`<div class="mot-row ${cur ? 'cur' : ''} ${r === revealRow ? 'reveal' : ''}" style="--n:${m.len}">${Array.from({ length: m.len }, (_, i) =>
+      `<span class="mt ${g ? `s-${g.r[i]}` : letters[i] ? 'filled' : ''}" style="--i:${i}">${esc(letters[i] || '')}</span>`).join('')}</div>`);
+  }
+  $('#mot-grid').innerHTML = rows.join('');
+  const best = {};
+  m.guesses.forEach((g) => [...g.w].forEach((c, i) => { const st = g.r[i]; if (!best[c] || MOT_RANK[st] > MOT_RANK[best[c]]) best[c] = st; }));
+  $('#mot-kb').hidden = m.done;
+  $('#mot-kb').innerHTML = MOT_KB.map((row, k) => `<div class="kb-row ${k === 3 ? 'acc' : ''}">${k === 2 ? '<button class="kb wide" data-k="enter">OK</button>' : ''}${
+    [...row].map((c) => `<button class="kb ${best[c] ? `s-${best[c]}` : ''}" data-k="${c}">${c}</button>`).join('')}${
+    k === 2 ? '<button class="kb wide" data-k="back" aria-label="Löschen">⌫</button>' : ''}</div>`).join('');
+  $('#mot-end').hidden = !m.done;
+  if (m.done) renderMotEnd();
+}
+function renderMotEnd() {
+  const m = MOT.st, n = m.guesses.length;
+  $('#mot-end').innerHTML = `
+    <div class="mot-word">
+      <span class="mot-big" lang="fr">${esc(m.word)}</span>
+      <button class="w-listen" data-say="${esc(m.word)}" aria-label="Anhören">🔊</button>
+      <span class="muted">${esc(m.fr)} – ${esc(m.hint || '')}</span>
+    </div>
+    <p class="mot-res">${m.solved ? `🎉 Trouvé en ${n} ! <b>+${m.gained} Punkte</b>` : 'Dommage ! Diesmal hat es nicht geklappt.'}</p>
+    <h4>Deine Klasse heute</h4>
+    <ol class="mot-board">${m.board.map((b, i) => `
+      <li class="${b.id === S.me.id ? 'me' : ''}"><span class="rank">${i + 1}</span>${avatar(b)}<b>${esc(b.name)}</b>
+        <span class="mot-mini" aria-hidden="true">${(b.rows || '').split(' ').map((r) => `<i>${[...r].map((c) => `<u class="s-${c}"></u>`).join('')}</i>`).join('')}</span>
+        <span class="pill ${b.solved ? 'good' : 'soft'}">${b.solved ? b.tries : 'X'}/6</span></li>`).join('')}</ol>
+    <p class="muted small">Morgen gibt es ein neues Wort. À demain !</p>`;
+}
+
+function motKey(k) {
+  const m = MOT.st;
+  if (!m || m.done || MOT.busy) return;
+  if (k === 'enter') { motSubmit(); return; }
+  if (k === 'back') MOT.cur = [...MOT.cur].slice(0, -1).join('');
+  else if ([...MOT.cur].length < m.len) MOT.cur += k;
+  else return;
+  Sound.play('tap');
+  const row = $('#mot-grid .mot-row.cur');
+  if (!row) return;
+  const letters = [...MOT.cur];
+  $$('.mt', row).forEach((el, i) => { el.textContent = letters[i] || ''; el.classList.toggle('filled', !!letters[i]); });
+}
+function motShake(msg) {
+  $('#mot-msg').textContent = msg;
+  const row = $('#mot-grid .mot-row.cur');
+  if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
+  Sound.play('wrong');
+  setTimeout(() => { if ($('#mot-msg').textContent === msg) $('#mot-msg').textContent = ''; }, 2600);
+}
+async function motSubmit() {
+  const m = MOT.st;
+  if ([...MOT.cur].length !== m.len) { motShake(`Das Wort hat ${m.len} Buchstaben.`); return; }
+  MOT.busy = true;
+  try { MOT.st = await rpc('mot_guess', { p_guess: MOT.cur }); } catch (e) { MOT.busy = false; motShake(errText(e)); return; }
+  MOT.busy = false;
+  MOT.cur = '';
+  JEUX.mot = MOT.st;
+  const row = MOT.st.guesses.length - 1, last = MOT.st.guesses[row];
+  renderMot(row);
+  if (MOT.st.solved) {
+    Sound.play('win'); confetti();
+    S.me = await rpc('get_me').catch(() => S.me); renderMe();
+  } else if (MOT.st.done) Sound.play('lose');
+  else {
+    Sound.play([...last.r].includes('g') ? 'right' : 'wrong');
+    if (row === 2) $('#mot-msg').textContent = '💡 Neuer Tipp: Jetzt siehst du die deutsche Bedeutung.';
+  }
+}
+
+/* ---------- Bingo (mit der Klasse) ---------- */
+const BINGO = { card: null, marked: new Set(), over: false, lastWinners: null, invited: null, poll: 0 };
+const BINGO_LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [3, 6, 9, 12]];
+
+async function checkBingo(prompt = false) {
+  if (!S.me) return;
+  const { data, error } = await sb.from('bingos').select('id,class_id,status,called,total,winners,created_at')
+    .eq('class_id', S.me.class_id).eq('status', 'running').order('created_at', { ascending: false }).limit(1);
+  if (error) return;   // ältere Datenbank ohne Bingo
+  const row = data?.[0] && Date.now() - new Date(data[0].created_at) < 3 * 3600e3 ? data[0] : null;
+  JEUX.bingoRow = row;
+  renderBingoBox();
+  renderJeuxDot();
+  if (S.game === 'bingo' && BINGO.card && (!row || row.id === BINGO.card.id)) updateBingo(row || { ...BINGO.last, status: 'finished' });
+  if (prompt && row) inviteBingo(row);
+}
+function onBingoRow(row) {
+  if (!row?.id || row.class_id !== S.me?.class_id) return;
+  const isNew = row.status === 'running' && JEUX.bingoRow?.id !== row.id;
+  if (row.status === 'running') JEUX.bingoRow = row;
+  else if (JEUX.bingoRow?.id === row.id) JEUX.bingoRow = null;
+  renderBingoBox();
+  renderJeuxDot();
+  if (S.game === 'bingo' && BINGO.card?.id === row.id) updateBingo(row);
+  else if (isNew) inviteBingo(row);
+}
+function inviteBingo(row) {
+  if (busy() || $('#modal-root .modal') || BINGO.invited === row.id) return;
+  BINGO.invited = row.id;
+  const m = openModal(`
+    <h2>🎯 Bingo !</h2>
+    <p class="muted">Deine Lehrkraft hat ein Bingo für die Klasse gestartet. Hol dir deine Karte!</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Später</button><button class="btn btn-gold" data-go>Mitspielen</button></div>`);
+  Sound.play('go');
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-go]', m).onclick = () => { closeModal(); openBingo(); };
+}
+function renderBingoBox() {
+  const box = $('#bingo-box');
+  if (!box) return;
+  const r = JEUX.bingoRow;
+  box.innerHTML = r
+    ? `<p class="mot-sum">🟢 Gerade läuft ein Bingo · Wort ${r.called} von ${r.total}</p><button class="btn btn-gold" data-bingo-go>🎯 Mitspielen</button>`
+    : '<p class="muted small">Gerade läuft kein Bingo. Wenn deine Lehrkraft eins am Beamer startet, kannst du hier mitspielen.</p>';
+}
+
+async function openBingo() {
+  if (busy()) return;
+  let c;
+  try { c = await rpc('bingo_join'); } catch (e) { toast(errText(e)); return; }
+  if (!c) { toast('Gerade läuft kein Bingo.'); JEUX.bingoRow = null; renderBingoBox(); renderJeuxDot(); return; }
+  S.game = 'bingo';
+  BINGO.card = c;
+  BINGO.over = false;
+  BINGO.lastWinners = null;
+  try { BINGO.marked = new Set(JSON.parse(localStorage.getItem(`vd-bingo-${c.id}`) || '[]')); } catch { BINGO.marked = new Set(); }
+  show('bingo');
+  $('#bingo-msg').textContent = '';
+  $('#bingo-label').textContent = c.label || 'mit der Klasse';
+  $('#bingo-card').innerHTML = c.cells.map((w, i) => `<button class="bc" data-c="${i}">${esc(w)}</button>`).join('');
+  updateBingo({ id: c.id, called: c.called, total: c.total, winners: c.winners, status: 'running' });
+  clearInterval(BINGO.poll);
+  BINGO.poll = setInterval(() => { if (S.game === 'bingo') checkBingo(); }, 10000);   // falls Echtzeit hängt
+}
+function leaveBingo() {
+  if (S.game !== 'bingo') return;
+  clearInterval(BINGO.poll);
+  S.game = null;
+  show('lobby');
+  switchTab('jeux');
+}
+const bingoLine = () => BINGO_LINES.find((l) => l.every((i) => BINGO.marked.has(i)));
+function paintBingo() {
+  const line = bingoLine();
+  $$('#bingo-card .bc').forEach((b) => {
+    const i = +b.dataset.c;
+    b.classList.toggle('on', BINGO.marked.has(i));
+    b.classList.toggle('line', !!line && line.includes(i));
+  });
+  const can = !!line && BINGO.card.place == null && !BINGO.over;
+  $('#btn-bingo').disabled = !can;
+  $('#btn-bingo').classList.toggle('ready', can);
+}
+function updateBingo(row) {
+  BINGO.last = row;
+  $('#bingo-count').textContent = `Wort ${row.called} / ${row.total}`;
+  const ws = row.winners || [];
+  $('#bingo-winners').innerHTML = ws.map((w) => `<li>${['🥇', '🥈', '🥉'][w.place - 1] || `${w.place}.`} <b>${esc(w.name)}</b>${w.id === S.me.id ? ' (du)' : ''}</li>`).join('');
+  if (BINGO.lastWinners != null && ws.length > BINGO.lastWinners) {
+    const w = ws[ws.length - 1];
+    if (w.id !== S.me.id) { toast(`🎯 Bingo für ${w.name}!`); Sound.play('tick'); }
+  }
+  BINGO.lastWinners = ws.length;
+  BINGO.over = row.status !== 'running';
+  if (BINGO.card.place != null) $('#bingo-msg').innerHTML = `🎉 Du hast Bingo: Platz ${BINGO.card.place}, +${BINGO.card.gained} Punkte!`;
+  else if (BINGO.over) $('#bingo-msg').textContent = 'Das Bingo ist beendet. Merci !';
+  paintBingo();
+}
+function toggleBingoCell(i) {
+  if (BINGO.card.place != null || BINGO.over) return;
+  if (BINGO.marked.has(i)) BINGO.marked.delete(i); else BINGO.marked.add(i);
+  localStorage.setItem(`vd-bingo-${BINGO.card.id}`, JSON.stringify([...BINGO.marked]));
+  Sound.play('tap');
+  paintBingo();
+}
+async function claimBingo() {
+  const c = BINGO.card;
+  if (!bingoLine() || c.place != null) return;
+  $('#btn-bingo').disabled = true;
+  let r;
+  try { r = await rpc('bingo_claim', { p_bingo: c.id, p_marked: [...BINGO.marked] }); } catch (e) { toast(errText(e)); paintBingo(); return; }
+  if (r.ok) {
+    c.place = r.place; c.gained = r.gained;
+    Sound.play('win'); confetti();
+    $('#bingo-msg').innerHTML = `🎉 BINGO ! Platz ${r.place}, +${r.gained} Punkte`;
+    S.me = await rpc('get_me').catch(() => S.me); renderMe();
+    paintBingo();
+    return;
+  }
+  Sound.play('wrong');
+  if (navigator.vibrate) navigator.vibrate(150);
+  const early = new Set(r.early || []);
+  $('#bingo-msg').textContent = early.size ? 'Pas encore ! Die rot markierten Wörter wurden noch nicht aufgerufen.' : 'Da fehlt noch etwas in der Reihe.';
+  $$('#bingo-card .bc').forEach((b) => b.classList.toggle('early', early.has(+b.dataset.c)));
+  setTimeout(() => {
+    early.forEach((i) => BINGO.marked.delete(i));
+    localStorage.setItem(`vd-bingo-${c.id}`, JSON.stringify([...BINGO.marked]));
+    $$('#bingo-card .bc').forEach((b) => b.classList.remove('early'));
+    paintBingo();
+  }, 1800);
+}
+
+/* ---------- Explique ! (an einem Handy, ohne Server-Punkte) ---------- */
+const EX = { words: [], i: 0, teams: [], turn: 0, round: 1, rounds: 3, secs: 60, mode: 'parler', cur: null, log: [], stop: null, more: true };
+const EX_MODES = {
+  parler: ['🗣️', 'Erkläre auf Französisch', 'Nicht das Wort selbst sagen, kein Deutsch!'],
+  mimer: ['🤫', 'Spiel es vor', 'Kein Wort sagen, nicht auf Dinge zeigen!'],
+  dessiner: ['✏️', 'Zeichne es', 'Keine Buchstaben, keine Zahlen!'],
+};
+
+function openExplSetup() {
+  if (busy()) return;
+  const m = openModal(`
+    <h2>🎤 Explique !</h2>
+    <p class="muted small">Ein Handy, zwei Teams (oder zwei Personen). Wer dran ist, sieht ein französisches Wort und erklärt es, ohne es zu sagen.
+      Das eigene Team ruft das Wort <b>auf Französisch</b>. Erraten: +1. Regel gebrochen: −1. Es gibt keine Punkte fürs Konto – nur Ruhm und Ehre.</p>
+    <div class="ex-form">
+      <label class="field"><span>Team 1</span><input id="ex-t1" maxlength="18" value="Les Bleus"></label>
+      <label class="field"><span>Team 2</span><input id="ex-t2" maxlength="18" value="Les Rouges"></label>
+      <label class="field"><span>So wird erklärt</span><select id="ex-mode">
+        <option value="parler">🗣️ auf Französisch erklären</option><option value="mimer">🤫 vorspielen (Pantomime)</option>
+        <option value="dessiner">✏️ zeichnen</option><option value="mix">🎲 gemischt</option></select></label>
+      <label class="field"><span>Zeit pro Zug</span><select id="ex-secs">
+        <option value="45">45 Sekunden</option><option value="60" selected>60 Sekunden</option><option value="90">90 Sekunden</option></select></label>
+      <label class="field"><span>Züge pro Team</span><select id="ex-rounds">
+        <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
+    </div>
+    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-gold" data-go>C'est parti !</button></div>`);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-go]', m).onclick = () => {
+    const cfg = {
+      teams: [$('#ex-t1').value.trim() || 'Team 1', $('#ex-t2').value.trim() || 'Team 2'].map((name) => ({ name, score: 0 })),
+      mode: $('#ex-mode').value, secs: +$('#ex-secs').value, rounds: +$('#ex-rounds').value,
+    };
+    closeModal();
+    startExpl(cfg);
+  };
+}
+async function startExpl(cfg) {
+  let words;
+  try { words = await rpc('explique_words'); } catch (e) { toast(errText(e)); return; }
+  if (!words?.length) { toast('Spiel erst ein paar Runden, damit genug Wörter da sind.'); return; }
+  Object.assign(EX, cfg, { words: shuffle(words), i: 0, turn: 0, round: 1, log: [], cur: null, more: true });
+  S.game = 'expl';
+  show('expl');
+  exReady();
+}
+function exHead(active = true) {
+  $('#ex-teams').innerHTML = EX.teams.map((t, i) => `<div class="ex-team t${i} ${active && i === EX.turn ? 'on' : ''}"><small>${esc(t.name)}</small><b>${t.score}</b></div>`).join('');
+}
+const exModeOf = () => (EX.mode === 'mix' ? ['parler', 'mimer', 'dessiner'][Math.floor(Math.random() * 3)] : EX.mode);
+function exReady() {
+  exHead();
+  $('#ex-clock').hidden = true;
+  const t = EX.teams[EX.turn];
+  const M = EX_MODES[EX.mode] || ['🎲', 'Gemischt', 'Bei jedem Wort steht, wie erklärt wird.'];
+  $('#ex-stage').innerHTML = `
+    <div class="ex-ready t${EX.turn}">
+      <p class="ex-kicker">Zug ${EX.round} von ${EX.rounds}</p>
+      <h2>${esc(t.name)} ist dran!</h2>
+      <p>Wer erklärt, nimmt das Handy. Die anderen schauen <b>nicht</b> aufs Display.</p>
+      <p class="ex-rule">${M[0]} <b>${M[1]}</b> · ${M[2]}</p>
+      <button class="btn btn-gold btn-xl" data-ex="go">Prêt ? ${EX.secs} Sekunden – los!</button>
+    </div>`;
+}
+async function exMoreWords() {
+  if (!EX.more) return;
+  EX.more = false;
+  try {
+    const more = await rpc('explique_words');
+    const have = new Set(EX.words.map((w) => w.fr));
+    EX.words.push(...shuffle(more.filter((w) => !have.has(w.fr))));
+    EX.more = true;
+  } catch { /* Tageslimit: Wörter wiederverwenden */ }
+}
+function exNextWord() {
+  if (EX.i >= EX.words.length - 4) exMoreWords();
+  if (EX.i >= EX.words.length) { EX.words = shuffle(EX.words); EX.i = 0; }
+  EX.cur = { ...EX.words[EX.i++], mode: exModeOf() };
+  const M = EX_MODES[EX.cur.mode];
+  $('#ex-stage').innerHTML = `
+    <div class="ex-card enter">
+      <p class="ex-rule">${M[0]} <b>${M[1]}</b> · ${M[2]}</p>
+      <p class="ex-word" lang="fr">${esc(EX.cur.fr)}</p>
+      <p class="ex-de">auf Deutsch: ${esc(EX.cur.de)}</p>
+    </div>
+    <div class="ex-actions">
+      <button class="btn ex-no" data-ex="tabou">🚫 Tabou <small>−1</small></button>
+      <button class="btn btn-ghost" data-ex="pass">⏭ Passer</button>
+      <button class="btn ex-yes" data-ex="ok">✓ Trouvé ! <small>+1</small></button>
+    </div>`;
+}
+function exGo() {
+  $('#ex-clock').hidden = false;
+  $('#ex-clock').classList.remove('hurry');
+  EX.turnLog = [];
+  Sound.play('go');
+  let warned = 0;
+  EX.stop = countdown(EX.secs, (f, left) => {
+    $('#ex-left').textContent = Math.ceil(left);
+    $('#ex-clock').classList.toggle('hurry', left < 10);
+    if (left < 5.5 && Math.ceil(left) !== warned) { warned = Math.ceil(left); Sound.play('tick'); }
+  }, exTurnEnd);
+  exNextWord();
+}
+function exMark(kind) {
+  if (!EX.cur) return;
+  const t = EX.teams[EX.turn];
+  if (kind === 'ok') { t.score++; Sound.play('right'); }
+  if (kind === 'tabou') { t.score = Math.max(0, t.score - 1); Sound.play('wrong'); if (navigator.vibrate) navigator.vibrate(120); }
+  if (kind === 'pass') { Sound.play('tap'); EX.words.push(EX.words[EX.i - 1]); }   // kommt später nochmal
+  EX.turnLog.push({ ...EX.cur, kind });
+  exHead();
+  exNextWord();
+}
+function exTurnEnd() {
+  EX.stop?.();
+  EX.stop = null;
+  EX.cur = null;
+  $('#ex-clock').hidden = true;
+  Sound.play('lose');
+  const t = EX.teams[EX.turn];
+  const last = EX.turn === EX.teams.length - 1 && EX.round >= EX.rounds;
+  const ok = EX.turnLog.filter((x) => x.kind === 'ok').length;
+  $('#ex-stage').innerHTML = `
+    <div class="ex-ready t${EX.turn}">
+      <p class="ex-kicker">Temps écoulé !</p>
+      <h2>${esc(t.name)}: ${ok} ${ok === 1 ? 'Wort' : 'Wörter'} erraten</h2>
+      <ul class="ex-log">${EX.turnLog.map((x) => `<li class="${x.kind}"><span>${x.kind === 'ok' ? '✓' : x.kind === 'tabou' ? '🚫' : '⏭'}</span><b lang="fr">${esc(x.fr)}</b> <small>${esc(x.de)}</small></li>`).join('') || '<li class="muted">Kein Wort geschafft.</li>'}</ul>
+      <button class="btn btn-gold btn-xl" data-ex="next">${last ? '🏆 Zum Ergebnis' : `Weiter: ${esc(EX.teams[(EX.turn + 1) % EX.teams.length].name)}`}</button>
+    </div>`;
+  EX.log.push(...EX.turnLog);
+}
+function exAdvance() {
+  if (EX.turn === EX.teams.length - 1) {
+    if (EX.round >= EX.rounds) return exFinal();
+    EX.round++;
+  }
+  EX.turn = (EX.turn + 1) % EX.teams.length;
+  exReady();
+}
+function exFinal() {
+  exHead(false);
+  const [a, b] = EX.teams;
+  const win = a.score === b.score ? null : a.score > b.score ? a : b;
+  $('#ex-stage').innerHTML = `
+    <div class="ex-ready final">
+      <p class="ex-kicker">Fini !</p>
+      <h2>${win ? `🏆 ${esc(win.name)} gagne !` : '🤝 Égalité !'}</h2>
+      <p class="ex-final">${esc(a.name)} <b>${a.score}</b> : <b>${b.score}</b> ${esc(b.name)}</p>
+      <p class="muted small">${EX.log.filter((x) => x.kind === 'ok').length} Wörter erraten. Bravo à tous !</p>
+      <div class="actions"><button class="btn btn-ghost" data-ex="quit">Zurück</button><button class="btn btn-gold" data-ex="again">Revanche</button></div>
+    </div>`;
+  Sound.play('win');
+  confetti();
+}
+function quitExpl() {
+  EX.stop?.();
+  EX.stop = null;
+  S.game = null;
+  show('lobby');
+  switchTab('jeux');
+}
+
+/* ---------- Klicks und Tasten ---------- */
+$('#v-lobby').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-defi-play],[data-defi-no],[data-defi-res],[data-bingo-go],#btn-defi-new,#btn-mot,#btn-expl');
+  if (!t) return;
+  if (t.id === 'btn-defi-new') return openDefiPicker();
+  if (t.id === 'btn-mot') return openMot();
+  if (t.id === 'btn-expl') return openExplSetup();
+  if (t.dataset.bingoGo !== undefined) return openBingo();
+  if (t.dataset.defiRes) return openDefiResult(+t.dataset.defiRes);
+  if (t.dataset.defiNo) {
+    const m = openModal(`<h2>Défi ablehnen?</h2><p class="muted">Dann ist er weg. Punkte verliert niemand.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Doch spielen</button><button class="btn btn-duel" data-ok>Ablehnen</button></div>`);
+    $('[data-x]', m).onclick = closeModal;
+    $('[data-ok]', m).onclick = async () => { closeModal(); await rpc('defi_forfeit', { p_defi: +t.dataset.defiNo }).catch((x) => toast(errText(x))); loadDefis(); };
+    return;
+  }
+  if (t.dataset.defiPlay) {
+    const id = +t.dataset.defiPlay, opp = S.players.get(t.dataset.opp) || { id: t.dataset.opp, name: '???' };
+    playDefi(id, opp, !!t.dataset.first, !!t.dataset.resume);
+  }
+});
+$('#v-lobby').addEventListener('keydown', (e) => {
+  const t = e.target.closest('[data-defi-res]');
+  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDefiResult(+t.dataset.defiRes); }
+});
+$('#btn-mot-back').addEventListener('click', closeMot);
+$('#mot-kb').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) motKey(b.dataset.k); });
+$('#bingo-card').addEventListener('click', (e) => { const b = e.target.closest('.bc'); if (b) toggleBingoCell(+b.dataset.c); });
+$('#btn-bingo').addEventListener('click', claimBingo);
+$('#btn-bingo-leave').addEventListener('click', leaveBingo);
+$('#ex-stage').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ex]');
+  if (!b) return;
+  const a = b.dataset.ex;
+  if (a === 'go') exGo();
+  else if (a === 'next') exAdvance();
+  else if (a === 'quit') quitExpl();
+  else if (a === 'again') { EX.teams.forEach((t) => { t.score = 0; }); Object.assign(EX, { turn: 0, round: 1, log: [] }); exReady(); }
+  else exMark(a);
+});
+$('#btn-ex-stop').addEventListener('click', () => {
+  if (!EX.stop && $('#ex-stage .final')) return quitExpl();
+  const m = openModal(`<h2>Spiel beenden?</h2><p class="muted">Der Spielstand geht verloren.</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Weiterspielen</button><button class="btn btn-duel" data-ok>Beenden</button></div>`);
+  $('[data-x]', m).onclick = closeModal;
+  $('[data-ok]', m).onclick = () => { closeModal(); quitExpl(); };
+});
+document.addEventListener('keydown', (e) => {
+  if (S.game !== 'mot' || $('#modal-root .modal') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter') { e.preventDefault(); motKey('enter'); return; }
+  if (e.key === 'Backspace') { e.preventDefault(); motKey('back'); return; }
+  const k = e.key.toLowerCase();
+  if (MOT_CHAR.test(k)) motKey(k);
 });
 
 init();

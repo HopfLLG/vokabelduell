@@ -154,6 +154,7 @@ const bossRage = (elapsed) => {
 };
 const SETUP = {
   treasure: ['💰 Chasse au trésor mit der Klasse', 'Alle aus der Klasse spielen gleichzeitig (bis 40). Jede richtige Antwort öffnet eine Schatztruhe: Gold, ×2, ×3, Verlust, Gold klauen oder tauschen. Am Ende gewinnt, wer am meisten Gold hat. Punkte wie im Blitz-Battle (Wort-Bonus + Platz-Bonus, höchstens 5 Klassenspiele pro Tag).'],
+  bingo: ['🎯 Bingo mit der Klasse', 'Jedes Handy bekommt eine eigene 4×4-Karte mit deutschen Wörtern. Sie rufen hier am Beamer die französischen Wörter nacheinander auf (das Wort wird angezeigt und vorgelesen). Wer eine volle Reihe hat, ruft „Bingo!“ – die App prüft, ob alle Wörter schon dran waren. Punkte: 1. Platz 20, 2. Platz 15, 3. Platz 10, danach 5. Die Schüler finden das Spiel unter 🎲 Jeux (es öffnet sich auch von selbst).'],
   boss: ['🐉 Le Boss: alle gegen einen', 'Die ganze Klasse kämpft gemeinsam gegen einen Endgegner am Beamer. Jede richtige Antwort trifft ihn (ab 5 in Folge doppelt, ab 10 dreifach). Jede Minute greift er 15 Sekunden lang an: Dann heilt ihn jede falsche Antwort. Seine Lebenspunkte richten sich nach Klassengröße, Dauer und Stärke. Punkte: Wort-Bonus, bei einem Sieg +20 für alle mit mind. 3 richtigen (höchstens 5 Klassenspiele pro Tag).'],
 };
 const QM = { classes: null, units: null, parts: null, token: null, st: null, timer: 0, tick: 0, end: 0, start: 0, req: 0, total: null, heal: 0, rage: false };
@@ -179,7 +180,8 @@ const qmsg = (e) => {
   if (/BAD_KIND/.test(m)) return 'Bitte Spiel und Boss-Stärke wählen.';
   if (/BAD_UNIT/.test(m)) return 'Diese Unité passt nicht zum Band der Klasse.';
   if (/BATTLE_GONE/.test(m)) return 'Der Raum ist schon gestartet oder geschlossen.';
-  if (/PGRST202|teacher_quest/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
+  if (/TOO_FEW_WORDS/.test(m)) return 'Dafür gibt es zu wenige Wörter (mindestens 16). Bitte mehr Wörter wählen.';
+  if (/PGRST202|teacher_quest|teacher_bingo/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
   return 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.';
 };
 
@@ -194,7 +196,7 @@ function setView(v) {
   $('#btn-quest').textContent = v === 'quest' ? '📊 Aktivität' : '🎮 Mit der Klasse';
   $('#btn-quest').className = `btn ${v === 'quest' ? 'btn-ghost' : 'btn-duel'}`;
   $('#btn-worlds').textContent = v === 'worlds' ? '📊 Aktivität' : '🌍 Welten';
-  if (v !== 'quest') stopQuestPoll();
+  if (v !== 'quest') { stopQuestPoll(); stopBingo(); }
 }
 async function loadLists() {
   if (QM.units) return;
@@ -214,8 +216,12 @@ async function showQuest(on) {
       if (error) throw error;
       if (data) QM.token = data.token;
     }
+    if (!QM.token && !BG.token) {
+      const { data, error } = await sb.rpc('teacher_bingo_find', { p_code: code });
+      if (!error && data) BG.token = data.token;
+    }
   } catch (err) { $('#tq-err').textContent = qmsg(err); }
-  if (QM.token) startQuestPoll(); else renderQuestSetup();
+  if (QM.token) startQuestPoll(); else if (BG.token) startBingo(); else renderQuestSetup();
 }
 
 function fillQuestForm() {
@@ -243,6 +249,8 @@ function fillKind() {
   $('#tq-setup-title').textContent = SETUP[k][0];
   $('#tq-setup-text').textContent = SETUP[k][1];
   $('#tq-rate-field').hidden = k !== 'boss';
+  $('#tq-min-field').hidden = k === 'bingo';
+  $('#tq-open').textContent = k === 'bingo' ? 'Bingo starten' : 'Raum öffnen';
 }
 $('#tq-kind').onchange = fillKind;
 fillKind();
@@ -257,6 +265,7 @@ function renderQuestSetup() {
 $('#tq-open').onclick = async () => {
   const seq = $('#tq-unit').value, part = $('#tq-part').value;
   $('#tq-err').textContent = '';
+  if ($('#tq-kind').value === 'bingo') return openBingo(seq, part);
   $('#tq-open').disabled = true;
   const { data, error } = await sb.rpc('teacher_quest_open', {
     p_code: code, p_class: +$('#tq-class').value, p_minutes: +$('#tq-min').value, p_seq: seq ? +seq : null, p_part: part || null,
@@ -441,6 +450,130 @@ $('#tq-actions').onclick = async (e) => {
   if (!QM.timer) startQuestPoll(); else pollQuest();
 };
 $('#btn-quest').onclick = () => showQuest($('#quest').hidden);
+
+/* =====================================================================
+   Bingo mit der Klasse: Wörter aufrufen (anzeigen und vorlesen), Gewinner sehen
+   ===================================================================== */
+const BG = { token: null, st: null, timer: 0, req: 0, showDe: false, lastCalled: -1 };
+const Voice = {
+  v: null,
+  pick() {
+    const vs = window.speechSynthesis?.getVoices() || [];
+    this.v = vs.find((x) => /^fr(-|_)FR/i.test(x.lang) && /google|amélie|thomas|audrey|marie/i.test(x.name))
+      || vs.find((x) => /^fr(-|_)FR/i.test(x.lang)) || vs.find((x) => /^fr/i.test(x.lang)) || null;
+  },
+  say(text) {
+    if (!window.speechSynthesis || !text) return;
+    if (!this.v) this.pick();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/\s*\([^)]*\)/g, '').replace(/\bqc\b/g, 'quelque chose').replace(/\bqn\b/g, "quelqu'un").replace(/\//g, ', '));
+    u.lang = 'fr-FR';
+    if (this.v) u.voice = this.v;
+    u.rate = 0.85;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  },
+};
+window.speechSynthesis?.addEventListener?.('voiceschanged', () => Voice.pick());
+
+async function openBingo(seq, part) {
+  $('#tq-open').disabled = true;
+  const { data, error } = await sb.rpc('teacher_bingo_open', {
+    p_code: code, p_class: +$('#tq-class').value, p_seq: seq ? +seq : null, p_part: part || null,
+  });
+  $('#tq-open').disabled = false;
+  if (error) { $('#tq-err').textContent = qmsg(error); return; }
+  BG.token = data.token;
+  BG.lastCalled = -1;
+  startBingo();
+}
+function startBingo() {
+  stopBingo();
+  pollBingo();
+  BG.timer = setInterval(pollBingo, 3000);
+}
+function stopBingo() { clearInterval(BG.timer); BG.timer = 0; }
+async function pollBingo(data) {
+  if (!data) {
+    const id = ++BG.req, token = BG.token;
+    const r = await sb.rpc('teacher_bingo_state', { p_token: token });
+    if (id !== BG.req || token !== BG.token) return;
+    if (r.error) { $('#tq-sub').textContent = qmsg(r.error); return; }
+    data = r.data;
+  }
+  BG.st = data;
+  if (data.status === 'finished') stopBingo();
+  renderBingoLive();
+}
+function renderBingoLive() {
+  const st = BG.st;
+  if (!st) return;
+  $('#tq-setup').hidden = true;
+  $('#tq-live').hidden = false;
+  $('#tq-clock').textContent = st.status === 'finished' ? 'Fini !' : `${st.called} / ${st.total}`;
+  $('#tq-clock').className = `tq-clock ${st.status === 'finished' ? 'done' : ''}`;
+  $('#tq-kicker').textContent = `Klasse ${st.class_name} · 🎯 Bingo · ${st.players} ${st.players === 1 ? 'Karte' : 'Karten'} im Spiel`;
+  const cur = st.calls[st.called - 1];
+  const fresh = st.called !== BG.lastCalled;
+  BG.lastCalled = st.called;
+  if (st.status === 'finished') {
+    $('#tq-title').textContent = st.winners.length ? `🏆 Bingo für ${st.winners[0].name}!` : 'Bingo beendet';
+    $('#tq-sub').textContent = `${st.called} Wörter aufgerufen`;
+  } else if (!st.called) {
+    $('#tq-title').textContent = 'Holt euch eure Bingo-Karte!';
+    $('#tq-sub').innerHTML = 'Vokabelduell öffnen → <b>🎲 Jeux</b> → bei „Bingo“ auf <b>🎯 Mitspielen</b> tippen. Dann das erste Wort aufrufen.';
+  } else {
+    $('#tq-title').textContent = 'Wer hat das Wort auf der Karte?';
+    $('#tq-sub').textContent = st.winners.length ? `${st.winners.length} × Bingo – das Spiel läuft weiter, bis Sie es beenden.` : 'Tippt das deutsche Wort auf eurer Karte an.';
+  }
+  $('#tq-board').innerHTML = `
+    ${cur ? `<div class="bg-word ${fresh ? 'fresh' : ''}">
+      <small>Wort ${st.called} von ${st.total}</small>
+      <b lang="fr">${esc(cur.fr)}</b>
+      <span class="bg-de" ${BG.showDe ? '' : 'hidden'}>${esc(cur.de)}</span>
+    </div>` : ''}
+    ${st.winners.length ? `<ol class="bg-win">${st.winners.map((w) => `<li>${['🥇', '🥈', '🥉'][w.place - 1] || `${w.place}.`} <b>${esc(w.name)}</b></li>`).join('')}</ol>` : ''}
+    ${st.called > 1 ? `<details class="bg-calls"><summary>Schon aufgerufen (${st.called - 1})</summary><ol>${st.calls.slice(0, -1).reverse().map((c) => `<li><b lang="fr">${esc(c.fr)}</b> – ${esc(c.de)}</li>`).join('')}</ol></details>` : ''}`;
+  $('#tq-feed').innerHTML = '';
+  if (st.status === 'finished') {
+    $('#tq-actions').innerHTML = '<button class="btn btn-duel btn-xl" data-b="new">Neues Bingo</button><button class="btn btn-ghost" data-b="full">Vollbild</button>';
+  } else {
+    const last = st.called >= st.total;
+    $('#tq-actions').innerHTML = `
+      <button class="btn btn-duel btn-xl" data-b="call" ${last ? 'disabled' : ''}>${st.called ? (last ? 'Alle Wörter aufgerufen' : 'Nächstes Wort ▶') : 'Erstes Wort ▶'}</button>
+      ${cur ? '<button class="btn btn-ghost" data-b="say">🔊 Nochmal</button><button class="btn btn-ghost" data-b="de">Deutsch ' + (BG.showDe ? 'verbergen' : 'zeigen') + '</button>' : ''}
+      <button class="btn btn-ghost" data-b="full">Vollbild</button><button class="btn btn-ghost" data-b="end">Beenden</button>`;
+  }
+  if (fresh && cur && st.status !== 'finished') Voice.say(cur.fr);
+}
+$('#tq-actions').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-b]');
+  if (!b) return;
+  const act = b.dataset.b;
+  if (act === 'full') { if (document.fullscreenElement) document.exitFullscreen?.(); else $('#quest').requestFullscreen?.().catch(() => {}); return; }
+  if (act === 'say') { Voice.say(BG.st?.calls[BG.st.called - 1]?.fr); return; }
+  if (act === 'de') { BG.showDe = !BG.showDe; renderBingoLive(); return; }
+  if (act === 'new') { BG.token = null; BG.st = null; renderQuestSetup(); return; }
+  if (act === 'end' && !confirm('Bingo jetzt beenden?')) return;
+  b.disabled = true;
+  if (act === 'call') {
+    const { data, error } = await sb.rpc('teacher_bingo_call', { p_token: BG.token });
+    if (error) { b.disabled = false; $('#tq-sub').textContent = qmsg(error); return; }
+    BG.req++;
+    pollBingo(data);
+    return;
+  }
+  if (act === 'end') {
+    const { error } = await sb.rpc('teacher_bingo_close', { p_token: BG.token });
+    if (error) { b.disabled = false; $('#tq-sub').textContent = qmsg(error); return; }
+    pollBingo();
+  }
+});
+// Leertaste / Pfeil rechts am Beamer: nächstes Wort
+document.addEventListener('keydown', (e) => {
+  if (!BG.st || BG.st.status !== 'running' || $('#quest').hidden || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return;
+  if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); $('#tq-actions [data-b="call"]:not(:disabled)')?.click(); }
+});
+
 
 /* =====================================================================
    Vokabelwelten: Einstellungen je Klasse, Fortschritt und häufige Fehler (teacher_world in schema.sql)

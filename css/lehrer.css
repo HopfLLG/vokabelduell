@@ -125,3 +125,17 @@
 .tw-bar .tw-k { border-radius: 0; width: auto; }
 .tw-k.uebung { background: var(--s-uebung); } .tw-k.sicher { background: var(--s-sicher); } .tw-k.faellig { background: var(--s-faellig); }
 .tw .t-table th { padding: 10px 8px; font-size: .82rem; font-weight: 800; color: var(--ink-2); }
+
+/* Bingo am Beamer */
+.bg-word { margin: 10px auto 18px; max-width: 760px; padding: 28px 24px 30px; border-radius: 28px; background: #fff; box-shadow: 0 24px 60px -30px rgba(60,70,130,.45); text-align: center; display: grid; gap: 8px; }
+.bg-word.fresh { animation: bgIn .5s cubic-bezier(.34,1.56,.64,1); }
+@keyframes bgIn { from { opacity: 0; transform: scale(.85); } }
+.bg-word small { font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #8b8c9f; }
+.bg-word b { font-family: "Playfair Display", Georgia, serif; font-size: clamp(2.6rem, 7vw, 5.5rem); line-height: 1.05; color: #4a62c4; }
+.bg-de { font-size: 1.4rem; font-weight: 700; color: #5b5c6e; }
+.bg-win { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.bg-win li { padding: 8px 16px; border-radius: 999px; background: linear-gradient(135deg, #e2c77f, #c2a05a); color: #3b2c08; font-size: 1.15rem; }
+.bg-calls { max-width: 760px; margin: 0 auto; }
+.bg-calls summary { cursor: pointer; font-weight: 800; color: #5b5c6e; }
+.bg-calls ol { columns: 2; column-gap: 28px; margin: 10px 0 0; padding-left: 22px; }
+.bg-calls li { break-inside: avoid; margin: 2px 0; }
