@@ -1049,3 +1049,60 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
   .wnode.here .wn-ring, .w-feedback, .w-input.ko { animation: none; }
   .w-progress i { transition: none; }
 }
+
+/* ---------- Rucksack (Vokabelwelten, nur Aussehen) ---------- */
+.world-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: flex-end; }
+.btn-backpack { padding: 8px 14px; font-size: .92rem; }
+.w-buddy { font-size: 2rem; line-height: 1; margin-left: auto; margin-right: 4px; }
+.w-buddy[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .w-buddy { animation: buddy 2.4s ease-in-out infinite; } }
+@keyframes buddy { 50% { transform: translateY(-4px) rotate(-4deg); } }
+.wn-buddy { font-size: 1.05rem; }
+.w-unlock { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 8px 14px; margin: 10px auto 0;
+  border-radius: 999px; background: linear-gradient(100deg, #fff3d6, #e9e3ff); font-weight: 700; width: fit-content; max-width: 100%; }
+
+.bp { display: grid; gap: 12px; text-align: left; }
+.bp-head { display: flex; gap: 12px; align-items: center; }
+.bp-head h2 { margin: 0; }
+.bp-head p { margin: 2px 0 0; }
+.bp-ic { font-size: 2.4rem; }
+.bp-prog { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; font-size: .88rem; color: var(--ink-2); font-weight: 700; }
+.bp-prog b { color: var(--ink); }
+.bp-tabs { flex-wrap: wrap; justify-content: center; border-radius: 20px; }
+.bp-sub { margin: -4px 0 0; text-align: center; }
+.bp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.bp-item { display: grid; justify-items: center; gap: 4px; padding: 12px 8px; border-radius: var(--radius-s); background: var(--card);
+  border: 2px solid var(--line); text-align: center; cursor: pointer; transition: transform .12s, border-color .12s; }
+.bp-item:hover { transform: translateY(-2px); }
+.bp-item:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
+.bp-item.on { border-color: var(--bleu); background: linear-gradient(180deg, #fff, #eef1ff); }
+.bp-item.locked { opacity: .55; cursor: help; }
+.bp-item b { font-size: .9rem; }
+.bp-item small { font-size: .74rem; color: var(--ink-2); font-weight: 700; }
+.bp-item.on small { color: var(--bleu-d); }
+.bp-icon { width: 54px; height: 54px; display: grid; place-items: center; font-size: 1.9rem; border-radius: 14px; background: #f2f3f8; }
+
+/* Kartenrahmen um die Aufgabe (und als Vorschau im Rucksack) */
+#w-card[data-frame="tricolore"], .bp-icon.fr-tricolore { border: 3px solid transparent;
+  background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(90deg, #3a5bd9 33%, #fff 33% 66%, #e0475e 66%) border-box; }
+#w-card[data-frame="dentelle"], .bp-icon.fr-dentelle { outline: 2px dashed #e7a3b3; outline-offset: -8px; }
+#w-card[data-frame="etoiles"], .bp-icon.fr-etoiles { box-shadow: 0 0 0 3px #f3d27a, 0 0 22px rgba(243,210,122,.55), var(--shadow); }
+#w-card[data-frame="or"], .bp-icon.fr-or { border: 3px solid transparent;
+  background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #f6e3a1, #c2a05a, #f6e3a1, #a8823a) border-box; }
+
+/* Hintergrund während der Runde (und als Vorschau) */
+#v-world[data-bg="aube"], .bp-icon.bg-aube { background: linear-gradient(180deg, #ffe2c7, #fbd3e0 55%, #e6e4ff); }
+#v-world[data-bg="lavande"], .bp-icon.bg-lavande { background: linear-gradient(180deg, #ece4ff, #f7f0ff 60%, #e7f0ff); }
+#v-world[data-bg="mer"], .bp-icon.bg-mer { background: linear-gradient(180deg, #dff3ff, #c9e8f7 60%, #b7dcef); }
+#v-world[data-bg="nuit"], .bp-icon.bg-nuit { background: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%) 0 0 / 90px 90px,
+  radial-gradient(1.5px 1.5px at 70% 60%, #fff 50%, transparent 51%) 0 0 / 130px 130px, linear-gradient(180deg, #1d2350, #34306b); }
+#v-world[data-bg="nuit"] .w-title, #v-world[data-bg="nuit"] .q-count, #v-world[data-bg="nuit"] #btn-world-pause { color: #eef0ff; }
+#v-world[data-bg="nuit"] .w-title small { color: #c9cdf2; }
+#v-world[data-bg] { min-height: 100dvh; }
+
+/* Serien-Effekt */
+.w-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 3; }
+.w-burst span { position: absolute; font-size: 1.6rem; transform: translate(-50%, -50%); opacity: 0;
+  animation: burst .95s var(--ease-out) var(--d) forwards; }
+@keyframes burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.1); } }

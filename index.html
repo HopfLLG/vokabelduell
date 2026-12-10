@@ -186,10 +186,13 @@
                 <h2>Vokabelwelten</h2>
                 <p class="muted small">Allein üben, Ort für Ort. Was du noch nicht sicher kannst, kommt öfter dran – sichere Wörter später zur Wiederholung.</p>
               </div>
-              <div class="seg small" id="world-n" role="group" aria-label="Aufgaben pro Runde">
-                <button class="seg-btn" data-n="5">5</button>
-                <button class="seg-btn is-on" data-n="10">10</button>
-                <button class="seg-btn" data-n="15">15 Aufgaben</button>
+              <div class="world-tools">
+                <div class="seg small" id="world-n" role="group" aria-label="Aufgaben pro Runde">
+                  <button class="seg-btn" data-n="5">5</button>
+                  <button class="seg-btn is-on" data-n="10">10</button>
+                  <button class="seg-btn" data-n="15">15 Aufgaben</button>
+                </div>
+                <button class="btn btn-ghost btn-backpack" id="btn-backpack">🎒 Rucksack</button>
               </div>
             </div>
             <div class="world-resume" id="world-resume" hidden></div>
@@ -361,6 +364,7 @@
       <div class="duel world">
         <div class="w-head">
           <div class="w-title"><small id="w-place"></small><b id="w-station"></b></div>
+          <span class="w-buddy" id="w-buddy" aria-hidden="true" hidden></span>
           <div class="w-stats">
             <span class="w-stat" title="richtig"><b id="w-right">0</b><small>richtig</small></span>
             <span class="w-stat" id="w-combo-box" title="richtig in Folge"><b id="w-combo">0</b><small>in Folge</small></span>

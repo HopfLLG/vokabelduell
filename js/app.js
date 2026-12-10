@@ -117,6 +117,8 @@ const ERR = {
   STATION_SOON: 'Diese Station kommt bald.',
   BAD_STATION: 'Diese Station gibt es nicht.',
   EXAM_LOCKED: 'Die Prüfung ist frei, sobald du hier je einen Stern im Marktplatz und in der Wortschmiede hast.',
+  ITEM_LOCKED: 'Das ist noch nicht freigeschaltet.',
+  BAD_ITEM: 'Das gibt es im Rucksack nicht.',
   WORLDS_OFF: 'Die Vokabelwelten sind für deine Klasse gerade ausgeschaltet.',
   STATION_OFF: 'Diese Station hat deine Lehrkraft gerade ausgeschaltet.',
   NO_AUDIO: 'Dein Gerät kann gerade nichts auf Französisch vorlesen – die Hörhöhle geht hier leider nicht.',
@@ -2900,6 +2902,80 @@ const worldCfg = () => WORLD.map?.settings || { enabled: true, stations: PLAYABL
 const stationOn = (k) => worldCfg().stations.includes(k) && (k !== 'schnell' || worldCfg().timer);
 const stationsOn = () => PLAYABLE.filter(stationOn);
 const roundN = () => worldCfg().n || WORLD.n;
+
+/* ---------- Rucksack: kosmetische Belohnungen (Katalog und Bedingungen kommen vom Server) ---------- */
+const LOOK_KINDS = [['companion', 'Begleiter', 'läuft mit dir durch die Welten'], ['frame', 'Kartenrahmen', 'um jede Aufgabe'],
+  ['bg', 'Hintergrund', 'während der Runde'], ['effect', 'Serien-Effekt', 'bei 5, 10, 15 … richtigen in Folge']];
+const NEED = { stars: ['Stern', 'Sterne'], sicher: ['sicheres Wort', 'sichere Wörter'], exams: ['bestandene Prüfung', 'bestandene Prüfungen'] };
+const BURST = { etincelles: ['✨', '⭐'], coeurs: ['💖', '💕'], croissants: ['🥐', '🥖'], feux: ['🎆', '🎇', '✨'] };
+const look = () => WORLD.map?.look || { wear: { companion: 'none', frame: 'simple', bg: 'classique', effect: 'etincelles' }, progress: {}, catalog: [] };
+const lookItem = (kind, id) => look().catalog.find((x) => x.kind === kind && x.id === id);
+const isUnlocked = (x, pr = look().progress) => !x.need || (pr[x.need] || 0) >= x.n;
+const buddy = () => { const c = look().wear.companion; return c && c !== 'none' ? lookItem('companion', c)?.icon || '' : ''; };
+const unlockedIds = () => new Set(look().catalog.filter((x) => isUnlocked(x)).map((x) => `${x.kind}/${x.id}`));
+
+// Aussehen der Runde: Hintergrund, Kartenrahmen, Begleiter
+function applyLook() {
+  const w = look().wear;
+  $('#v-world').dataset.bg = w.bg;
+  $('#w-card').dataset.frame = w.frame;
+  $('#w-buddy').textContent = buddy();
+  $('#w-buddy').hidden = !buddy();
+}
+// kurzer Effekt bei einer Serie (nicht bei „Bewegung reduzieren“ und nicht bei „Keine Effekte“)
+function lookBurst() {
+  const icons = BURST[look().wear.effect];
+  if (!icons || reduceMotion) return;
+  const box = document.createElement('div');
+  box.className = 'w-burst';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2, d = 70 + (i % 3) * 30;
+    return `<span style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px;--d:${(i % 4) * 40}ms">${icons[i % icons.length]}</span>`;
+  }).join('');
+  $('#w-card').append(box);
+  setTimeout(() => box.remove(), 1300);
+}
+
+function openBackpack(kind = 'companion') {
+  const L = look(), pr = L.progress || {};
+  const items = L.catalog.filter((x) => x.kind === kind);
+  const m = openModal(`
+    <div class="bp">
+      <div class="bp-head"><span class="bp-ic" aria-hidden="true">🎒</span>
+        <div><h2>Dein Rucksack</h2><p class="muted small">Nur fürs Aussehen – freigeschaltet durch das, was du gelernt hast.</p></div></div>
+      <p class="bp-prog"><span>★ <b>${pr.stars || 0}</b> Sterne</span><span>✅ <b>${pr.sicher || 0}</b> sichere Wörter</span><span>🏆 <b>${pr.exams || 0}</b> Prüfungen</span></p>
+      <div class="seg small bp-tabs" role="tablist">${LOOK_KINDS.map(([k, n]) => `<button class="seg-btn ${k === kind ? 'is-on' : ''}" role="tab" aria-selected="${k === kind}" data-kind="${k}">${n}</button>`).join('')}</div>
+      <p class="muted small bp-sub">${LOOK_KINDS.find(([k]) => k === kind)[2]}</p>
+      <div class="bp-grid">${items.map((x) => {
+        const open = isUnlocked(x, pr), on = L.wear[kind] === x.id;
+        const left = open ? 0 : x.n - (pr[x.need] || 0);
+        return `<button class="bp-item ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-item="${x.id}" ${open ? '' : 'aria-disabled="true"'}
+                  aria-pressed="${on}" aria-label="${esc(x.name)}${open ? (on ? ', angezogen' : '') : `, gesperrt: noch ${left} ${NEED[x.need][left === 1 ? 0 : 1]}`}">
+          <span class="bp-icon ${kind === 'frame' ? `fr-${x.id}` : kind === 'bg' ? `bg-${x.id}` : ''}" aria-hidden="true">${open ? x.icon : '🔒'}</span>
+          <b>${esc(x.name)}</b>
+          <small>${on ? '✓ angezogen' : open ? 'antippen' : `noch ${left} ${NEED[x.need][left === 1 ? 0 : 1]}`}</small>
+        </button>`;
+      }).join('')}</div>
+      <div class="actions single"><button class="link-btn" data-x>Schließen</button></div>
+    </div>`);
+  m.onclick = async (e) => {
+    if (e.target.closest('[data-x]')) { closeModal(); return; }
+    const t = e.target.closest('[data-kind]');
+    if (t) { openBackpack(t.dataset.kind); return; }
+    const b = e.target.closest('[data-item]');
+    if (!b || b.classList.contains('on')) return;
+    if (b.classList.contains('locked')) { toast(`🔒 ${b.querySelector('small').textContent} – dann gehört es dir.`, 2500); return; }
+    b.disabled = true;
+    try {
+      const r = await rpc('world_wear', { p_kind: kind, p_item: b.dataset.item });
+      WORLD.map.look = r;
+      Sound.play('tap');
+      renderWorldMap();
+      openBackpack(kind);
+    } catch (err) { b.disabled = false; toast(worldErr(err), 3500); }
+  };
+}
 const WORLD_THEME = {
   1: { name: 'Le Village', icon: '🥐', nodes: ['🏡', '🥖', '🧀', '🚲', '🌻', '🎪', '🐓'] },
   2: { name: 'La Côte', icon: '⛵', nodes: ['🐚', '🏖️', '⚓', '🦀', '🌊', '🐬'] },
@@ -3016,7 +3092,7 @@ function renderWorldMap() {
             <span class="wn-txt"><b>${esc(unitShort(u))}</b>
               ${u.open ? `<small class="wn-stars" aria-label="Sterne: ${stationsOn().map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${stationsOn().map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>noch nicht dran</small>'}
               ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} zum Wiederholen</small>` : ''}
-              ${here ? '<small class="wn-here">📍 Hier seid ihr</small>' : ''}</span>
+              ${here ? `<small class="wn-here">📍 Hier seid ihr${buddy() ? ` <span class="wn-buddy">${buddy()}</span>` : ''}</small>` : ''}</span>
           </button></li>`;
       }).join('')}</ol></details>`;
   }).join('');
@@ -3080,6 +3156,7 @@ function playWorld(id, info) {
   $('#w-count').textContent = '';
   $('#w-prompt').textContent = '…';
   $('#w-feedback').hidden = true;
+  applyLook();
   $('#w-accents').innerHTML = ACCENTS.map((c) => `<button type="button" class="w-acc" data-c="${c}" tabindex="-1" lang="fr">${c}</button>`).join('');
   worldNext();
 }
@@ -3224,6 +3301,7 @@ function showWorldFeedback(q, r) {
     <div class="wf-foot">${move}<button type="button" class="btn btn-primary" id="w-next">${r.done ? 'Zum Ergebnis' : 'Weiter'} →</button></div>`;
   fb.hidden = false;
   if (ok) Sound.play(r.combo > 0 && r.combo % 5 === 0 ? 'combo' : 'right', r.combo);
+  if (ok && r.combo > 0 && r.combo % 5 === 0 && !r.repeat) lookBurst();
   else Sound.play(almost ? 'tap' : 'wrong');
   $('#w-next').focus({ preventScroll: true });
   fb.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -3274,7 +3352,16 @@ async function endWorld() {
   S.world = null;
   setPresence('idle');
   renderMe();
+  const had = unlockedIds();
   showWorldResult(res, before);
+  // neu im Rucksack? (Karte neu laden, dann vergleichen)
+  await loadWorldMap();
+  const fresh = look().catalog.filter((x) => isUnlocked(x) && !had.has(`${x.kind}/${x.id}`));
+  if (fresh.length && document.body.dataset.view === 'result') {
+    $('#result-hero').insertAdjacentHTML('beforeend', `<p class="w-unlock">🎒 Neu im Rucksack: ${fresh.map((x) => `<b>${x.icon} ${esc(x.name)}</b>`).join(', ')}
+      <button class="link-btn" data-bp="${fresh[0].kind}">Anschauen</button></p>`);
+    $('#result-hero [data-bp]').onclick = (e) => openBackpack(e.target.dataset.bp);
+  }
 }
 
 function showWorldResult(r, before) {
@@ -3328,6 +3415,7 @@ $('#world-map').addEventListener('click', (e) => {
   const b = e.target.closest('.wnode');
   if (b) { Sound.play('tap'); openWorldPlace(+b.dataset.seq); }
 });
+$('#btn-backpack').addEventListener('click', () => { Sound.play('tap'); openBackpack(); });
 $('#world-focus').addEventListener('click', (e) => {
   const b = e.target.closest('[data-focus]');
   if (b) { Sound.play('tap'); openWorldPlace(+b.dataset.focus); }
