@@ -813,3 +813,65 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 @media (prefers-reduced-motion: reduce) {
   .chest, .chest .c-lid, .chest.picked:not(.open), .br-row.teacher, .qg-gold.up, .qg-gold.down { animation: none; transition: none; }
 }
+
+/* =========================================================
+   Punkte pro Wort und Tag begrenzt · „Üb mal was anderes“
+   ========================================================= */
+.pill.soft.q-bonus { background: rgba(139,140,159,.14); color: var(--ink-2); }
+.focus-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: .86rem; color: var(--ink-2); }
+.focus-bar { width: 90px; height: 7px; border-radius: 999px; background: rgba(194,160,90,.2); overflow: hidden; flex: none; }
+.focus-bar i { display: block; height: 100%; transform-origin: left; border-radius: inherit; background: linear-gradient(90deg, #ecc85e, var(--or-d)); }
+.focus-line.done b { color: #23795a; }
+.focus-line .link-btn { padding: 0; }
+.vary { display: grid; gap: 12px; }
+.vary p { margin: 0; }
+.vary-list { display: grid; gap: 8px; }
+.vary-item { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; text-align: left; padding: 10px 14px; border-radius: 16px;
+  background: #fff; border: 1.5px solid var(--line); transition: transform .16s var(--ease-out), border-color .2s; }
+.vary-item span:last-child { display: grid; min-width: 0; }
+.vary-item small { color: var(--muted); font-weight: 700; font-size: .8rem; }
+@media (hover: hover) { .vary-item:hover { border-color: var(--bleu-2); transform: translateY(-2px); } }
+.vary-item:active { transform: scale(.98); }
+.vary-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; background: var(--bleu-soft); }
+.vary-mix { padding: 10px 12px; border-radius: 14px; background: rgba(232,214,166,.35); font-size: .88rem; color: var(--ink-2); }
+.vary-mix.ok { background: rgba(58,165,125,.12); color: #23795a; }
+
+/* =========================================================
+   Le Boss: die ganze Klasse gegen einen Endgegner
+   ========================================================= */
+.boss { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; padding: 12px 16px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(95,121,219,.12), rgba(255,255,255,.8) 60%); border: 1px solid rgba(255,255,255,.9); box-shadow: var(--shadow-s);
+  transition: background .4s, box-shadow .4s; }
+.boss[hidden] { display: none; }
+.boss-fig { position: relative; }
+.boss-icon { display: block; font-size: 3.2rem; line-height: 1; filter: drop-shadow(0 6px 8px rgba(60,70,130,.25)); }
+.boss-icon.hit { animation: bossHit .4s ease; }
+.boss-icon.healed { animation: bossHeal .6s var(--ease-spring); }
+@keyframes bossHit { 20% { transform: translateX(-5px) rotate(-8deg) scale(.92); filter: brightness(1.6); } 50% { transform: translateX(5px) rotate(6deg); } }
+@keyframes bossHeal { 40% { transform: scale(1.18); filter: drop-shadow(0 0 10px rgba(58,165,125,.8)); } }
+.boss-pop { position: absolute; left: 50%; top: 0; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: 1.3rem; color: var(--bad);
+  white-space: nowrap; animation: floatUp 1s var(--ease-out) forwards; }
+.boss-pop.heal { color: var(--good); }
+.boss-info { display: grid; gap: 4px; min-width: 0; }
+.boss-name { font-family: var(--display); font-style: italic; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-hp { height: 14px; border-radius: 999px; background: rgba(208,86,110,.14); overflow: hidden; }
+.boss-hp i { display: block; height: 100%; border-radius: inherit; transform-origin: left; background: linear-gradient(90deg, #3aa57d, #6cc59d);
+  transition: transform .6s var(--ease-out), background .4s; }
+.boss-hp i.mid { background: linear-gradient(90deg, #d9a93c, #ecc85e); }
+.boss-hp i.low { background: linear-gradient(90deg, var(--bad), #e98a9d); }
+.boss-hp-text { font-weight: 800; color: var(--ink-2); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.boss-alert { grid-column: 1 / -1; margin: 0; min-height: 0; font-weight: 900; font-size: .92rem; text-align: center; border-radius: 12px; }
+.boss-alert:empty { display: none; }
+.boss-alert.warn { color: var(--or-d); padding: 4px 10px; background: rgba(232,214,166,.4); }
+.boss-alert.on { color: #fff; padding: 6px 10px; background: linear-gradient(135deg, var(--bad), #b8405a); animation: bossBeat 1s ease-in-out infinite; }
+@keyframes bossBeat { 50% { transform: scale(1.03); } }
+#v-quest.rage .boss { background: linear-gradient(135deg, rgba(208,86,110,.22), rgba(255,255,255,.8) 65%); box-shadow: 0 0 0 3px rgba(208,86,110,.35), var(--shadow-s); }
+#v-quest.rage .q-card { box-shadow: 0 0 0 3px rgba(208,86,110,.3), var(--shadow); }
+#v-quest.is-boss .qg-gold .coin { display: none; }
+#v-quest.is-boss .qg-gold { background: linear-gradient(135deg, #fde9ee, #fff 70%); border-color: rgba(208,86,110,.35); }
+#v-quest.is-boss .qg-gold b { color: #a8324b; }
+.qg-place.hot b { color: #c2506b; }
+.br-row.boss-row .teacher-av { font-size: 1.4rem; }
+.boss-res-head { margin: 0 0 8px; }
+@media (max-width: 560px) { .boss { padding: 10px 12px; } .boss-icon { font-size: 2.6rem; } }
+@media (prefers-reduced-motion: reduce) { .boss-icon.hit, .boss-icon.healed, .boss-alert.on { animation: none; } }

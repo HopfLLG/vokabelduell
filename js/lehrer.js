@@ -82,7 +82,7 @@ function render() {
       <td>${p.streak}</td><td>${p.mastered}</td><td>${p.points}</td>
     </tr>${open === p.id ? `<tr class="t-detail"><td colspan="${COLS.length}">
       <p><b>${LEVELS[p.level]}</b> · dabei seit ${date(p.since)} · längste Serie: ${p.best_streak} ${p.best_streak === 1 ? 'Tag' : 'Tage'}</p>
-      <p>In ${days} Tagen: ${p.duels} ${p.duels === 1 ? 'Duell' : 'Duelle'}, ${p.battles} Blitz-Battle${p.battles === 1 ? '' : 's'}, ${p.runs} Blitz-Runde${p.runs === 1 ? '' : 'n'} allein, ${p.quests || 0} Schatzsuche${p.quests === 1 ? '' : 'n'}</p>
+      <p>In ${days} Tagen: ${p.duels} ${p.duels === 1 ? 'Duell' : 'Duelle'}, ${p.battles} Blitz-Battle${p.battles === 1 ? '' : 's'}, ${p.runs} Blitz-Runde${p.runs === 1 ? '' : 'n'} allein, ${p.quests || 0} Schatzsuche${p.quests === 1 ? '' : 'n'} oder Boss-Kämpfe</p>
       <p>${p.hard.length ? `Oft falsch: ${p.hard.map((w) => `<b lang="fr">${esc(w.fr)}</b> (${esc(w.de)}, ${w.ko}×)`).join(' · ')}` : 'Noch keine falschen Antworten.'}</p>
     </td></tr>` : ''}`).join('') || `<tr><td class="l" colspan="${COLS.length}">In dieser Klasse ist noch niemand angemeldet.</td></tr>`;
 
@@ -136,10 +136,27 @@ $('#tbody').onclick = (e) => {
 };
 
 /* =====================================================================
-   Chasse au trésor mit der ganzen Klasse (z. B. am Beamer)
+   Spiele mit der ganzen Klasse (z. B. am Beamer): Chasse au trésor oder Le Boss
    Öffnen/Wiederfinden mit dem Lehrer-Passwort, danach mit dem geheimen Raum-Schlüssel.
    ===================================================================== */
-const QM = { classes: null, units: null, parts: null, token: null, st: null, timer: 0, tick: 0, end: 0, start: 0, req: 0 };
+// Le Boss: Namen und Angriffszeiten müssen zu js/app.js (BOSSES, bossRage) und schema.sql (boss_rage) passen
+const BOSSES = [
+  { icon: '🐉', name: 'Le Dragon de la Seine' },
+  { icon: '👹', name: "L'Ogre des Ardennes" },
+  { icon: '🐙', name: 'La Pieuvre de Marseille' },
+  { icon: '🧌', name: 'Le Troll des Catacombes' },
+  { icon: '🦖', name: 'Le Dino du Louvre' },
+];
+const bossOf = (id) => BOSSES[Number(id) % BOSSES.length];
+const bossRage = (elapsed) => {
+  const s = elapsed >= 0 ? elapsed % 60 : -1;
+  return { on: s >= 45, warn: s >= 40 && s < 45, left: s >= 45 ? Math.ceil(60 - s) : s >= 40 ? Math.ceil(45 - s) : 0 };
+};
+const SETUP = {
+  treasure: ['💰 Chasse au trésor mit der Klasse', 'Alle aus der Klasse spielen gleichzeitig (bis 40). Jede richtige Antwort öffnet eine Schatztruhe: Gold, ×2, ×3, Verlust, Gold klauen oder tauschen. Am Ende gewinnt, wer am meisten Gold hat. Punkte wie im Blitz-Battle (Wort-Bonus + Platz-Bonus, höchstens 5 Klassenspiele pro Tag).'],
+  boss: ['🐉 Le Boss: alle gegen einen', 'Die ganze Klasse kämpft gemeinsam gegen einen Endgegner am Beamer. Jede richtige Antwort trifft ihn (ab 5 in Folge doppelt, ab 10 dreifach). Jede Minute greift er 15 Sekunden lang an: Dann heilt ihn jede falsche Antwort. Seine Lebenspunkte richten sich nach Klassengröße, Dauer und Stärke. Punkte: Wort-Bonus, bei einem Sieg +20 für alle mit mind. 3 richtigen (höchstens 5 Klassenspiele pro Tag).'],
+};
+const QM = { classes: null, units: null, parts: null, token: null, st: null, timer: 0, tick: 0, end: 0, start: 0, req: 0, total: null, heal: 0, rage: false };
 const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Approches', V: 'Vocabulaire', '*': 'ganze Unité' };
 const unitShort = (u) => (u.unit === 0 ? "C'est parti" : u.band === 4 && u.unit >= 4 ? `Module ${'ABCD'[u.unit - 4]}` : `Unité ${u.unit}`);
 const unitLong = (seq) => { const u = QM.units?.find((x) => x.seq === seq); return u ? `À plus! ${u.band} · ${unitShort(u)}` : ''; };
@@ -151,12 +168,15 @@ const QEV = {
   double: (e) => `✨ ${e.actor}: Gold ×2 (+${gold(e.amount)})`,
   triple: (e) => `🌟 ${e.actor}: Gold ×3 (+${gold(e.amount)})`,
   lose: (e) => `💸 ${e.actor} verliert ${gold(e.amount)} Gold`,
+  fire: (e) => `🔥 ${e.actor}: 10 in Folge – dreifacher Schaden!`,
+  kill: (e) => `⚔️ ${e.actor} landet den letzten Treffer!`,
 };
 const qmsg = (e) => {
   const m = `${e?.code || ''} ${e?.message || e}`;
   if (/BAD_TEACHER/.test(m)) return 'Das Passwort stimmt nicht (oder der Raum gehört nicht zu dieser Sitzung).';
   if (/TOO_FEW/.test(m)) return 'Es müssen mindestens 2 Leute dabei sein.';
   if (/BAD_TEST/.test(m)) return 'Dieser Teil hat zu wenige Wörter.';
+  if (/BAD_KIND/.test(m)) return 'Bitte Spiel und Boss-Stärke wählen.';
   if (/BAD_UNIT/.test(m)) return 'Diese Unité passt nicht zum Band der Klasse.';
   if (/BATTLE_GONE/.test(m)) return 'Der Raum ist schon gestartet oder geschlossen.';
   if (/PGRST202|teacher_quest/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
@@ -168,8 +188,8 @@ async function showQuest(on) {
   $('#quest').hidden = !on;
   $('#btn-reload').hidden = on;
   $('#stamp').hidden = on;
-  $('#t-title').textContent = on ? 'Chasse au trésor' : 'Aktivität';
-  $('#btn-quest').textContent = on ? '📊 Aktivität' : '💰 Schatzsuche';
+  $('#t-title').textContent = on ? 'Mit der Klasse' : 'Aktivität';
+  $('#btn-quest').textContent = on ? '📊 Aktivität' : '🎮 Mit der Klasse';
   $('#btn-quest').className = `btn ${on ? 'btn-ghost' : 'btn-duel'}`;
   if (!on) { stopQuestPoll(); return; }
   try {
@@ -208,6 +228,14 @@ function fillParts() {
 }
 $('#tq-class').onchange = fillUnits;
 $('#tq-unit').onchange = fillParts;
+function fillKind() {
+  const k = $('#tq-kind').value;
+  $('#tq-setup-title').textContent = SETUP[k][0];
+  $('#tq-setup-text').textContent = SETUP[k][1];
+  $('#tq-rate-field').hidden = k !== 'boss';
+}
+$('#tq-kind').onchange = fillKind;
+fillKind();
 
 function renderQuestSetup() {
   stopQuestPoll();
@@ -222,10 +250,12 @@ $('#tq-open').onclick = async () => {
   $('#tq-open').disabled = true;
   const { data, error } = await sb.rpc('teacher_quest_open', {
     p_code: code, p_class: +$('#tq-class').value, p_minutes: +$('#tq-min').value, p_seq: seq ? +seq : null, p_part: part || null,
+    p_kind: $('#tq-kind').value, p_rate: $('#tq-kind').value === 'boss' ? +$('#tq-rate').value : null,
   });
   $('#tq-open').disabled = false;
   if (error) { $('#tq-err').textContent = qmsg(error); return; }
   QM.token = data.token;
+  QM.total = null;
   startQuestPoll();
 };
 
@@ -271,6 +301,7 @@ function renderQuestLive() {
   if (!st) return;
   $('#tq-setup').hidden = true;
   $('#tq-live').hidden = false;
+  if (st.kind === 'boss') { renderBossLive(st); renderClock(); return; }
   const ps = st.players || [];
   $('#tq-kicker').textContent = `Klasse ${st.class_name} · ${st.minutes} Minuten · ${questWords(st)}`;
   if (st.status === 'open') {
@@ -298,15 +329,89 @@ function renderQuestLive() {
   }
   renderClock();
 }
+/* ---------- Le Boss am Beamer ---------- */
+const RATE_NAME = { 6: 'leicht', 9: 'mittel', 12: 'schwer' };
+function bossStage(st) {
+  if (!$('#tb-boss')) {
+    $('#tq-board').innerHTML = `
+      <div class="tb" id="tb-boss">
+        <div class="tb-fig"><span class="tb-icon" id="tb-icon" aria-hidden="true"></span></div>
+        <div class="tb-main">
+          <div class="tb-hp" aria-hidden="true"><i id="tb-bar"></i></div>
+          <div class="tb-nums"><b id="tb-hp"></b><span id="tb-stats"></span></div>
+          <p class="tb-alert" id="tb-alert"></p>
+        </div>
+      </div>
+      <div id="tb-heroes"></div>`;
+    QM.total = null;
+  }
+  const ps = st.players || [];
+  const dmg = ps.reduce((s, p) => s + p.gold, 0), heal = ps.reduce((s, p) => s + (p.heal || 0), 0);
+  const total = dmg - heal, max = st.boss_hp || 0;
+  const hp = Math.max(0, max - total), share = max ? hp / max : 1;
+  $('#tb-icon').textContent = bossOf(st.id).icon;
+  $('#tb-bar').style.transform = `scaleX(${share})`;
+  $('#tb-bar').className = share < 0.25 ? 'low' : share < 0.5 ? 'mid' : '';
+  $('#tb-hp').textContent = max ? `${gold(hp)} / ${gold(max)} PV` : 'Lebenspunkte: je mehr mitmachen, desto stärker';
+  const right = ps.reduce((s, p) => s + p.correct, 0);
+  $('#tb-stats').textContent = max ? `${right} Treffer${heal ? ` · ${gold(heal)} geheilt 💚` : ''}` : '';
+  // Treffer oder Heilung seit der letzten Abfrage: Boss zuckt
+  if (QM.total != null && total !== QM.total) {
+    const ic = $('#tb-icon');
+    ic.classList.remove('hit', 'healed'); void ic.offsetWidth;
+    ic.classList.add(total > QM.total ? 'hit' : 'healed');
+  }
+  QM.total = total;
+  return ps;
+}
+function renderBossLive(st) {
+  const boss = bossOf(st.id);
+  const ps = bossStage(st);
+  $('#tq-kicker').textContent = `Klasse ${st.class_name} · ${st.minutes} Minuten · Stärke ${RATE_NAME[st.boss_rate] || ''} · ${questWords(st)}`;
+  if (st.status === 'open') {
+    $('#tq-title').textContent = `${boss.name} wartet auf euch!`;
+    $('#tq-sub').innerHTML = 'Vokabelduell öffnen → <b>Arena</b> → bei „Le Boss“ auf <b>⚔️ Mitkämpfen</b> tippen.';
+    $('#tb-heroes').innerHTML = `<div class="tq-joined">${ps.map((p) => `<span class="tq-chip" style="--h:${p.hue ?? 220}">${esc(p.name)}</span>`).join('')
+      || '<p class="muted">Noch niemand da …</p>'}</div><p class="tq-count">${ps.length} dabei</p>`;
+    $('#tq-feed').innerHTML = '';
+    $('#tq-actions').innerHTML = `<button class="btn btn-duel btn-xl" data-q="start" ${ps.length < 2 ? 'disabled' : ''}>⚔️ Kampf starten${ps.length >= 2 ? ` (${ps.length})` : ''}</button>
+      <button class="btn btn-ghost" data-q="full">Vollbild</button><button class="btn btn-ghost" data-q="close">Raum schließen</button>`;
+  } else if (st.status === 'running') {
+    $('#tq-title').textContent = boss.name;
+    $('#tq-sub').textContent = `${ps.length} Heldinnen und Helden kämpfen`;
+    $('#tb-heroes').innerHTML = rankList(ps.slice(0, 10), false);
+    $('#tq-feed').innerHTML = (st.events || []).slice(0, 4).map((e) => `<li>${esc((QEV[e.kind] || (() => ''))(e))}</li>`).join('');
+    if (!$('#tq-actions [data-q="end"]')) $('#tq-actions').innerHTML = '<button class="btn btn-ghost" data-q="full">Vollbild</button><button class="btn btn-ghost" data-q="end">Vorzeitig beenden</button>';
+  } else {
+    $('#tq-title').textContent = st.boss_won ? `🏆 Victoire ! ${boss.name} ist besiegt!` : `${boss.icon} ${boss.name} a gagné …`;
+    $('#tq-sub').textContent = st.boss_won ? 'Bravo, la classe ! Alle mit mind. 3 richtigen bekommen +20 Punkte.' : 'Knapp! Nächstes Mal schafft ihr es.';
+    $('#tb-heroes').innerHTML = rankList(ps, true);
+    $('#tq-feed').innerHTML = '';
+    $('#tq-actions').innerHTML = '<button class="btn btn-duel btn-xl" data-q="new">Neue Runde</button><button class="btn btn-ghost" data-q="full">Vollbild</button>';
+  }
+  $('#quest').classList.toggle('boss-won', st.status === 'finished' && !!st.boss_won);
+}
+// Angriff des Bosses am Beamer (wird mit der Uhr alle 250 ms aufgerufen)
+function bossAlert(st, left) {
+  const al = $('#tb-alert');
+  if (!al) return;
+  const r = st.status === 'running' && left != null ? bossRage(st.minutes * 60 - left) : { on: false, warn: false };
+  $('#quest').classList.toggle('rage', r.on);
+  al.className = `tb-alert ${r.on ? 'on' : r.warn ? 'warn' : ''}`;
+  al.textContent = r.on ? `⚠️ Le boss attaque ! Noch ${r.left} s – jeder Fehler heilt ihn!` : r.warn ? `Achtung, gleich greift der Boss an … ${r.left}` : '';
+}
+
 function renderClock() {
   const st = QM.st, el = $('#tq-clock');
+  if (st?.kind !== 'boss' || st.status !== 'running') $('#quest').classList.remove('rage');
   if (!st || st.status === 'open') { el.textContent = ''; el.className = 'tq-clock'; return; }
-  if (st.status === 'finished') { el.textContent = 'Fini !'; el.className = 'tq-clock done'; return; }
+  if (st.status === 'finished') { el.textContent = st.kind === 'boss' && st.boss_won ? 'Victoire !' : 'Fini !'; el.className = 'tq-clock done'; if (st.kind === 'boss') bossAlert(st, null); return; }
   const now = performance.now();
   if (now < QM.start) { el.textContent = `Start in ${Math.ceil((QM.start - now) / 1000)}`; el.className = 'tq-clock soon'; return; }
   const left = Math.max(0, (QM.end - now) / 1000);
   el.textContent = mmss(Math.ceil(left));
   el.className = `tq-clock ${left < 20 ? 'hurry' : ''}`;
+  if (st.kind === 'boss') bossAlert(st, left);
 }
 
 $('#tq-actions').onclick = async (e) => {
@@ -317,7 +422,7 @@ $('#tq-actions').onclick = async (e) => {
     if (document.fullscreenElement) document.exitFullscreen?.(); else $('#quest').requestFullscreen?.().catch(() => {});
     return;
   }
-  if (act === 'new') { QM.token = null; renderQuestSetup(); return; }
+  if (act === 'new') { QM.token = null; $('#quest').classList.remove('rage', 'boss-won'); renderQuestSetup(); return; }
   if (act === 'end' && !confirm('Runde jetzt beenden? Sie wird ganz normal ausgewertet.')) return;
   b.disabled = true;
   const fn = act === 'start' ? 'teacher_quest_start' : 'teacher_quest_close';

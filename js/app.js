@@ -11,7 +11,9 @@ const Q_COUNT = 10;
 const CHALLENGE_SECS = 45;
 const BLITZ_SECS = 60;    // Blitz-Runde und Blitz-Battle
 const MASTER = 3;         // so oft richtig ⇒ Wort ist "sicher"
-const VOLET_MIN = 5;      // Volets mit weniger Wörtern zählen nicht für den Erfolg "Volet complet"
+const VOLET_MIN = 5;
+const WORD_DAY_MAX = 3;   // so oft pro Tag bringt ein Wort Punkte (muss mit word_fresh in schema.sql übereinstimmen)
+const MIX_BONUS = 10;     // Abwechslungs-Bonus (muss mit mix_bonus in schema.sql übereinstimmen)      // Volets mit weniger Wörtern zählen nicht für den Erfolg "Volet complet"
 
 const LEVELS = [
   { min: 0,    name: 'Baguette',      icon: '🥖', c: ['#e3b27a', '#8a5a2b'] },
@@ -57,6 +59,7 @@ const ACH = [
   { id: 'volet',    icon: '🎯', name: 'Volet complet',        desc: 'Alle Wörter eines Volets sicher',         val: () => S.groupsDone, goal: 1 },
   { id: 'battle',   icon: '👑', name: 'Numéro un',            desc: 'Einen Blitz-Battle gewonnen',             val: (m) => m.battle_wins, goal: 1 },
   { id: 'quest',    icon: '💰', name: 'Chasseur de trésor',   desc: 'Eine Chasse au trésor gewonnen',          val: (m) => m.quest_wins, goal: 1 },
+  { id: 'boss',     icon: '🐉', name: 'Chevalier',            desc: 'Mit der Klasse einen Boss besiegt',       val: (m) => m.boss_wins, goal: 1 },
   { id: 'duels25',  icon: '🤺', name: 'Mousquetaire',         desc: '25 Duelle gespielt',                      val: (m) => m.duels, goal: 25 },
   { id: 'serie7',   icon: '🌪️', name: 'Imbattable',           desc: '7 Siege in Folge',                        val: (m) => m.best_streak, goal: 7 },
   { id: 'volt',     icon: '🎆', name: "Feu d'artifice",       desc: '500 Punkte in einer Blitz-Runde',         val: (m) => m.blitz_best, goal: 500 },
@@ -64,6 +67,21 @@ const ACH = [
   { id: 'words250', icon: '📚', name: 'Dictionnaire vivant',  desc: '250 Wörter sicher',                       val: (m) => m.mastered, goal: 250 },
   { id: 'legend',   icon: '🌟', name: 'Légende',              desc: 'Niveau Légende erreicht',                 val: (m) => m.points, goal: 4000 },
 ];
+
+// Le Boss: Endgegner für die ganze Klasse (Namen müssen zu js/lehrer.js -> BOSSES passen)
+const BOSSES = [
+  { icon: '🐉', name: 'Le Dragon de la Seine' },
+  { icon: '👹', name: "L'Ogre des Ardennes" },
+  { icon: '🐙', name: 'La Pieuvre de Marseille' },
+  { icon: '🧌', name: 'Le Troll des Catacombes' },
+  { icon: '🦖', name: 'Le Dino du Louvre' },
+];
+const bossOf = (id) => BOSSES[Number(id) % BOSSES.length];
+// Greift der Boss an? In jeder Minute die Sekunden 45–59 (wie boss_rage in schema.sql). warn: 5 Sekunden vorher
+const bossRage = (elapsed) => {
+  const s = elapsed >= 0 ? elapsed % 60 : -1;
+  return { on: s >= 45, warn: s >= 40 && s < 45, left: s >= 45 ? Math.ceil(60 - s) : s >= 40 ? Math.ceil(45 - s) : 0 };
+};
 
 const ERR = {
   NO_HEAL: 'Du hast gerade keinen Heiler oder nichts zum Zurückholen.',
@@ -127,7 +145,7 @@ const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 const S = {
   me: null, classes: [], units: [], parts: [], players: new Map(), online: new Map(),
   scope: 'class', board: 'class', blitzScope: 'class', tab: 'arena', out: null, incoming: null, duel: null,
-  run: null, room: null, quest: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
+  run: null, room: null, quest: null, focus: null, battles: [], quests: [], lobbyChan: null, dbChan: null, coll: null, groupsDone: 0,
 };
 const busy = () => !!(S.duel || S.out || S.run || S.room || S.quest);
 
@@ -198,6 +216,21 @@ const testLabel = (seq, part) => `${unitLong(seq)} · ${PART_NAME[part] || part}
 const inTest = (p) => p?.test_seq != null;
 const sameTest = (a, b) => (a?.test_seq ?? null) === (b?.test_seq ?? null) && (a?.test_part ?? null) === (b?.test_part ?? null);
 const className = (id) => S.classes.find((c) => c.id === id)?.name || '';
+
+/* ---------- Punkte pro Wort und Tag begrenzt ---------- */
+// richtige Antworten dieser Runde, davon ohne Punkte (Wort heute schon 3× richtig)
+const RT = { correct: 0, unpaid: 0 };
+const resetTally = () => { RT.correct = 0; RT.unpaid = 0; };
+function tally(r) {
+  if (!r?.correct) return;
+  RT.correct++;
+  if (r.paid === false) RT.unpaid++;
+}
+// Kennzeichen an der Frage: Bonuswort (⭐) oder „heute schon 3× richtig“ (0 P.)
+function bonusTag(q, long = false) {
+  if (q.fresh === false) return ` <span class="pill soft q-bonus" title="Dieses Wort hattest du heute schon ${WORD_DAY_MAX}× richtig">0 P. · heute schon ${WORD_DAY_MAX}×</span>`;
+  return q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ${long ? `Bonuswort +${q.bonus}` : `×${q.bonus}`}</span>` : '';
+}
 
 function animateNumber(el, from, to, dur = 900, fmt = (n) => n) {
   if (reduceMotion || from === to) { el.textContent = fmt(to); return; }
@@ -509,6 +542,7 @@ async function enterLobby() {
   subscribeLobby();
   checkPendingIncoming().finally(() => setTimeout(remindStreak, 900));
   loadCollection().then(() => { renderBadges(); checkAchievements(true); });
+  loadFocus();
   loadBattles();
   clearInterval(S.battlePoll);
   S.battlePoll = setInterval(() => { if (!busy()) loadBattles(); }, 20000);
@@ -565,7 +599,10 @@ function bindLobbyUI() {
     if (b) challenge(b.dataset.challenge);
     if (e.target.closest('[data-blitz]')) startBlitz();
   };
-  $('#test-banner').onclick = (e) => { if (e.target.closest('[data-test-off]')) saveTest(null, null); };
+  $('#test-banner').onclick = (e) => {
+    if (e.target.closest('[data-test-off]')) saveTest(null, null);
+    if (e.target.closest('[data-vary]')) openVaryModal(false);
+  };
   $('#battle-card').onclick = (e) => {
     const b = e.target.closest('[data-battle]');
     if (b) joinBattle(+b.dataset.battle);
@@ -753,7 +790,7 @@ function renderArena() {
   const elsewhere = others.filter((p) => !sameTest(p, S.me) && S.online.get(p.id)).length;
   $('#arena-title').textContent = testing ? 'Wer übt für denselben Test?' : 'Wen forderst du heraus?';
   $('#test-banner').hidden = !testing;
-  if (testing) $('#test-banner').innerHTML = `📝 <b>Testtraining:</b> ${esc(testLabel(S.me.test_seq, S.me.test_part))} – du triffst nur auf Leute, die dasselbe Volet üben. <button class="link-btn" data-test-off>Testtraining beenden</button>`;
+  if (testing) $('#test-banner').innerHTML = `📝 <b>Testtraining:</b> ${esc(testLabel(S.me.test_seq, S.me.test_part))} – du triffst nur auf Leute, die dasselbe Volet üben. <button class="link-btn" data-test-off>Testtraining beenden</button>${focusLine()}`;
   const status = (p) => S.online.get(p.id);
   list.sort((a, b) => {
     const sa = status(a) ? (status(a) === 'idle' ? 0 : 1) : 2;
@@ -889,7 +926,13 @@ async function renderHistory() {
   box.innerHTML = '<p class="muted">Lade…</p>';
   try {
     const h = await rpc('my_history');
-    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'blitz' ? `
+    box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'quest' && r.game === 'boss' ? `
+      <div class="h-row">
+        <span class="h-res quest">${r.won ? '🏆' : bossOf(r.id).icon}</span>
+        <div><b>Le Boss · ${r.won ? 'besiegt!' : 'entkommen'}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(bossOf(r.id).name)} · ${r.correct} richtig${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.gold} Schaden</span>
+        <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
+      </div>` : r.kind === 'blitz' ? `
       <div class="h-row">
         <span class="h-res blitz">⚡</span>
         <div><b>Blitz-Runde · ${r.correct} richtig</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · beste Combo ${r.best}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
@@ -1041,8 +1084,72 @@ async function saveTest(seq, part) {
     renderMe();
     renderLists();
     Sound.play(seq == null ? 'tap' : 'go');
+    loadFocus();
     toast(seq == null ? 'Testtraining beendet – du bist wieder in der normalen Arena.' : `📝 Testtraining: ${testLabel(seq, part)}`);
   } catch (e) { toast(errText(e)); }
+}
+
+/* ---------- „Üb mal was anderes“ ----------
+   Pro Wort gibt es höchstens 3× am Tag Punkte. Bringt eine Runde überwiegend Wörter ohne Punkte,
+   schlägt das Spiel andere Volets bzw. eine ältere Unité zum Auffrischen vor (my_focus in schema.sql). */
+async function loadFocus() {
+  if (!S.me) return null;
+  try { S.focus = await rpc('my_focus'); } catch { S.focus = null; }   // ältere Datenbank: einfach nichts anzeigen
+  if (!busy()) renderArena();
+  return S.focus;
+}
+const mixSince = (before) => (S.me.mix_day === todayISO() && before.mix_day !== todayISO() ? MIX_BONUS : 0);
+const varyKey = () => `vd-vary-${S.me.id}`;
+const varyScope = () => `${todayISO()}|${S.me.test_seq ?? ''}|${S.me.test_part ?? ''}`;
+// nach einer Runde: mindestens 4 richtige, davon die Hälfte ohne Punkte – höchstens einmal pro Tag und Modus
+const needVary = () => RT.correct >= 4 && RT.unpaid * 2 >= RT.correct && localStorage.getItem(varyKey()) !== varyScope();
+
+// Zeile im Testtraining-Banner: wie viele Wörter des Volets bringen heute noch Punkte?
+function focusLine() {
+  const sc = S.focus?.scope;
+  if (!sc?.words || !inTest(S.me)) return '';
+  const frac = sc.open / sc.words;
+  return `<div class="focus-line ${frac <= 0.3 ? 'done' : ''}">
+    <span class="focus-bar"><i style="transform:scaleX(${Math.max(0.02, frac)})"></i></span>
+    <span>Heute noch Punkte für <b>${sc.open}</b> von ${sc.words} Wörtern</span>
+    ${frac <= 0.3 ? '<b>💪 Sitzt für heute!</b> <button class="link-btn" data-vary>Üb mal was anderes</button>' : ''}
+  </div>`;
+}
+
+async function openVaryModal(auto) {
+  if (auto) localStorage.setItem(varyKey(), varyScope());
+  const f = (await loadFocus()) || S.focus || {};
+  const testing = inTest(S.me);
+  const sc = f.scope;
+  const label = (x) => (x.part === '*' ? `${unitLong(x.seq)} (ganze Unité)` : `${unitLong(x.seq)} · ${PART_NAME[x.part] || x.part}`);
+  const items = (f.suggest || []).map((x) => `
+    <button class="vary-item" data-seq="${x.seq}" data-part="${esc(x.part)}">
+      <span class="vary-ic">${x.kind === 'refresh' ? '🔁' : '📘'}</span>
+      <span><b>${x.kind === 'refresh' ? `${esc(unitLong(x.seq))} auffrischen` : esc(label(x))}</b>
+        <small>${x.kind === 'refresh' && x.stale ? `${x.stale} Wörter lange nicht gesehen · ` : ''}${x.stable} von ${x.words} sicher · ${x.open} bringen heute Punkte</small></span>
+    </button>`);
+  if (testing) {
+    items.push(`<button class="vary-item" data-normal>
+      <span class="vary-ic">🎲</span><span><b>Normales Training</b><small>alles bis ${esc(unitLong(S.me.unit_seq))} gemischt</small></span></button>`);
+  }
+  const mix = f.mix || {};
+  const m = openModal(`
+    <div class="vary">
+      <h2>💪 ${auto ? 'Das sitzt für heute!' : 'Üb mal was anderes'}</h2>
+      <p class="muted">${auto ? `Viele dieser Wörter hattest du heute schon ${WORD_DAY_MAX}× richtig – dafür gibt es heute keine Punkte mehr. ` : ''}Für jedes Wort gibt es pro Tag höchstens ${WORD_DAY_MAX}× Punkte. Morgen zählen sie wieder.
+        ${testing && sc?.words ? `<br>In deinem Volet bringen heute noch <b>${sc.open} von ${sc.words}</b> Wörtern Punkte.` : ''}</p>
+      <div class="vary-list">${items.join('') || '<p class="muted">Gerade gibt es keinen Vorschlag – morgen zählen alle Wörter wieder.</p>'}</div>
+      <p class="vary-mix ${mix.done ? 'ok' : ''}">🎨 <b>Abwechslungs-Bonus:</b> ${mix.done
+    ? `heute schon geschafft (+${MIX_BONUS}) ✓`
+    : `In 2 verschiedenen Volets je 10 richtige Antworten ⇒ +${MIX_BONUS} Punkte. Heute: ${Math.min(2, mix.groups || 0)} von 2.`}</p>
+      <div class="actions single"><button class="btn btn-ghost" data-x>Später</button></div>
+    </div>`);
+  m.onclick = (e) => {
+    if (e.target.closest('[data-x]')) { closeModal(); return; }
+    if (e.target.closest('[data-normal]')) { saveTest(null, null); return; }
+    const b = e.target.closest('[data-seq]');
+    if (b) saveTest(+b.dataset.seq, b.dataset.part);
+  };
 }
 
 function openTestModal() {
@@ -1297,6 +1404,7 @@ function onIncoming(row) {
    Duell
    ===================================================================== */
 async function startDuel(duelId, { resume = false } = {}) {
+  if (!resume) resetTally();
   if (S.duel?.id === duelId) return;
   closeModal();
   S.out = null; S.incoming = null;
@@ -1412,8 +1520,7 @@ async function nextQuestion() {
   if (q.done) return showWaiting();
   D.q = q;
   D.locked = false;
-  $('#q-count').innerHTML = `${q.idx + 1} / ${Q_COUNT}` +
-    (q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} Bonuswort +${q.bonus}</span>` : '');
+  $('#q-count').innerHTML = `${q.idx + 1} / ${Q_COUNT}` + bonusTag(q, true);
   $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
   const card = $('#q-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
@@ -1447,6 +1554,7 @@ async function answer(choice) {
     D.locked = false;
     return nextQuestion();
   }
+  tally(r);
   btns.forEach((b, i) => {
     if (i === r.correct_index) b.classList.add('right');
     else if (i === choice) b.classList.add('wrong');
@@ -1593,6 +1701,9 @@ function pointsCard(before, delta, notes) {
   const L = LEVELS[lvlAfter], next = LEVELS[lvlAfter + 1];
   const boost = boostSince(before), days = S.me.day_streak;
   if (boost) notes.push(`🎁 dazu +${boost} Serien-Booster (${days} Tage am Stück)`);
+  const mix = mixSince(before);
+  if (mix) notes.push(`🎨 dazu +${MIX_BONUS} Abwechslungs-Bonus`);
+  if (RT.unpaid) notes.push(`${RT.unpaid} von ${RT.correct} richtigen Wörtern hattest du heute schon ${WORD_DAY_MAX}× – dafür gab es keine Punkte`);
   const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
   $('#result-points').innerHTML = `
     <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
@@ -1612,10 +1723,12 @@ function pointsCard(before, delta, notes) {
 
 // Nach dem Ergebnis: erst Niveau-Aufstieg, dann neue Erfolge – nacheinander
 function afterResult(queue) {
+  loadFocus();
   loadCollection().then(() => {
     const fresh = checkAchievements();
     const q = [...queue];
     if (fresh?.length) q.push(() => showAchievements(fresh));
+    if (needVary()) q.push(() => openVaryModal(true));   // zuletzt: öffnet erst nach dem Laden der Vorschläge
     const runNext = () => {
       const f = q.shift(); if (!f) return;
       f();
@@ -1656,7 +1769,8 @@ async function loadBattles() {
     const freshQ = joinableQuests().find((q) => !knownBattles.has(`q${q.id}`) && q.class_id === S.me.class_id);
     if (freshQ?.by_teacher) {
       Sound.play('ping');
-      toast('💰 Deine Lehrkraft hat eine Chasse au trésor eröffnet – mach mit!', 6000);
+      toast(freshQ.kind === 'boss' ? `${bossOf(freshQ.id).icon} Deine Lehrkraft ruft zum Kampf gegen den Boss – mach mit!`
+        : '💰 Deine Lehrkraft hat eine Chasse au trésor eröffnet – mach mit!', 6000);
     } else if (fresh || freshQ) {
       Sound.play('ping');
       toast(fresh ? `⚡ ${fresh.host_name} hat einen Blitz-Battle eröffnet – mach mit!`
@@ -1832,6 +1946,7 @@ async function startBlitz() {
   closeModal();
   const R = newRun('solo');
   S.run = R;
+  resetTally();
   setPresence('duel');
   prepRunView(inTest(S.me) ? `⚡ Blitz-Runde · 📝 ${testLabel(S.me.test_seq, S.me.test_part)}` : `⚡ Blitz-Runde · bis ${unitLong(S.me.unit_seq)}`, false);
   const go = $('#blitz-go');
@@ -1851,6 +1966,7 @@ async function startBattleRun(b) {
   const R = newRun('battle', b.id);
   R.b = b;
   S.run = R;
+  resetTally();
   setPresence('duel');
   prepRunView(b.test_seq != null ? `⚡ Blitz-Battle · 📝 ${testLabel(b.test_seq, b.test_part)}` : `⚡ Blitz-Battle · bis ${unitLong(b.unit_seq)}`, true);
   R.chan = sb.channel(`live-${b.id}`)
@@ -1911,7 +2027,7 @@ async function nextBlitz() {
   if (q.wait) { await sleep(q.wait * 1000); return nextBlitz(); }
   R.end = Math.min(R.end, performance.now() + q.left * 1000 + 300);
   R.q = q; R.locked = false;
-  $('#b-count').innerHTML = `#${q.idx + 1}` + (q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ×${q.bonus}</span>` : '');
+  $('#b-count').innerHTML = `#${q.idx + 1}` + bonusTag(q);
   $('#b-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
   const card = $('#b-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
@@ -1930,6 +2046,7 @@ async function blitzAnswer(choice) {
     if (String(e.message).includes('RUN_OVER')) return endBlitz();
     toast(errText(e)); R.locked = false; return nextBlitz();
   }
+  tally(r);
   if (S.run !== R) return;
   btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
   const fp = document.createElement('div');
@@ -2109,7 +2226,13 @@ function renderQuests() {
   const box = $('#quest-list');
   if (!box || !S.me) return;
   const rooms = joinableQuests();
-  box.innerHTML = rooms.map((q) => (q.by_teacher ? `
+  box.innerHTML = rooms.map((q) => (q.by_teacher && q.kind === 'boss' ? `
+    <div class="br-row teacher boss-row">
+      <span class="avatar teacher-av" aria-hidden="true">${bossOf(q.id).icon}</span>
+      <span class="br-who"><b>Le Boss:</b> ${esc(bossOf(q.id).name)} – die ganze Klasse kämpft zusammen
+        <small>${q.members.length} dabei · ${q.minutes} Minuten</small></span>
+      <button class="btn-challenge gold" data-quest="${q.id}">⚔️ Mitkämpfen</button>
+    </div>` : q.by_teacher ? `
     <div class="br-row teacher">
       <span class="avatar teacher-av" aria-hidden="true">🎓</span>
       <span class="br-who"><b>Deine Lehrkraft</b> lädt die ganze Klasse ein
@@ -2159,6 +2282,7 @@ function questWords(b) {
 function renderQuestRoom(b, ps) {
   const isHost = b.host === S.me.id;
   const host = ps.find((p) => p.player_id === b.host);
+  if (b.kind === 'boss') return renderBossRoom(b, ps);
   $('#room-kicker').textContent = b.by_teacher ? 'Chasse au trésor · mit der ganzen Klasse' : 'Chasse au trésor · Warteraum';
   $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} Minuten`;
   $('#room-players').innerHTML = ps.map((p) => `
@@ -2177,6 +2301,57 @@ function renderQuestRoom(b, ps) {
     st.disabled = true;
     try { await rpc('quest_start', { p_quest: b.id }); refreshRoom(); } catch (e) { toast(errText(e)); st.disabled = false; }
   };
+}
+
+/* ---------- Le Boss: die ganze Klasse gegen einen Endgegner (nur Lehrer-Raum) ----------
+   Läuft über die Schatzsuche-Technik; „gold“ ist hier der Schaden. Schaden und Heilung rechnet der Server
+   (quest_answer in schema.sql). BOSSES und bossRage stehen oben bei ACH. */
+function renderBossRoom(b, ps) {
+  const boss = bossOf(b.id);
+  $('#room-kicker').textContent = `${boss.icon} Le Boss · mit der ganzen Klasse`;
+  $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} Minuten`;
+  $('#room-players').innerHTML = ps.map((p) => `
+    <div class="rp ${p.player_id === S.me.id ? 'me' : ''}">${avatar({ name: p.name, hue: p.hue })}<b>${esc(p.name)}</b></div>`).join('');
+  $('#room-count').textContent = `${ps.length} von max. 40 dabei`;
+  $('#room-actions').innerHTML = `<div class="room-wait"><div class="logo-mark"></div><span>Warte, bis <b>deine Lehrkraft</b> den Kampf startet…</span></div>`;
+  $('#room-hint').innerHTML = `Ihr kämpft <b>alle zusammen</b> gegen <b>${esc(boss.name)}</b>. Jede richtige Antwort trifft ihn,
+    ab 5 richtigen in Folge doppelt, ab 10 dreifach. Jede Minute <b>greift er 15 Sekunden lang an</b>: Dann heilt ihn jede falsche Antwort.
+    Schafft ihr es, bevor die Zeit um ist?`;
+}
+
+function renderBoss(R) {
+  const hp = Math.max(0, (R.b.boss_hp || 0) - R.total);
+  const share = R.b.boss_hp ? hp / R.b.boss_hp : 1;
+  $('#qg-boss-bar').style.transform = `scaleX(${share})`;
+  $('#qg-boss-bar').className = share < 0.25 ? 'low' : share < 0.5 ? 'mid' : '';
+  $('#qg-boss-hp').textContent = `${fmtGold(hp)} / ${fmtGold(R.b.boss_hp)} PV`;
+}
+function bossHit(R, dmg, heal) {
+  const icon = $('#qg-boss-icon');
+  const pop = document.createElement('span');
+  pop.className = `boss-pop ${heal ? 'heal' : ''}`;
+  pop.textContent = heal ? `+${heal} 💚` : `−${dmg}`;
+  icon.parentElement.append(pop);
+  setTimeout(() => pop.remove(), 1000);
+  icon.classList.remove('hit', 'healed'); void icon.offsetWidth; icon.classList.add(heal ? 'healed' : 'hit');
+}
+function renderCombo(R) {
+  const el = $('#qg-place');
+  el.textContent = R.combo ? `${R.combo}${R.combo >= 10 ? ' 🔥' : R.combo >= 5 ? ' ⚡' : ''}` : '0';
+  el.parentElement.classList.toggle('hot', R.combo >= 5);
+}
+// Angriffs-Anzeige, jede Bildschirm-Sekunde aufgerufen
+function bossClock(R, left) {
+  const st = bossRage(R.b.minutes * 60 - left);
+  const was = R.rage;
+  R.rage = st.on;
+  $('#v-quest').classList.toggle('rage', st.on);
+  const al = $('#qg-boss-alert');
+  al.className = `boss-alert ${st.on ? 'on' : st.warn ? 'warn' : ''}`;
+  al.textContent = st.on ? `⚠️ Le boss attaque ! Noch ${st.left} s: Jeder Fehler heilt ihn!`
+    : st.warn ? `Achtung, gleich greift der Boss an … ${st.left}` : '';
+  if (st.on && !was) { Sound.play('lose'); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+  if (!st.on && was) Sound.play('right');
 }
 
 /* ---------- Spiel ---------- */
@@ -2202,14 +2377,30 @@ const syncClock = (R, left) => { if (left != null) R.end = performance.now() + l
 
 async function startQuestRun(b) {
   const R = { id: b.id, b, gold: 0, end: 0, sec: -1, over: false, locked: true, busy: false, stage: null, q: null, pending: null,
-    targetsShown: false, raf: 0, live: new Map(), events: [], lastEv: 0, syncAt: 0, chan: null, poll: null };
+    targetsShown: false, raf: 0, live: new Map(), events: [], lastEv: 0, syncAt: 0, chan: null, poll: null,
+    boss: b.kind === 'boss', total: 0, myHeal: 0, combo: 0, rage: false };
   S.quest = R;
+  resetTally();
   setPresence('duel');
   show('quest');
+  const view = $('#v-quest');
+  view.classList.toggle('is-boss', R.boss);
+  view.classList.remove('rage');
+  $('#qg-boss').hidden = !R.boss;
+  $('#qg-goldbox small').textContent = R.boss ? 'Dein Schaden' : 'Dein Gold';
+  $('.qg-place small').textContent = R.boss ? 'Combo' : 'Platz';
+  $('#btn-quest-stop').textContent = R.boss ? 'Kampf verlassen' : 'Schatzsuche verlassen';
   $('#qg-tag').textContent = `${b.by_teacher ? '🎓 Mit der Klasse · ' : ''}${questWords(b)}`;
   $('#qg-gold').textContent = '0';
   $('#qg-time').textContent = mmss(b.minutes * 60);
   $('#qg-place').textContent = '–';
+  if (R.boss) {
+    $('#qg-boss-icon').textContent = bossOf(b.id).icon;
+    $('#qg-boss-name').textContent = bossOf(b.id).name;
+    $('#qg-boss-alert').textContent = '';
+    renderBoss(R);
+    renderCombo(R);
+  }
   $('#qg-live').innerHTML = '';
   $('#qg-feed').innerHTML = '';
   $('#qg-prompt').textContent = '';
@@ -2257,6 +2448,7 @@ function runQuestClock(R) {
       R.sec = sec;
       $('#qg-time').textContent = mmss(sec);
       $('#v-quest').classList.toggle('hurry', left < 20);
+      if (R.boss) bossClock(R, left);
     }
     if (left <= 0) { endQuest(); return; }
     R.raf = requestAnimationFrame(tick);
@@ -2269,6 +2461,7 @@ function applyQuestStep(R, q) {
   syncClock(R, q.left);
   R.syncAt = performance.now();
   setGold(R, q.gold);
+  if (R.boss && q.combo != null) { R.combo = q.combo; renderCombo(R); }
   if (q.phase === 'chest') return showChests(R);
   if (q.phase === 'target') return showTargets(R, q.pending);
   showQuestion(R, q);
@@ -2286,7 +2479,7 @@ async function questStep() {
 function showQuestion(R, q) {
   R.q = q;
   questStage('q');
-  $('#qg-count').innerHTML = `#${q.idx + 1}` + (q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ×${q.bonus}</span>` : '');
+  $('#qg-count').innerHTML = `#${q.idx + 1}` + bonusTag(q);
   $('#qg-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
   const card = $('#qg-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
@@ -2312,10 +2505,20 @@ async function questAnswer(choice) {
   btns.forEach((b) => { b.disabled = true; });
   let r;
   try { r = await rpc('quest_answer', { p_quest: R.id, p_idx: R.q.idx, p_choice: choice }); } catch (e) { questFail(R, e); return; }
+  tally(r);
   R.busy = false; R.syncAt = performance.now();
   if (S.quest !== R) return;
   btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
   syncClock(R, r.left);
+  if (R.boss) {
+    R.combo = r.combo ?? 0;
+    renderCombo(R);
+    setGold(R, r.gold, true);
+    R.myHeal += r.heal || 0;
+    if (r.dmg || r.heal) { R.total += (r.dmg || 0) - (r.heal || 0); renderBoss(R); bossHit(R, r.dmg, r.heal); }
+    if (r.combo === 5 || r.combo === 10) Sound.play('mult', 7);
+    if (r.kill) { Sound.play('win'); confetti(); }
+  }
   if (r.correct) { Sound.play('right'); await sleep(450); } else {
     Sound.play('wrong');
     if (navigator.vibrate) navigator.vibrate(100);
@@ -2430,10 +2633,15 @@ async function pickTarget(pid) {
 async function loadQuestLive(R, silent = false) {
   const t0 = performance.now();
   const [{ data: ps }, { data: ev }] = await Promise.all([
-    sb.from('quest_players').select('player_id,name,hue,class_id,gold,correct').eq('quest_id', R.id),
+    sb.from('quest_players').select(`player_id,name,hue,class_id,gold,correct${R.boss ? ',heal' : ''}`).eq('quest_id', R.id),
     sb.from('quest_events').select('id,actor,target,kind,amount').eq('quest_id', R.id).gt('id', R.lastEv).order('id').limit(30),
   ]);
   if (S.quest !== R) return;
+  // Boss: Schaden der anderen vom Server, der eigene ist hier immer aktuell (kein Zurückspringen der Leiste)
+  if (R.boss && ps) {
+    R.total = ps.reduce((s, p) => (p.player_id === S.me.id ? s : s + p.gold - (p.heal || 0)), 0) + R.gold - R.myHeal;
+    renderBoss(R);
+  }
   // eigener Stand nur übernehmen, wenn die Abfrage nicht älter ist als die letzte eigene Aktion
   (ps || []).forEach((row) => setQuestLive(R, row, t0 >= R.syncAt));
   (ev || []).forEach((e) => onQuestEvent(R, e, silent));
@@ -2467,7 +2675,7 @@ function renderQuestLive(R) {
   if (mine) mine.gold = R.gold;
   const list = [...R.live.values()].sort((a, b) => b.gold - a.gold || b.correct - a.correct);
   const myPlace = list.findIndex((p) => p.player_id === S.me.id) + 1;
-  $('#qg-place').textContent = myPlace ? `${myPlace}/${list.length}` : '–';
+  if (!R.boss) $('#qg-place').textContent = myPlace ? `${myPlace}/${list.length}` : '–';
   const top = myPlace > 5 ? [...list.slice(0, 4), list[myPlace - 1]] : list.slice(0, 5);
   $('#qg-live').innerHTML = top.map((p) => {
     const i = list.indexOf(p);
@@ -2483,6 +2691,8 @@ const QUEST_EVENT = {
   double: (a, t, e) => `✨ ${a}: Gold ×2 (+${fmtGold(e.amount)})`,
   triple: (a, t, e) => `🌟 ${a}: Gold ×3 (+${fmtGold(e.amount)})`,
   lose: (a, t, e) => `💸 ${a} verliert ${fmtGold(e.amount)} Gold`,
+  fire: (a) => `🔥 ${a}: 10 in Folge – dreifacher Schaden!`,
+  kill: (a) => `⚔️ ${a} landet den letzten Treffer!`,
 };
 function onQuestEvent(R, e, silent = false) {
   if (S.quest !== R || !e?.id || e.id <= R.lastEv) return;
@@ -2514,7 +2724,7 @@ async function endQuest(aborted = false) {
   cancelAnimationFrame(R.raf);
   clearInterval(R.poll);
   if (R.chan) sb.removeChannel(R.chan);
-  $('#v-quest').classList.remove('hurry');
+  $('#v-quest').classList.remove('hurry', 'rage');
   $$('#qg-options .opt, #qg-chests .chest, #qg-targets .target').forEach((b) => { b.disabled = true; });
   const go = $('#quest-go');
   if (aborted) {
@@ -2531,7 +2741,7 @@ async function endQuest(aborted = false) {
   }
   $('#qg-time').textContent = '0:00';
   go.hidden = false;
-  go.innerHTML = '<span>Fini !</span>';
+  go.innerHTML = `<span>${R.boss && R.total >= (R.b.boss_hp || Infinity) ? 'Victoire !' : 'Fini !'}</span>`;
   Sound.play('tick');
   let res = null;
   for (let i = 0; i < 12 && !res; i++) {
@@ -2551,7 +2761,43 @@ async function endQuest(aborted = false) {
   showQuestResult(res, before);
 }
 
+function showBossResult(r, before) {
+  const ps = (r.players || []).map((p) => ({ ...p, name: S.players.get(p.id)?.name || hideName(p).name }));
+  const boss = bossOf(r.id);
+  const won = !!r.boss_won;
+  const mine = ps.find((p) => p.id === S.me.id) || { gold: 0, correct: 0, bonus: 0, gained: 0, heal: 0 };
+  const total = ps.reduce((s, p) => s + p.gold - (p.heal || 0), 0);
+  const left = Math.max(0, (r.boss_hp || 0) - total);
+  const hero = won ? ['🏆', 'Victoire !', `${boss.name} ist besiegt – ihr habt zusammen ${fmtGold(total)} Schaden gemacht!`]
+    : [boss.icon, `${boss.name} a gagné …`, `Nur noch ${fmtGold(left)} von ${fmtGold(r.boss_hp)} Lebenspunkten. Beim nächsten Mal schafft ihr es!`];
+  $('#result-hero').className = `result-hero ${won ? 'win' : 'loss'}`;
+  $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${esc(hero[1])}</h1><p>${esc(hero[2])}</p>`;
+  $('#result-score').className = 'card result-score battle-rank';
+  $('#result-score').innerHTML = `<p class="muted small boss-res-head">Die Heldinnen und Helden – nach Schaden</p><ol>${ps.map((p, i) => `
+    <li class="${p.id === S.me.id ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 70}ms">
+      <span class="medal">${i === 0 && p.gold > 0 ? '⚔️' : i + 1}</span>${avatar(p)}
+      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} richtig${p.heal ? ` · ${p.heal} geheilt 💚` : ''}</small></span>
+      <span class="num">${fmtGold(p.gold)}</span></li>`).join('')}</ol>`;
+  const notes = [];
+  if (mine.counted !== false) {
+    if (mine.bonus) notes.push(`+${mine.bonus} Wort-Bonus`);
+    if (won && mine.correct >= 3) notes.push('+20 Sieg-Bonus');
+    else if (won) notes.push('Sieg-Bonus gibt es ab 3 richtigen Antworten');
+  } else notes.push('Heute schon 5 Klassenspiele – dieses zählt nur noch zum Spaß.');
+  const queue = pointsCard(before, mine.gained ?? 0, notes);
+  renderReview(r.review || []);
+  $('#btn-rematch').textContent = '💰 Eigene Schatzsuche';
+  $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
+  $('#btn-rematch').onclick = () => { show('lobby'); openQuest(); };
+  show('result');
+  Sound.play(won ? 'win' : 'tap');
+  if (won) confetti();
+  afterResult(queue);
+  loadBattles();
+}
+
 function showQuestResult(r, before) {
+  if (r.kind === 'boss') return showBossResult(r, before);
   const ps = (r.players || []).map((p) => ({ ...p, name: S.players.get(p.id)?.name || hideName(p).name }));
   const n = ps.length;
   const mine = ps.find((p) => p.id === S.me.id) || { place: n, gold: 0, correct: 0, bonus: 0, gained: 0 };
@@ -2598,7 +2844,8 @@ $('#qg-targets').addEventListener('click', (e) => {
   if (b && !b.disabled) pickTarget(b.dataset.target);
 });
 $('#btn-quest-stop').addEventListener('click', () => {
-  if (!confirm('Schatzsuche wirklich verlassen? Dein Gold bleibt bis zum Ende in der Wertung – andere können dir aber noch etwas klauen.')) return;
+  if (!confirm(S.quest?.boss ? 'Kampf wirklich verlassen? Deine Klasse kämpft dann ohne dich weiter.'
+    : 'Schatzsuche wirklich verlassen? Dein Gold bleibt bis zum Ende in der Wertung – andere können dir aber noch etwas klauen.')) return;
   endQuest(true);
 });
 

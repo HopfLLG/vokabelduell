@@ -28,7 +28,7 @@
         <h1 id="t-title">Aktivität</h1>
         <div class="t-actions">
           <span class="muted small" id="stamp"></span>
-          <button class="btn btn-duel" id="btn-quest">💰 Schatzsuche</button>
+          <button class="btn btn-duel" id="btn-quest">🎮 Mit der Klasse</button>
           <button class="btn btn-ghost" id="btn-reload">Aktualisieren</button>
           <button class="btn btn-ghost" id="btn-out">Abmelden</button>
         </div>
@@ -54,12 +54,17 @@
       </section>
       </div>
 
-      <!-- Chasse au trésor mit der ganzen Klasse (z. B. am Beamer) -->
+      <!-- Spiele mit der ganzen Klasse (z. B. am Beamer): Chasse au trésor oder Le Boss -->
       <section id="quest" hidden>
         <div class="card tq-setup" id="tq-setup">
-          <h2>💰 Chasse au trésor mit der Klasse</h2>
-          <p class="muted">Alle aus der Klasse spielen gleichzeitig (bis 40). Jede richtige Antwort öffnet eine Schatztruhe: Gold, ×2, ×3, Verlust, Gold klauen oder tauschen. Am Ende gewinnt, wer am meisten Gold hat. Punkte wie im Blitz-Battle (Wort-Bonus + Platz-Bonus, höchstens 5 Runden pro Tag).</p>
+          <h2 id="tq-setup-title">💰 Chasse au trésor mit der Klasse</h2>
+          <p class="muted" id="tq-setup-text"></p>
           <div class="tq-form">
+            <label class="field"><span>Spiel</span><select id="tq-kind">
+              <option value="treasure">💰 Chasse au trésor (jeder für sich)</option>
+              <option value="boss">🐉 Le Boss (alle zusammen)</option></select></label>
+            <label class="field" id="tq-rate-field" hidden><span>Boss-Stärke</span><select id="tq-rate">
+              <option value="6">leicht</option><option value="9" selected>mittel</option><option value="12">schwer</option></select></label>
             <label class="field"><span>Klasse</span><select id="tq-class"></select></label>
             <label class="field"><span>Dauer</span><select id="tq-min">
               <option value="3">3 Minuten</option><option value="5">5 Minuten</option><option value="7" selected>7 Minuten</option>

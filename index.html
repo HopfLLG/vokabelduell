@@ -57,7 +57,7 @@
             <li><b>⚡ Blitz-Runde:</b> allein üben – 60 Sekunden, Combo, Wochen-Highscore</li>
             <li><b>👥 Blitz-Battle:</b> bis zu 8 Leute, dieselben Wörter, 60 Sekunden</li>
             <li><b>💰 Chasse au trésor:</b> richtig antworten, Schatztruhen öffnen, Gold klauen und tauschen</li>
-            <li><b>🏅 17 Erfolge</b>, eine Wörter-Sammlung und der Klassen-Cup jede Woche</li>
+            <li><b>🏅 18 Erfolge</b>, eine Wörter-Sammlung und der Klassen-Cup jede Woche</li>
           </ul>
         </div>
 
@@ -249,7 +249,8 @@
                   <li><span class="pill gold">⚡</span> <b>Blitz-Runde:</b> Wort-Bonus für jede richtige Antwort. Pro Tag zählen 20 Runden – danach nur noch für den Highscore.</li>
                   <li><span class="pill gold">👥</span> <b>Blitz-Battle:</b> Wort-Bonus für jede richtige Antwort, dazu <b>+5 für jede Person</b>, die du hinter dir lässt. Pro Tag zählen 5 Battles.</li>
                   <li><span class="pill gold">💰</span> <b>Chasse au trésor:</b> Wort-Bonus für jede richtige Antwort, dazu <b>+5 für jede Person</b>, die am Ende weniger Gold hat als du (höchstens +35). Pro Tag zählen 5 Schatzsuchen.</li>
-                  <li><span class="pill gold">+1…3</span> für jede richtige Antwort – immer! Wörter aus <b>À plus! 2 und 3 zählen +2</b>, aus <b>À plus! 4 sogar +3</b>. Je weiter ihr seid, desto mehr gibt's.</li>
+                  <li><span class="pill gold">+1…3</span> für jede richtige Antwort! Wörter aus <b>À plus! 2 und 3 zählen +2</b>, aus <b>À plus! 4 sogar +3</b>. Je weiter ihr seid, desto mehr gibt's. Aber: <b>pro Wort höchstens 3× am Tag</b> – danach zählt es nur noch für die Sammlung. Morgen gibt es wieder Punkte.</li>
+                  <li><span class="pill good">🎨 +10</span> <b>Abwechslungs-Bonus:</b> einmal am Tag, wenn du in <b>2 verschiedenen Volets</b> je 10 richtige Antworten hast.</li>
                 </ul>
                 <p class="muted small">Gegen dieselbe Person zählen pro Tag nur 3 Duelle voll. Schnelle richtige Antworten bringen im Duell mehr Duell-Punkte (100 + bis zu 50 Tempo-Bonus).</p>
               </div>
@@ -348,6 +349,17 @@
         <div class="duel-test" id="qg-tag"></div>
         <ol class="b-live" id="qg-live"></ol>
         <ul class="qg-feed" id="qg-feed" aria-live="polite"></ul>
+
+        <!-- Le Boss: nur sichtbar, wenn die Lehrkraft einen Boss-Kampf gestartet hat -->
+        <div class="boss" id="qg-boss" hidden>
+          <div class="boss-fig"><span class="boss-icon" id="qg-boss-icon" aria-hidden="true"></span></div>
+          <div class="boss-info">
+            <b class="boss-name" id="qg-boss-name"></b>
+            <div class="boss-hp" aria-hidden="true"><i id="qg-boss-bar"></i></div>
+            <small class="boss-hp-text" id="qg-boss-hp"></small>
+          </div>
+          <p class="boss-alert" id="qg-boss-alert" aria-live="polite"></p>
+        </div>
 
         <div class="q-stage" id="qg-q">
           <div class="q-meta"><span class="q-count" id="qg-count">#1</span><span class="q-dir" id="qg-dir"></span></div>
