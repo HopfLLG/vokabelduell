@@ -13,12 +13,14 @@
 </head>
 <body>
   <main class="t-page">
-    <form class="card narrow t-login" id="login">
+    <form class="card narrow t-login" id="login" method="post" action="#">
       <h1>Lehrerseite</h1>
       <p class="muted">Aktivität der Klassen im Vokabelduell</p>
-      <input type="text" name="username" value="Vokabelduell Lehrkraft" autocomplete="username" hidden>
+      <!-- sichtbarer Benutzername: Passwortmanager (Safari/iCloud, 1Password, Bitwarden …) brauchen ihn zum Speichern und Ausfüllen -->
+      <label class="field"><span>Benutzer</span>
+        <input type="text" id="user" name="username" value="lehrkraft" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
       <label class="field"><span>Lehrer-Passwort</span>
-        <input type="password" id="code" autocomplete="current-password" required></label>
+        <input type="password" id="code" name="password" autocomplete="current-password" required></label>
       <button class="btn btn-primary btn-xl" id="btn-login">Anmelden</button>
       <p class="form-error" id="err" role="alert"></p>
     </form>

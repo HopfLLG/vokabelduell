@@ -100,7 +100,15 @@ $('#login').onsubmit = async (e) => {
   $('#err').textContent = '';
   $('#btn-login').disabled = true;
   try {
-    if (await load()) { $('#login').hidden = true; $('#dash').hidden = false; $('#code').value = ''; }
+    if (await load()) {
+      // Passwortmanager: erfolgreiche Anmeldung melden, damit „Passwort sichern?“ erscheint
+      if (window.PasswordCredential) {
+        try { await navigator.credentials.store(new PasswordCredential({ id: $('#user').value || 'lehrkraft', password: code, name: 'Vokabelduell Lehrkraft' })); } catch { /* egal */ }
+      }
+      $('#login').hidden = true; $('#dash').hidden = false;
+      history.pushState(null, '', '#uebersicht');   // wirkt für Safari/iCloud wie ein Seitenwechsel
+      setTimeout(() => { $('#code').value = ''; }, 1500);
+    }
   } catch (err) { $('#err').textContent = message(err); }
   $('#btn-login').disabled = false;
 };
@@ -110,7 +118,7 @@ async function reload() {
   $('#btn-reload').disabled = false;
 }
 $('#btn-reload').onclick = reload;
-$('#btn-out').onclick = () => location.reload();
+$('#btn-out').onclick = () => location.replace(location.pathname);
 $('#seg-class').onclick = (e) => { const b = e.target.closest('[data-class]'); if (b) { cls = +b.dataset.class; open = null; render(); } };
 $('#seg-days').onclick = async (e) => {
   const b = e.target.closest('[data-days]');
