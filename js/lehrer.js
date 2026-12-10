@@ -90,9 +90,17 @@ function render() {
   $('#words').innerHTML = words.map((w) => `<li><b lang="fr">${esc(w.fr)}</b> – ${esc(w.de)} <small>${w.ko}× falsch, ${w.ok}× richtig</small></li>`).join('') || '<li>Noch keine Daten.</li>';
 }
 
-const message = (e) => (/BAD_TEACHER/.test(e.message) ? 'Das Passwort stimmt nicht.'
-  : /PGRST202|teacher_overview/.test(`${e.code} ${e.message}`) ? 'Bitte zuerst die neue schema.sql in Supabase ausführen.'
-    : 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.');
+// Unbekannte Fehler: echten Grund anhängen, damit man ihn sieht (und in der Konsole ausgeben)
+const fail = (e) => {
+  console.error(e);
+  const m = `${e?.code || ''} ${e?.message || e}`.trim();
+  return /fetch|network|load failed/i.test(m) || !m
+    ? 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.'
+    : `Fehler beim Laden: ${m}`;
+};
+const message = (e) => (/BAD_TEACHER/.test(e?.message) ? 'Das Passwort stimmt nicht.'
+  : /PGRST202/.test(`${e?.code} ${e?.message}`) ? 'Bitte zuerst die neue schema.sql in Supabase ausführen.'
+    : fail(e));
 
 $('#login').onsubmit = async (e) => {
   e.preventDefault();
@@ -189,8 +197,8 @@ const qmsg = (e) => {
   if (/BAD_UNIT/.test(m)) return 'Diese Unité passt nicht zum Band der Klasse.';
   if (/BATTLE_GONE/.test(m)) return 'Der Raum ist schon gestartet oder geschlossen.';
   if (/TOO_FEW_WORDS/.test(m)) return 'Dafür gibt es zu wenige Wörter (mindestens 16). Bitte mehr Wörter wählen.';
-  if (/PGRST202|teacher_quest|teacher_bingo/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
-  return 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.';
+  if (/PGRST202/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
+  return fail(e);
 };
 
 // Drei Ansichten: Aktivität, Vokabelwelten, Mit der Klasse
@@ -602,8 +610,8 @@ const twmsg = (e) => {
   if (/BAD_TEACHER/.test(m)) return 'Das Passwort stimmt nicht.';
   if (/NO_STATION/.test(m)) return 'Mindestens eine Station muss an bleiben.';
   if (/BAD_UNIT/.test(m)) return 'Diese Unité passt nicht zum Band der Klasse.';
-  if (/PGRST202|teacher_world/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
-  return 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.';
+  if (/PGRST202/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
+  return fail(e);
 };
 
 async function showWorlds(on) {
