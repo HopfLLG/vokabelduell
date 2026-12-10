@@ -48,24 +48,24 @@ function pointsDelta(my, opp, outcome) {
 
 // Erfolge – werden aus den Zählern in der Datenbank berechnet
 const ACH = [
-  { id: 'first',    icon: '⚔️', name: 'Premier duel',         desc: 'Dein erstes Duell',                       val: (m) => m.duels, goal: 1 },
-  { id: 'blitz1',   icon: '⚡', name: 'Éclair',               desc: 'Deine erste Blitz-Runde',                 val: (m) => m.blitz_runs, goal: 1 },
-  { id: 'serie3',   icon: '🔥', name: 'En série',             desc: '3 Siege in Folge',                        val: (m) => m.best_streak, goal: 3 },
-  { id: 'perfect',  icon: '✨', name: 'Parfait !',            desc: 'Ein Duell mit 10 von 10',                 val: (m) => m.perfect, goal: 1 },
-  { id: 'giant',    icon: '🗼', name: 'David contre Goliath', desc: 'Sieg gegen ein höheres Niveau',           val: (m) => m.giant_wins, goal: 1 },
-  { id: 'day3',     icon: '📅', name: 'Fidèle',               desc: '3 Tage hintereinander gespielt',          val: (m) => m.best_day_streak, goal: 3 },
-  { id: 'fast',     icon: '🏎️', name: 'Vite, vite !',         desc: '15 richtige in einer Blitz-Runde',        val: (m) => m.blitz_best_correct, goal: 15 },
-  { id: 'words50',  icon: '📖', name: 'Bon vocabulaire',      desc: '50 Wörter sicher (je 3× richtig)',        val: (m) => m.mastered, goal: 50 },
-  { id: 'volet',    icon: '🎯', name: 'Volet complet',        desc: 'Alle Wörter eines Volets sicher',         val: () => S.groupsDone, goal: 1 },
-  { id: 'battle',   icon: '👑', name: 'Numéro un',            desc: 'Einen Blitz-Battle gewonnen',             val: (m) => m.battle_wins, goal: 1 },
-  { id: 'quest',    icon: '💰', name: 'Chasseur de trésor',   desc: 'Eine Chasse au trésor gewonnen',          val: (m) => m.quest_wins, goal: 1 },
-  { id: 'boss',     icon: '🐉', name: 'Chevalier',            desc: 'Mit der Klasse einen Boss besiegt',       val: (m) => m.boss_wins, goal: 1 },
-  { id: 'duels25',  icon: '🤺', name: 'Mousquetaire',         desc: '25 Duelle gespielt',                      val: (m) => m.duels, goal: 25 },
-  { id: 'serie7',   icon: '🌪️', name: 'Imbattable',           desc: '7 Siege in Folge',                        val: (m) => m.best_streak, goal: 7 },
-  { id: 'volt',     icon: '🎆', name: "Feu d'artifice",       desc: '500 Punkte in einer Blitz-Runde',         val: (m) => m.blitz_best, goal: 500 },
-  { id: 'day7',     icon: '🥐', name: 'Tous les jours',       desc: '7 Tage hintereinander gespielt',          val: (m) => m.best_day_streak, goal: 7 },
-  { id: 'words250', icon: '📚', name: 'Dictionnaire vivant',  desc: '250 Wörter sicher',                       val: (m) => m.mastered, goal: 250 },
-  { id: 'legend',   icon: '🌟', name: 'Légende',              desc: 'Niveau Légende erreicht',                 val: (m) => m.points, goal: 4000 },
+  { id: 'first',    icon: '⚔️', name: 'Premier duel',         desc: 'Ton premier duel',                       val: (m) => m.duels, goal: 1 },
+  { id: 'blitz1',   icon: '⚡', name: 'Éclair',               desc: 'Ta première partie éclair',                 val: (m) => m.blitz_runs, goal: 1 },
+  { id: 'serie3',   icon: '🔥', name: 'En série',             desc: '3 victoires de suite',                        val: (m) => m.best_streak, goal: 3 },
+  { id: 'perfect',  icon: '✨', name: 'Parfait !',            desc: 'Un duel à 10 sur 10',                 val: (m) => m.perfect, goal: 1 },
+  { id: 'giant',    icon: '🗼', name: 'David contre Goliath', desc: 'Gagner contre un niveau plus haut',           val: (m) => m.giant_wins, goal: 1 },
+  { id: 'day3',     icon: '📅', name: 'Fidèle',               desc: '3 jours de suite',          val: (m) => m.best_day_streak, goal: 3 },
+  { id: 'fast',     icon: '🏎️', name: 'Vite, vite !',         desc: '15 bonnes réponses en partie éclair',        val: (m) => m.blitz_best_correct, goal: 15 },
+  { id: 'words50',  icon: '📖', name: 'Bon vocabulaire',      desc: '50 mots maîtrisés {{sicher}}',        val: (m) => m.mastered, goal: 50 },
+  { id: 'volet',    icon: '🎯', name: 'Volet complet',        desc: 'Tous les mots d’un volet maîtrisés',         val: () => S.groupsDone, goal: 1 },
+  { id: 'battle',   icon: '👑', name: 'Numéro un',            desc: 'Gagner une bataille éclair',             val: (m) => m.battle_wins, goal: 1 },
+  { id: 'quest',    icon: '💰', name: 'Chasseur de trésor',   desc: 'Gagner une chasse au trésor',          val: (m) => m.quest_wins, goal: 1 },
+  { id: 'boss',     icon: '🐉', name: 'Chevalier',            desc: 'Battre {{besiegen}} un boss avec la classe',       val: (m) => m.boss_wins, goal: 1 },
+  { id: 'duels25',  icon: '🤺', name: 'Mousquetaire',         desc: '25 duels joués',                      val: (m) => m.duels, goal: 25 },
+  { id: 'serie7',   icon: '🌪️', name: 'Imbattable',           desc: '7 victoires de suite',                        val: (m) => m.best_streak, goal: 7 },
+  { id: 'volt',     icon: '🎆', name: "Feu d'artifice",       desc: '500 points en partie éclair',         val: (m) => m.blitz_best, goal: 500 },
+  { id: 'day7',     icon: '🥐', name: 'Tous les jours',       desc: '7 jours de suite',          val: (m) => m.best_day_streak, goal: 7 },
+  { id: 'words250', icon: '📚', name: 'Dictionnaire vivant',  desc: '250 mots maîtrisés',                       val: (m) => m.mastered, goal: 250 },
+  { id: 'legend',   icon: '🌟', name: 'Légende',              desc: 'Niveau Légende atteint {{erreicht}}',                 val: (m) => m.points, goal: 4000 },
 ];
 
 // Le Boss: Endgegner für die ganze Klasse (Namen müssen zu js/lehrer.js -> BOSSES passen)
@@ -84,70 +84,70 @@ const bossRage = (elapsed) => {
 };
 
 const ERR = {
-  NO_HEAL: 'Du hast gerade keinen Heiler oder nichts zum Zurückholen.',
-  BAD_CODE: 'Der Klassencode stimmt nicht.',
-  NAME_TAKEN: 'Diesen Namen gibt es in deiner Klasse schon. Bist du das? Dann tippe auf „Ich war schon dabei“.',
-  BAD_NAME: 'Dein Name muss 2–24 Zeichen lang sein.',
-  BAD_PIN: 'Die PIN muss aus genau 4 Ziffern bestehen.',
-  BAD_UNIT: 'Bitte wähle aus, bis zu welcher Unité ihr gelernt habt.',
-  CLASS_NOT_FOUND: 'Diese Klasse gibt es nicht.',
-  NO_PLAYER: 'Diesen Namen gibt es in der Klasse nicht.',
-  WRONG_PIN: 'Die PIN ist falsch.',
-  LOCKED: 'Zu viele falsche Versuche – warte 10 Minuten.',
-  IN_DUEL: 'Du bist gerade schon in einem Duell.',
-  OPP_IN_DUEL: 'Dein Gegner kämpft gerade in einem anderen Duell.',
-  CHALLENGE_GONE: 'Diese Herausforderung ist nicht mehr gültig.',
-  NO_CHALLENGE: 'Diese Herausforderung gibt es nicht mehr.',
-  DUEL_OVER: 'Das Duell ist schon vorbei.',
-  NOT_AUTH: 'Du bist nicht angemeldet. Lade die Seite neu.',
-  TEST_MISMATCH: 'Ihr übt nicht für denselben Test – im Testtraining geht es nur gegen Leute mit genau demselben Volet.',
-  BAD_TEST: 'Dieses Volet gibt es nicht (oder es hat zu wenige Wörter).',
-  BATTLE_GONE: 'Diesen Raum gibt es nicht mehr (schon gestartet oder geschlossen).',
-  BATTLE_FULL: 'Der Raum ist voll (8 Leute).',
-  TOO_FEW: 'Für einen Battle braucht ihr mindestens 2 Leute.',
-  NOT_HOST: 'Nur wer den Raum eröffnet hat, kann starten.',
-  NO_BATTLE: 'Dieser Battle wurde nicht gefunden.',
-  RUN_OVER: 'Die Runde ist schon vorbei.',
-  WRONG_CLASS: 'Diese Schatzsuche ist für eine andere Klasse.',
-  QUEST_FULL: 'Die Schatzsuche ist voll (40 Leute).',
-  NO_QUEST: 'Diese Schatzsuche wurde nicht gefunden.',
-  BAD_MINUTES: 'Bitte wähle 3, 5 oder 8 Minuten.',
-  BAD_TARGET: 'Das hat nicht geklappt – versuch es nochmal.',
-  WORLD_LOCKED: 'Diese Unité kommt im Unterricht erst noch.',
-  STATION_SOON: 'Diese Station kommt bald.',
-  BAD_STATION: 'Diese Station gibt es nicht.',
-  EXAM_LOCKED: 'Die Prüfung ist frei, sobald du hier je einen Stern im Marktplatz und in der Wortschmiede hast.',
-  ITEM_LOCKED: 'Das ist noch nicht freigeschaltet.',
-  BAD_ITEM: 'Das gibt es im Rucksack nicht.',
-  WORLDS_OFF: 'Die Vokabelwelten sind für deine Klasse gerade ausgeschaltet.',
-  STATION_OFF: 'Diese Station hat deine Lehrkraft gerade ausgeschaltet.',
-  NO_AUDIO: 'Dein Gerät kann gerade nichts auf Französisch vorlesen – die Hörhöhle geht hier leider nicht.',
-  NO_WORDS: 'Für diese Station gibt es hier noch keine passenden Wörter.',
-  NO_RUN: 'Diese Runde gibt es nicht mehr. Starte einfach eine neue.',
-  BAD_N: 'Bitte wähle 5, 10 oder 15 Aufgaben.',
-  BAD_QUESTION: 'Diese Aufgabe gibt es nicht. Starte die Runde neu.',
-  OTHER_CLASS: 'Défis gehen nur innerhalb deiner Klasse.',
-  DEFI_EXISTS: 'An diese Person läuft schon ein Défi von dir.',
-  DEFI_LIMIT: 'Du hast schon 5 offene Défis. Warte, bis jemand gespielt hat.',
-  DEFI_OVER: 'Dieser Défi ist schon vorbei.',
-  NO_DEFI: 'Diesen Défi gibt es nicht mehr.',
-  TOO_FEW_WORDS: 'Dafür gibt es noch zu wenige Wörter.',
-  BAD_LENGTH: 'Das Wort hat eine andere Länge.',
-  BAD_WORD: 'Bitte nur Buchstaben eingeben.',
-  MOT_DONE: 'Für heute bist du fertig. Morgen gibt es ein neues Wort!',
-  NO_WORD: 'Heute gibt es kein Wort.',
-  NO_BINGO: 'Dieses Bingo gibt es nicht mehr.',
-  BINGO_OVER: 'Das Bingo ist schon vorbei.',
-  SLOW_DOWN: 'Nicht so schnell – warte kurz.',
-  EXPLIQUE_LIMIT: 'Für heute gibt es keine neuen Wörter mehr für « Explique ! ». Morgen wieder!',
+  NO_HEAL: 'Tu n’as pas de potion {{Heiler}} ou rien à récupérer.',
+  BAD_CODE: 'Le code de la classe est faux.',
+  NAME_TAKEN: 'Ce prénom existe déjà dans ta classe. C’est toi ? Alors touche « J’ai déjà un compte ».',
+  BAD_NAME: 'Ton prénom doit avoir 2 à 24 caractères {{Zeichen}}.',
+  BAD_PIN: 'Le code PIN doit avoir exactement 4 chiffres {{Ziffern}}.',
+  BAD_UNIT: 'Choisis jusqu’à quelle unité vous avez appris.',
+  CLASS_NOT_FOUND: 'Cette classe n’existe pas.',
+  NO_PLAYER: 'Ce prénom n’existe pas dans la classe.',
+  WRONG_PIN: 'Le code PIN est faux.',
+  LOCKED: 'Trop d’essais faux – attends 10 minutes.',
+  IN_DUEL: 'Tu es déjà dans un duel.',
+  OPP_IN_DUEL: 'Ton adversaire {{Gegner}} est déjà dans un autre duel.',
+  CHALLENGE_GONE: 'Cette invitation n’est plus valable {{gültig}}.',
+  NO_CHALLENGE: 'Cette invitation n’existe plus.',
+  DUEL_OVER: 'Le duel est déjà fini.',
+  NOT_AUTH: 'Tu n’es pas connecté·e. Recharge {{neu laden}} la page.',
+  TEST_MISMATCH: 'Vous ne préparez pas le même contrôle {{Test}} – en mode contrôle, tu joues seulement contre des élèves avec le même volet.',
+  BAD_TEST: 'Ce volet n’existe pas (ou il a trop peu de mots).',
+  BATTLE_GONE: 'Cette salle n’existe plus (déjà commencée ou fermée).',
+  BATTLE_FULL: 'La salle est pleine (8 personnes).',
+  TOO_FEW: 'Pour une bataille, il faut au moins 2 personnes.',
+  NOT_HOST: 'Seule la personne qui a ouvert la salle peut lancer {{starten}} la partie.',
+  NO_BATTLE: 'Bataille introuvable {{nicht gefunden}}.',
+  RUN_OVER: 'La partie est déjà finie.',
+  WRONG_CLASS: 'Cette chasse au trésor est pour une autre classe.',
+  QUEST_FULL: 'La chasse au trésor est pleine (40 personnes).',
+  NO_QUEST: 'Chasse au trésor introuvable {{nicht gefunden}}.',
+  BAD_MINUTES: 'Choisis 3, 5 ou 8 minutes.',
+  BAD_TARGET: 'Ça n’a pas marché – essaie encore.',
+  WORLD_LOCKED: 'Vous n’avez pas encore fait cette unité en classe.',
+  STATION_SOON: 'Cette station arrive bientôt.',
+  BAD_STATION: 'Cette station n’existe pas.',
+  EXAM_LOCKED: 'L’examen s’ouvre quand tu as ici une étoile au marché et une à la forge.',
+  ITEM_LOCKED: 'Ce n’est pas encore débloqué {{freigeschaltet}}.',
+  BAD_ITEM: 'Ça n’existe pas dans le sac à dos.',
+  WORLDS_OFF: 'Les mondes sont désactivés {{ausgeschaltet}} pour ta classe en ce moment.',
+  STATION_OFF: 'Votre prof a désactivé {{ausgeschaltet}} cette station.',
+  NO_AUDIO: 'Ton appareil ne peut pas lire {{vorlesen}} le français – la grotte des sons ne marche pas ici.',
+  NO_WORDS: 'Il n’y a pas encore de mots pour cette station.',
+  NO_RUN: 'Cette partie n’existe plus. Commence-en une nouvelle.',
+  BAD_N: 'Choisis 5, 10 ou 15 questions.',
+  BAD_QUESTION: 'Cette question n’existe pas. Recommence la partie.',
+  OTHER_CLASS: 'Les défis, c’est seulement dans ta classe.',
+  DEFI_EXISTS: 'Tu as déjà envoyé un défi à cette personne.',
+  DEFI_LIMIT: 'Tu as déjà 5 défis ouverts. Attends que quelqu’un joue.',
+  DEFI_OVER: 'Ce défi est déjà fini.',
+  NO_DEFI: 'Ce défi n’existe plus.',
+  TOO_FEW_WORDS: 'Il n’y a pas encore assez de mots pour ça.',
+  BAD_LENGTH: 'Le mot n’a pas la bonne longueur {{Länge}}.',
+  BAD_WORD: 'Seulement des lettres, s’il te plaît.',
+  MOT_DONE: 'C’est fini pour aujourd’hui. Demain, il y a un nouveau mot !',
+  NO_WORD: 'Pas de mot aujourd’hui.',
+  NO_BINGO: 'Ce bingo n’existe plus.',
+  BINGO_OVER: 'Le bingo est déjà fini.',
+  SLOW_DOWN: 'Pas si vite – attends un peu.',
+  EXPLIQUE_LIMIT: 'Plus de nouveaux mots pour « Explique ! » aujourd’hui. À demain !',
   'Could not find the function': 'Lehrkraft: Bitte die neue schema.sql in Supabase ausführen (siehe ANLEITUNG.md).',
   'Anonymous sign-ins are disabled': 'Lehrkraft: Bitte in Supabase „Allow anonymous sign-ins“ aktivieren.',
-  'Failed to fetch': 'Keine Verbindung zum Server. Prüfe dein Internet.',
+  'Failed to fetch': 'Pas de connexion au serveur. Vérifie {{prüfen}} ton internet.',
 };
 const errText = (e) => {
   const m = e?.message || String(e);
   const k = Object.keys(ERR).find((key) => m.includes(key));
-  return k ? ERR[k] : `Hoppla, da ging etwas schief. (${m})`;
+  return k ? ERR[k] : `Oups, il y a eu un problème. (${m})`;
 };
 
 /* =====================================================================
@@ -161,11 +161,44 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0');
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// Deutsche Hilfen: „{{Wort}}“ in einem Text erscheint als „(Wort)“ – klein und heller (.gl in style.css).
+// Ein Beobachter wandelt das überall um, egal ob der Text per innerHTML oder textContent kommt.
+const GLOSS_RE = /\{\{([^{}]+)\}\}/g;
+function glossify(root) {
+  if (!root) return;
+  if (root.nodeType === 3) root = root.parentNode;
+  if (!root || !root.nodeType || !(root.textContent || '').includes('{{')) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const todo = [];
+  while (walk.nextNode()) if (walk.currentNode.nodeValue.includes('{{')) todo.push(walk.currentNode);
+  todo.forEach((n) => {
+    const p = n.parentNode;
+    if (!p) return;
+    if (/^(OPTION|TITLE|TEXTAREA|SCRIPT|STYLE)$/.test(p.nodeName)) { n.nodeValue = n.nodeValue.replace(GLOSS_RE, '($1)'); return; }
+    const frag = document.createDocumentFragment();
+    n.nodeValue.split(/\{\{([^{}]+)\}\}/).forEach((part, i) => {
+      if (!(i % 2)) { if (part) frag.append(part); return; }
+      const s = document.createElement('span');
+      s.className = 'gl'; s.lang = 'de'; s.textContent = `(${part})`;
+      frag.append(s);
+    });
+    p.replaceChild(frag, n);
+  });
+}
+new MutationObserver((muts) => {
+  for (const m of muts) {
+    if (m.type === 'characterData') glossify(m.target);
+    else m.addedNodes.forEach((x) => glossify(x));
+  }
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+glossify(document.body);
+const unGloss = (s) => String(s).replace(GLOSS_RE, '($1)');   // für confirm() und Attribute
+
 // Wochenwertung (Neustart montags) und Tages-Serie
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function mondayISO() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoDate(d); }
 const todayISO = () => isoDate(new Date());
-const daysText = (n) => (n === 1 ? '1 Tag' : `${n} Tage`);
+const daysText = (n) => (n === 1 ? '1 jour' : `${n} jours`);
 const weekPts = (p) => (p.week_start === mondayISO() ? p.week_points || 0 : 0);
 const weekBlitz = (p) => (p.week_start === mondayISO() ? p.week_blitz || 0 : 0);
 
@@ -191,6 +224,7 @@ function show(view) {
   document.body.dataset.view = view;
   $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `v-${view}`));
   window.scrollTo({ top: 0 });
+  Music.view(view);
 }
 
 function toast(msg, ms = 3200) {
@@ -238,7 +272,7 @@ function unitLong(seq) {
   return u ? `À plus! ${u.band} · ${unitShort(u)}` : '–';
 }
 /* ---------- Testmodus ---------- */
-const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Approches', V: 'Vocabulaire', '*': 'ganze Unité' };
+const PART_NAME = { 1: 'Volet 1', 2: 'Volet 2', 3: 'Volet 3', A: 'Approches', V: 'Vocabulaire', '*': 'unité entière' };
 const testLabel = (seq, part) => `${unitLong(seq)} · ${PART_NAME[part] || part}`;
 const inTest = (p) => p?.test_seq != null;
 const sameTest = (a, b) => (a?.test_seq ?? null) === (b?.test_seq ?? null) && (a?.test_part ?? null) === (b?.test_part ?? null);
@@ -255,8 +289,8 @@ function tally(r) {
 }
 // Kennzeichen an der Frage: Bonuswort (⭐) oder „heute schon 3× richtig“ (0 P.)
 function bonusTag(q, long = false) {
-  if (q.fresh === false) return ` <span class="pill soft q-bonus" title="Dieses Wort hattest du heute schon ${WORD_DAY_MAX}× richtig">0 P. · heute schon ${WORD_DAY_MAX}×</span>`;
-  return q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ${long ? `Bonuswort +${q.bonus}` : `×${q.bonus}`}</span>` : '';
+  if (q.fresh === false) return ` <span class="pill soft q-bonus" title="Ce mot était déjà juste ${WORD_DAY_MAX}× aujourd’hui">0 pt · déjà ${WORD_DAY_MAX}× aujourd’hui</span>`;
+  return q.bonus > 1 ? ` <span class="pill gold q-bonus">${'⭐'.repeat(q.bonus - 1)} ${long ? `mot bonus +${q.bonus}` : `×${q.bonus}`}</span>` : '';
 }
 
 function animateNumber(el, from, to, dur = 900, fmt = (n) => n) {
@@ -331,6 +365,214 @@ const Sound = {
   },
 };
 function setSoundBtn() { const b = $('#btn-sound'); if (b) b.textContent = Sound.on ? '🔊' : '🔇'; }
+
+/* =====================================================================
+   Musik (im Browser erzeugt – keine Dateien, keine Lizenzen)
+   Läuft nur in den Spielen, jedes Spiel hat seinen eigenen Stil.
+   Standard: aus. Ein-/Ausschalten mit 🎵 (wird gemerkt).
+   ===================================================================== */
+const Music = (() => {
+  // Akkorde = Halbtöne über dem Grundton; Muster = 16 Sechzehntel pro Takt
+  const STY = {
+    duel: { bpm: 118, root: 60, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
+      bass: '0...0.0.0...0.2.', bassWave: 'triangle', arp: '0.1.2.1.0.1.2.1.', arpWave: 'triangle', arpOct: 1,
+      k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.', lead: 'square', leadVol: 0.05, density: 0.8, seed: 11 },
+    blitz: { bpm: 148, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]],
+      bass: '0.0.0.0.0.0.0.2.', bassWave: 'sawtooth', bassCut: 700, arp: '0120120120120120', arpWave: 'square', arpOct: 1, arpVol: 0.025,
+      k: 'x...x...x...x...', s: '....x.......x..x', h: 'xxxxxxxxxxxxxxxx', lead: 'square', leadVol: 0.045, density: 0.9, seed: 23 },
+    boss: { bpm: 96, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]],
+      bass: '0.0.0.0.00.0.0.0', bassWave: 'sawtooth', bassCut: 500, pad: 'sawtooth', padCut: 900,
+      k: 'x.....x.x.....x.', s: '....x.......x...', h: '..x...x...x...x.', t: '............xxx.', lead: 'sawtooth', leadCut: 1800, leadVol: 0.05, density: 0.7, seed: 5 },
+    quest: { bpm: 112, root: 53, prog: [[0, 4, 7], [7, 11, 14], [2, 5, 9], [5, 9, 12]],
+      bass: '0..0..0.0..0..2.', bassWave: 'triangle', arp: '0.1.2.3.2.1.0.1.', arpWave: 'triangle', arpOct: 1, pad: 'triangle', padCut: 1400,
+      k: 'x.....x.x.......', s: '....x.......x...', h: '..x...x...x...x.', lead: 'square', leadVol: 0.045, density: 0.75, seed: 31 },
+    world: { bpm: 90, root: 60, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [7, 11, 14, 16]],
+      bass: '0.......0.1.....', bassWave: 'sine', bassVol: 0.14, arp: '0.2.1.3.2.1.3.2.', arpWave: 'sine', arpOct: 1, arpVol: 0.04,
+      k: 'x.......x.x.....', s: '....x.......x...', h: '..x...x...x...x.', drumVol: 0.6, lead: 'triangle', leadVol: 0.06, density: 0.55, seed: 47, swing: 0.12 },
+    mot: { bpm: 76, root: 62, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [7, 11, 14, 16]],
+      bass: '0.........1.....', bassWave: 'sine', bassVol: 0.12, pad: 'triangle', padCut: 1100, padVol: 0.018,
+      k: 'x.........x.....', s: '....x.......x...', h: '..x...x...x...x.', drumVol: 0.4, lead: 'sine', leadVol: 0.06, density: 0.45, seed: 59, swing: 0.18 },
+    expl: { bpm: 126, root: 65, prog: [[0, 4, 7], [-3, 0, 4], [2, 5, 9], [7, 11, 14]],
+      bass: '0..2..0.0..2..1.', bassWave: 'square', bassCut: 900, arp: '..0...1...2...1.', arpWave: 'square', arpOct: 1, arpVol: 0.03,
+      k: 'x...x...x...x...', c: '....x.......x...', h: '..x...x...x...xx', lead: 'triangle', leadVol: 0.06, density: 0.85, seed: 71, swing: 0.15 },
+  };
+  const RHY = ['x.x.x...x.x.x...', 'x..x..x.x.......', 'x...x.x.x...x...', 'x.x...x...x.x.x.', 'x.......x.x.x...', 'x.x.x.x.x...x...'];
+  const END = ['x...x...x.......', 'x.x.x...x.......', 'x.......x.......'];
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const rng = (seed) => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // Eine Melodie über 4 Takte: Index in die Akkordtöne (immer passend), Länge in Sechzehnteln
+  function phrase(seed, density) {
+    const r = rng(seed);
+    const out = new Array(64).fill(null);
+    let idx = 2 + Math.floor(r() * 3);
+    for (let b = 0; b < 4; b++) {
+      const pat = (b === 3 ? END : RHY)[Math.floor(r() * (b === 3 ? END.length : RHY.length))];
+      const on = [];
+      for (let s = 0; s < 16; s++) if (pat[s] === 'x' && (s === 0 || r() < density)) on.push(s);
+      on.forEach((s, k) => {
+        const nx = k + 1 < on.length ? on[k + 1] : 16;
+        idx = Math.max(0, Math.min(6, idx + [-2, -1, -1, 0, 1, 1, 2][Math.floor(r() * 7)]));
+        if (b === 3 && k === on.length - 1) idx = r() < 0.5 ? 0 : 3;
+        out[b * 16 + s] = { i: idx, len: Math.min(nx - s, 6) };
+      });
+    }
+    return out;
+  }
+
+  const M = {
+    on: localStorage.getItem('vd-music') === 'on',
+    want: null, style: null, st: null, bus: null, timer: 0, n: 0, next: 0, noise: null, A: null, B: null,
+    ctx() { return (Sound.ctx ||= new (window.AudioContext || window.webkitAudioContext)()); },
+
+    // Welche Musik passt zur Ansicht?
+    view(v) {
+      const s = { duel: 'duel', blitz: 'blitz', world: 'world', mot: 'mot', expl: 'expl' }[v]
+        || (v === 'quest' ? (S.quest?.boss ? 'boss' : 'quest') : null);
+      this.want = s;
+      this.apply();
+    },
+    apply() {
+      const s = this.on && !document.hidden ? this.want : null;
+      if (s === this.style) return;
+      this.stop();
+      if (s) this.start(s);
+    },
+    start(name) {
+      try {
+        const c = this.ctx();
+        if (c.state === 'suspended') c.resume();
+        if (!this.noise) {
+          this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+          const d = this.noise.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        const st = STY[name];
+        this.style = name; this.st = st;
+        this.A = phrase(st.seed, st.density); this.B = phrase(st.seed + 101, st.density);
+        const g = c.createGain(), comp = c.createDynamicsCompressor();
+        g.gain.setValueAtTime(0, c.currentTime);
+        g.gain.linearRampToValueAtTime(0.3, c.currentTime + 1.2);
+        g.connect(comp).connect(c.destination);
+        this.bus = g; this.n = 0; this.next = c.currentTime + 0.1;
+        this.timer = setInterval(() => this.tick(), 25);
+      } catch { this.style = null; }
+    },
+    stop() {
+      clearInterval(this.timer); this.timer = 0;
+      const g = this.bus, c = Sound.ctx;
+      if (g && c) {
+        g.gain.cancelScheduledValues(c.currentTime);
+        g.gain.setValueAtTime(g.gain.value, c.currentTime);
+        g.gain.linearRampToValueAtTime(0, c.currentTime + 0.5);
+        setTimeout(() => g.disconnect(), 800);
+      }
+      this.bus = null; this.style = null;
+    },
+    toggle() {
+      this.on = !this.on;
+      localStorage.setItem('vd-music', this.on ? 'on' : 'off');
+      if (this.on) { try { const c = this.ctx(); if (c.state === 'suspended') c.resume(); } catch { /* kein Audio */ } }
+      setMusicBtn();
+      this.apply();
+      if (this.on && !this.want) toast('🎵 Musique activée – elle joue pendant les jeux.');
+    },
+
+    tick() {
+      const c = Sound.ctx;
+      if (!c || !this.bus) return;
+      const dt = 60 / this.st.bpm / 4;
+      if (this.next < c.currentTime - 0.2) this.next = c.currentTime + 0.05;   // nach Hänger neu ansetzen
+      while (this.next < c.currentTime + 0.15) { this.step(this.n, this.next, dt); this.next += dt; this.n++; }
+    },
+    step(n, t, dt) {
+      const st = this.st, s = n % 16, bar = Math.floor(n / 16), block = Math.floor(bar / 4);
+      const ch = st.prog[bar % st.prog.length], root = st.root;
+      if (s % 2 && st.swing) t += st.swing * dt;
+      const dv = st.drumVol ?? 1;
+      if (st.k?.[s] === 'x') this.kick(t, 0.5 * dv);
+      if (st.s?.[s] === 'x') this.snare(t, 0.16 * dv);
+      if (st.c?.[s] === 'x') this.clap(t, 0.2 * dv);
+      if (st.h?.[s] === 'x') this.hat(t, (s % 4 === 2 ? 0.06 : 0.035) * dv);
+      if (st.t?.[s] === 'x' && bar % 4 === 3) this.tom(t, 0.3 * dv, 110 - (s - 12) * 15);
+      const b = st.bass[s];
+      if (b && b !== '.') this.voice(root + ch[0] - 24 + (b === '1' ? 7 : b === '2' ? 12 : 0), t, dt * 1.7, st.bassWave, st.bassVol ?? 0.11, { cut: st.bassCut });
+      if (st.pad && s === 0) ch.forEach((x, i) => this.voice(root + x, t, dt * 15, st.pad, st.padVol ?? 0.022, { att: 0.35, cut: st.padCut, det: i % 2 ? 6 : -6 }));
+      const a = st.arp?.[s];
+      if (a && a !== '.' && block % 4 !== 3) {
+        const d = +a;
+        this.voice(root + ch[d % ch.length] + 12 * (Math.floor(d / ch.length) + (st.arpOct || 0)), t, dt * 1.2, st.arpWave, st.arpVol ?? 0.035, { cut: 3000 });
+      }
+      if (block === 0) return;   // die ersten 4 Takte ohne Melodie
+      const ph = block % 2 ? this.A : this.B;
+      const note = ph[n % 64];
+      if (note) {
+        const pool = [];
+        for (let o = 0; pool.length < 7; o += 12) ch.forEach((x) => pool.push(x + o));
+        this.voice(root + 12 + pool[note.i], t, dt * note.len * 0.9, st.lead, st.leadVol, { cut: st.leadCut || 2600 });
+      }
+    },
+
+    voice(m, t, dur, wave, vol, { att = 0.01, cut = 0, det = 0 } = {}) {
+      const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
+      o.type = wave; o.frequency.value = mtof(m); if (det) o.detune.value = det;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + att);
+      g.gain.setTargetAtTime(0, t + Math.max(att, dur * 0.6), dur * 0.25 + 0.02);
+      let src = o;
+      if (cut) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); src = f; }
+      src.connect(g).connect(this.bus);
+      o.start(t); o.stop(t + dur + 0.4);
+    },
+    burst(t, vol, dec, type, freq) {
+      const c = Sound.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      n.buffer = this.noise; f.type = type; f.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      n.connect(f).connect(g).connect(this.bus);
+      n.start(t); n.stop(t + dec + 0.05);
+    },
+    kick(t, vol) {
+      const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g).connect(this.bus);
+      o.start(t); o.stop(t + 0.3);
+    },
+    tom(t, vol, f) {
+      const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.2);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      o.connect(g).connect(this.bus);
+      o.start(t); o.stop(t + 0.3);
+    },
+    snare(t, vol) { this.burst(t, vol, 0.14, 'highpass', 1200); this.voice(55, t, 0.06, 'triangle', vol * 0.6); },
+    clap(t, vol) { [0, 0.012, 0.024].forEach((d) => this.burst(t + d, vol, 0.08, 'bandpass', 1500)); },
+    hat(t, vol) { this.burst(t, vol, 0.035, 'highpass', 7000); },
+  };
+  document.addEventListener('visibilitychange', () => M.apply());
+  // iPhone: Audio darf erst nach einer Berührung starten → beim ersten Tippen freischalten
+  const unlock = () => { if (M.on) { try { const c = M.ctx(); if (c.state !== 'running') c.resume(); } catch { /* kein Audio */ } } };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  return M;
+})();
+function setMusicBtn() {
+  $$('.btn-music').forEach((b) => {
+    b.classList.toggle('is-off', !Music.on);
+    b.title = Music.on ? 'Couper la musique' : 'Mettre la musique';
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', String(Music.on));
+  });
+}
 
 /* =====================================================================
    Hintergrund: schwebende französische Wörter
@@ -437,6 +679,8 @@ async function init() {
   startBackground();
   renderHeroBadges();
   setSoundBtn();
+  setMusicBtn();
+  document.addEventListener('click', (e) => { if (e.target.closest('.btn-music')) Music.toggle(); });
   if (!sb) return show('config');
   try {
     const { data: { session } } = await sb.auth.getSession();
@@ -467,10 +711,10 @@ function renderHeroBadges() {
 
 function showSetup() {
   show('setup');
-  const opts = '<option value="" disabled selected>Klasse wählen…</option>' +
+  const opts = '<option value="" disabled selected>Choisis ta classe…</option>' +
     S.classes.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $$('.class-select').forEach((s) => { s.innerHTML = opts; });
-  if (!S.classes.length) $('#f-new .form-error').textContent = 'Es wurden noch keine Klassen angelegt (Lehrkraft: siehe ANLEITUNG.md).';
+  if (!S.classes.length) $('#f-new .form-error').textContent = 'Aucune classe pour l’instant (prof : voir ANLEITUNG.md).';
 
   $$('#v-setup .seg-btn').forEach((b) => b.onclick = () => {
     $$('#v-setup .seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
@@ -492,7 +736,7 @@ function showSetup() {
     const err = $('.form-error', fNew);
     err.textContent = '';
     const seq = getSeq();
-    if (!fNew.elements.namedItem('class').value) return (err.textContent = 'Bitte wähle deine Klasse.');
+    if (!fNew.elements.namedItem('class').value) return (err.textContent = 'Choisis ta classe.');
     if (seq == null) return (err.textContent = ERR.BAD_UNIT);
     if (!/^\d{4}$/.test(fNew.elements.namedItem('pin').value)) return (err.textContent = ERR.BAD_PIN);
     const btn = $('button[type=submit]', fNew);
@@ -506,7 +750,7 @@ function showSetup() {
       Sound.play('win');
       confetti(120);
       enterLobby();
-      toast(`Bienvenue, ${S.me.name}! Fordere jemanden heraus ⚔️`);
+      toast(`Bienvenue, ${S.me.name} ! Défie {{herausfordern}} quelqu’un ⚔️`);
     } catch (ex) { err.textContent = errText(ex); } finally { btn.disabled = false; }
   };
 
@@ -515,13 +759,13 @@ function showSetup() {
     e.preventDefault();
     const err = $('.form-error', fLog);
     err.textContent = '';
-    if (!fLog.elements.namedItem('class').value) return (err.textContent = 'Bitte wähle deine Klasse.');
+    if (!fLog.elements.namedItem('class').value) return (err.textContent = 'Choisis ta classe.');
     const btn = $('button[type=submit]', fLog);
     btn.disabled = true;
     try {
       const r = await rpc('login_player', { p_class: +fLog.elements.namedItem('class').value, p_name: fLog.elements.namedItem('name').value, p_pin: fLog.elements.namedItem('pin').value });
       if (!r.ok) {
-        err.textContent = errText({ message: r.error }) + (r.error === 'WRONG_PIN' ? ` Noch ${r.left} Versuch(e).` : '');
+        err.textContent = errText({ message: r.error }) + (r.error === 'WRONG_PIN' ? ` Encore ${r.left} essai(s).` : '');
         return;
       }
       S.me = await rpc('get_me');
@@ -677,27 +921,27 @@ function renderMe() {
   el.innerHTML = `
     ${badge(lvl, 112, true)}
     <div class="me-name">${esc(me.name)}</div>
-    <div class="me-sub">Klasse ${esc(me.class_name)}</div>
+    <div class="me-sub">Classe ${esc(me.class_name)}</div>
     <div class="lvl-name">Niveau ${lvl + 1} · ${L.name}</div>
-    <div class="big-points"><span id="me-pts">${me.points}</span> <small>Punkte</small></div>
+    <div class="big-points"><span id="me-pts">${me.points}</span> <small>points</small></div>
     <div class="progress"><i style="transform:scaleX(${Math.max(0.02, frac)})"></i></div>
-    <div class="next-lvl">${next ? `Noch <b>${next.min - me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Du bist eine Légende! 🌟'}</div>
-    ${me.at_risk && me.missed_loss > 0 ? `<div class="streak-warn miss">📉 <b>−${me.missed_loss} Punkte</b>, weil du ${me.missed_days === 1 ? 'einen Tag' : `${me.missed_days} Tage`} nicht geübt hast.</div>` : ''}
+    <div class="next-lvl">${next ? `Encore <b>${next.min - me.points}</b> points jusqu’à ${next.icon} ${next.name}` : 'Tu es une légende ! 🌟'}</div>
+    ${me.at_risk && me.missed_loss > 0 ? `<div class="streak-warn miss">📉 <b>−${me.missed_loss} points</b> : tu n’as pas joué {{nicht geübt}} pendant ${me.missed_days === 1 ? 'un jour' : `${me.missed_days} jours`}.</div>` : ''}
     ${streakBox(me)}
     <div class="stats">
-      <div class="stat"><b>${me.wins}</b><span>Siege</span></div>
-      <div class="stat"><b>${me.streak}${me.streak >= 3 ? '🔥' : ''}</b><span>Serie</span></div>
-      <div class="stat"><b>${dayStreak}${dayStreak >= 3 ? '📅' : ''}</b><span>Tage</span></div>
-      <div class="stat"><b>${me.mastered ?? 0}</b><span>sicher</span></div>
+      <div class="stat"><b>${me.wins}</b><span>Victoires</span></div>
+      <div class="stat"><b>${me.streak}${me.streak >= 3 ? '🔥' : ''}</b><span>Série</span></div>
+      <div class="stat"><b>${dayStreak}${dayStreak >= 3 ? '📅' : ''}</b><span>Jours</span></div>
+      <div class="stat"><b>${me.mastered ?? 0}</b><span>Maîtrisés</span></div>
     </div>
-    <button class="btn btn-blitz quick-blitz" id="btn-quick-blitz">⚡ Blitz-Runde · 60 s</button>
-    <div class="unit-line">📚 Gelernt bis: <b>${esc(unitLong(me.unit_seq))}</b> <button class="link-btn" id="btn-unit">ändern</button></div>
+    <button class="btn btn-blitz quick-blitz" id="btn-quick-blitz">⚡ Partie éclair · 60 s</button>
+    <div class="unit-line">📚 Appris jusqu’à : <b>${esc(unitLong(me.unit_seq))}</b> <button class="link-btn" id="btn-unit">changer</button></div>
     ${!S.parts.length ? '' : inTest(me) ? `
     <div class="test-card">
-      <div class="test-card-head">📝 Testtraining</div>
+      <div class="test-card-head">📝 Mode contrôle</div>
       <div class="test-card-what">${esc(testLabel(me.test_seq, me.test_part))}</div>
-      <div class="test-card-actions"><button class="link-btn" id="btn-test">wechseln</button><button class="link-btn" id="btn-test-off">beenden</button></div>
-    </div>` : '<button class="btn btn-test" id="btn-test">📝 Für einen Test üben</button>'}`;
+      <div class="test-card-actions"><button class="link-btn" id="btn-test">changer</button><button class="link-btn" id="btn-test-off">arrêter</button></div>
+    </div>` : '<button class="btn btn-test" id="btn-test">📝 Préparer un contrôle {{Test}}</button>'}`;
   $('#btn-unit').onclick = openUnitModal;
   $('#btn-quick-blitz').onclick = startBlitz;
   if ($('#btn-heal')) $('#btn-heal').onclick = openHeal;
@@ -718,12 +962,12 @@ function streakBox(me) {
   const dots = n - start <= 9
     ? `<div class="streak-dots" aria-hidden="true">${Array.from({ length: n - start }, (_, i) => `<i class="${start + i < d ? 'on' : start + i === d && todo ? 'now' : ''}"></i>`).join('')}<b>🎁</b></div>` : '';
   return `<div class="streak-box ${todo ? 'todo' : 'done'}">
-    <div class="streak-title">${d ? `🔥 ${daysText(d)} am Stück` : '🔥 Starte deine Serie!'}</div>
+    <div class="streak-title">${d ? `🔥 ${daysText(d)} d’affilée {{am Stück}}` : '🔥 Commence ta série !'}</div>
     ${dots}
-    <div>${n - d === 1 && todo ? `Übe heute und hol dir den Booster: <b>+${streakBonus(n)} Punkte</b>!` : `Noch <b>${daysText(n - d)}</b> bis zum Booster <b>+${streakBonus(n)}</b>`}</div>
-    ${todo ? (me.at_risk && me.points > 0 ? `<div class="streak-risk">⏰ Heute noch nicht geübt – sonst um Mitternacht <b>−${missLoss(me.points)} Punkte</b>${d ? ' und die Serie reißt' : ''}.</div>`
-      : d ? '<div class="streak-risk">⏰ Heute noch nicht geübt – sonst reißt die Serie.</div>' : '')
-      : '<div class="streak-ok">✓ Heute schon geübt – à demain !</div>'}
+    <div>${n - d === 1 && todo ? `Joue aujourd’hui et gagne le booster : <b>+${streakBonus(n)} points</b> !` : `Encore <b>${daysText(n - d)}</b> avant le booster <b>+${streakBonus(n)}</b>`}</div>
+    ${todo ? (me.at_risk && me.points > 0 ? `<div class="streak-risk">⏰ Pas encore joué aujourd’hui – sinon, à minuit <b>−${missLoss(me.points)} points</b>${d ? ' et ta série est cassée' : ''}.</div>`
+      : d ? '<div class="streak-risk">⏰ Pas encore joué aujourd’hui – sinon, ta série est cassée.</div>' : '')
+      : '<div class="streak-ok">✓ Déjà joué aujourd’hui – à demain !</div>'}
     ${healLine(me, d)}
   </div>`;
 }
@@ -731,9 +975,9 @@ function streakBox(me) {
 // Heiler: alle 7 Tage am Stück einer; holt die durch verpasste Tage verlorenen Punkte zurück
 function healLine(me, d) {
   if (me.heal_ready === undefined) return '';   // schema.sql noch nicht aktualisiert
-  if (me.heal_ready && me.lost_pool > 0) return `<button class="btn btn-heal" id="btn-heal">💚 Heiler: +${me.lost_pool} Punkte zurückholen</button>`;
-  if (me.heal_ready) return '<div class="streak-heal">💚 Heiler bereit – falls du mal einen Tag verpasst.</div>';
-  return `<div class="streak-heal">💚 Noch ${daysText(7 - (d % 7))} bis zum Heiler${me.lost_pool > 0 ? `: <b>${me.lost_pool} verlorene Punkte</b> zurückholen` : ''}</div>`;
+  if (me.heal_ready && me.lost_pool > 0) return `<button class="btn btn-heal" id="btn-heal">💚 Potion {{Heiler}} : récupérer +${me.lost_pool} points</button>`;
+  if (me.heal_ready) return '<div class="streak-heal">💚 Potion {{Heiler}} prête – si un jour tu oublies de jouer.</div>';
+  return `<div class="streak-heal">💚 Encore ${daysText(7 - (d % 7))} avant la potion {{Heiler}}${me.lost_pool > 0 ? ` : récupérer <b>${me.lost_pool} points perdus</b>` : ''}</div>`;
 }
 
 function openHeal() {
@@ -741,10 +985,10 @@ function openHeal() {
   const m = openModal(`
     <div class="levelup">
       <div style="font-size:4rem;line-height:1">💚</div>
-      <h2>Heiler einsetzen?</h2>
-      <p>Du bekommst <b>+${S.me.lost_pool} Punkte</b> zurück, die du durch verpasste Tage verloren hast.</p>
-      <p class="muted small">Das geht einmal. Den nächsten Heiler gibt es wieder für 7 Tage am Stück.</p>
-      <div class="actions"><button class="btn btn-ghost" data-x>Aufheben</button><button class="btn btn-heal" data-go>Zurückholen</button></div>
+      <h2>Utiliser la potion {{Heiler}} ?</h2>
+      <p>Tu récupères <b>+${S.me.lost_pool} points</b>, perdus pendant les jours sans jeu.</p>
+      <p class="muted small">Ça marche une fois. Prochaine potion : après 7 jours d’affilée.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Garder {{aufheben}}</button><button class="btn btn-heal" data-go>Récupérer</button></div>
     </div>`);
   $('[data-x]', m).onclick = closeModal;
   $('[data-go]', m).onclick = async (e) => {
@@ -758,7 +1002,7 @@ function openHeal() {
       loadPlayers().then(renderLists);
       const now = levelOf(S.me.points);
       if (now > before) levelUp(now); else { Sound.play('level'); confetti(); }
-      toast(`💚 +${got} Punkte zurückgeholt!`, 4500);
+      toast(`💚 +${got} points récupérés !`, 4500);
     } catch (err) { closeModal(); toast(errText(err)); }
   };
 }
@@ -774,10 +1018,10 @@ function remindStreak() {
   const m = openModal(`
     <div class="levelup">
       <div style="font-size:4rem;line-height:1">🔥</div>
-      <h2>${d ? `${daysText(d)} am Stück!` : 'Starte heute deine Serie!'}</h2>
-      <p>${n - d === 1 ? `Heute wartet dein Booster: <b>+${streakBonus(n)} Punkte</b>!` : `${d ? 'Bleib dran' : 'Übe jeden Tag'}: Nach <b>${n} Tagen am Stück</b> gibt es <b>+${streakBonus(n)} Punkte</b>.`}</p>
-      <p class="muted small">60 Sekunden reichen – eine richtige Antwort zählt schon.</p>
-      <div class="actions"><button class="btn btn-ghost" data-x>Später</button><button class="btn btn-blitz" data-go>⚡ Los!</button></div>
+      <h2>${d ? `${daysText(d)} d’affilée !` : 'Commence ta série aujourd’hui !'}</h2>
+      <p>${n - d === 1 ? `Ton booster t’attend aujourd’hui : <b>+${streakBonus(n)} points</b> !` : `${d ? 'Continue' : 'Joue chaque jour'} : après <b>${n} jours d’affilée</b>, tu gagnes <b>+${streakBonus(n)} points</b>.`}</p>
+      <p class="muted small">60 secondes suffisent – une seule bonne réponse compte déjà.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Plus tard</button><button class="btn btn-blitz" data-go>⚡ C’est parti !</button></div>
     </div>`);
   $('[data-x]', m).onclick = closeModal;
   $('[data-go]', m).onclick = () => startBlitz();
@@ -791,10 +1035,10 @@ function showBoost(days, pts) {
   const m = openModal(`
     <div class="levelup">
       <div style="font-size:4.5rem;line-height:1">🎁</div>
-      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Serien-Booster!</p>
-      <h2>🔥 ${days} Tage am Stück: +${pts} Punkte</h2>
-      ${days % 7 === 0 && S.me.heal_ready ? `<p>💚 Dein <b>Heiler</b> ist bereit${S.me.lost_pool > 0 ? `: Hol dir in der Lobby <b>${S.me.lost_pool} verlorene Punkte</b> zurück!` : '.'}</p>` : ''}
-      <p class="muted">Nächster Booster nach ${n} Tagen: +${streakBonus(n)}. Continue comme ça !</p>
+      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Booster de série !</p>
+      <h2>🔥 ${days} jours d’affilée : +${pts} points</h2>
+      ${days % 7 === 0 && S.me.heal_ready ? `<p>💚 Ta <b>potion</b> {{Heiler}} est prête${S.me.lost_pool > 0 ? ` : récupère <b>${S.me.lost_pool} points perdus</b> dans le menu !` : '.'}</p>` : ''}
+      <p class="muted">Prochain booster après ${n} jours : +${streakBonus(n)}. Continue comme ça !</p>
       <div class="actions single"><button class="btn btn-gold" data-x>Merci !</button></div>
     </div>`);
   $('[data-x]', m).onclick = closeModal;
@@ -824,9 +1068,9 @@ function renderArena() {
   const others = scopedPlayers().filter((p) => p.id !== S.me.id);
   const list = others.filter((p) => sameTest(p, S.me));   // nur gleicher Modus / gleicher Test
   const elsewhere = others.filter((p) => !sameTest(p, S.me) && S.online.get(p.id)).length;
-  $('#arena-title').textContent = testing ? 'Wer übt für denselben Test?' : 'Wen forderst du heraus?';
+  $('#arena-title').textContent = testing ? 'Qui prépare le même contrôle ?' : 'Qui veux-tu défier {{herausfordern}} ?';
   $('#test-banner').hidden = !testing;
-  if (testing) $('#test-banner').innerHTML = `📝 <b>Testtraining:</b> ${esc(testLabel(S.me.test_seq, S.me.test_part))} – du triffst nur auf Leute, die dasselbe Volet üben. <button class="link-btn" data-test-off>Testtraining beenden</button>${focusLine()}`;
+  if (testing) $('#test-banner').innerHTML = `📝 <b>Mode contrôle :</b> ${esc(testLabel(S.me.test_seq, S.me.test_part))} – tu joues seulement contre des élèves avec le même volet. <button class="link-btn" data-test-off>Arrêter le mode contrôle</button>${focusLine()}`;
   const status = (p) => S.online.get(p.id);
   list.sort((a, b) => {
     const sa = status(a) ? (status(a) === 'idle' ? 0 : 1) : 2;
@@ -844,29 +1088,29 @@ function renderArena() {
       ${avatar(p, dot || '')}
       <div class="p-info">
         <div class="p-name">${esc(p.name)}</div>
-        <div class="p-meta">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${p.points} P.
+        <div class="p-meta">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${p.points} pts
           ${S.scope === 'all' ? `· ${esc(className(p.class_id))}` : ''}
-          ${p.streak >= 3 ? `<span class="hot">🔥 ${p.streak} Siege in Folge</span>` : ''}
-          ${higher ? '<span class="hot">⭐ Bonus-Gegner</span>' : ''}</div>
+          ${p.streak >= 3 ? `<span class="hot">🔥 ${p.streak} victoires de suite</span>` : ''}
+          ${higher ? '<span class="hot">⭐ Adversaire bonus</span>' : ''}</div>
       </div>
-      <div class="stakes"><span class="pill good" title="bei Sieg">${signed(k.win)}</span><span class="pill bad" title="bei Niederlage">${signed(k.loss)}</span></div>
+      <div class="stakes"><span class="pill good" title="si tu gagnes">${signed(k.win)}</span><span class="pill bad" title="si tu perds">${signed(k.loss)}</span></div>
       ${st !== 'idle' && p.class_id === S.me.class_id
-        ? `<button class="btn-challenge defi" data-defi-to="${p.id}" title="Défi schicken: ${esc(p.name)} spielt später dieselben Fragen">📨 Défi</button>`
-        : `<button class="btn-challenge" data-challenge="${p.id}" ${st === 'idle' ? '' : 'disabled'}>${st === 'idle' ? '⚔️ Défier' : st ? 'im Duell' : 'offline'}</button>`}
+        ? `<button class="btn-challenge defi" data-defi-to="${p.id}" title="Envoyer un défi : ${esc(p.name)} jouera les mêmes questions plus tard">📨 Défi</button>`
+        : `<button class="btn-challenge" data-challenge="${p.id}" ${st === 'idle' ? '' : 'disabled'}>${st === 'idle' ? '⚔️ Défier' : st ? 'en duel' : 'hors ligne'}</button>`}
     </div>`;
   }).join('');
-  const who = S.scope === 'class' ? 'aus deiner Klasse ' : '';
+  const who = S.scope === 'class' ? 'de ta classe ' : '';
   const emptyMsg = testing
-    ? `Gerade übt niemand ${who}online für <b>${esc(testLabel(S.me.test_seq, S.me.test_part))}</b>.<br>Sag deinen Mitschüler:innen, sie sollen „📝 Für einen Vokabeltest üben“ antippen und dasselbe Volet wählen!`
-    : `Gerade ist niemand ${who}online.<br>Sag deinen Mitschüler:innen Bescheid – zu zweit macht's mehr Spaß! 😉`;
-  const soloBtn = '<div class="empty-actions"><button class="btn btn-blitz" data-blitz>⚡ Allein üben: Blitz-Runde</button></div>';
-  const note = elsewhere ? `<p class="muted small arena-note">${elsewhere} ${elsewhere === 1 ? 'Person ist' : 'Personen sind'} online, ${testing ? 'aber nicht in deinem Testtraining' : 'aber gerade im Testtraining'}.</p>` : '';
+    ? `Personne ${who}n’est en ligne pour <b>${esc(testLabel(S.me.test_seq, S.me.test_part))}</b>.<br>Dis à tes camarades de toucher « 📝 Préparer un contrôle » et de choisir le même volet !`
+    : `Personne ${who}n’est en ligne.<br>Préviens {{Bescheid sagen}} tes camarades – à deux, c’est plus drôle ! 😉`;
+  const soloBtn = '<div class="empty-actions"><button class="btn btn-blitz" data-blitz>⚡ Jouer seul·e : partie éclair</button></div>';
+  const note = elsewhere ? `<p class="muted small arena-note">${elsewhere} ${elsewhere === 1 ? 'personne est' : 'personnes sont'} en ligne, ${testing ? 'mais pas dans ton mode contrôle' : 'mais en mode contrôle'}.</p>` : '';
   $('#arena-list').innerHTML = (onlineCount ? '' : `<div class="empty">${emptyMsg}${soloBtn}</div>`) + (rows || '') + note;
 }
 
 /* ---------- Ranglisten ---------- */
 // Klassenansicht: voller Name. Schulweite Ranglisten: alle nur als Kürzel (die Klasse steht daneben)
-const boardName = (p, school) => `${esc(school ? shortName(p.name) : p.name)}${school && p.id === S.me.id ? ' (du)' : ''}`;
+const boardName = (p, school) => `${esc(school ? shortName(p.name) : p.name)}${school && p.id === S.me.id ? ' (toi)' : ''}`;
 
 function boardRow(p, i, value, meta, school) {
   return `<li class="${p.id === S.me.id ? 'me' : ''}">
@@ -898,13 +1142,13 @@ function renderBoard() {
     <div class="podium-slot ${cls[i]}">
       ${badge(levelOf(p.points), i === 1 ? 64 : 50, i === 1)}
       <div class="p-name">${boardName(p, school)}</div>${school ? `<div class="muted small">${esc(className(p.class_id))}</div>` : ''}
-      <div class="podium-pts">${val(p)} P.</div>
+      <div class="podium-pts">${val(p)} pts</div>
       <div class="podium-block">${rank[i]}</div>
     </div>` : '<div></div>').join('') : '';
   const meta = (p) => `${LEVELS[levelOf(p.points)].name}${S.board !== 'class' ? ` · ${esc(className(p.class_id))}` : ''} · ${p.wins} Siege`;
   $('#board').innerHTML = list.length
     ? list.slice(3, 80).map((p, i) => boardRow(p, i + 4, val(p), meta(p), school)).join('')
-    : '<div class="empty">Diese Woche hat noch niemand gepunktet – sei die/der Erste! ⚡</div>';
+    : '<div class="empty">Personne n’a encore de points cette semaine – sois le premier ou la première ! ⚡</div>';
 }
 
 // Klassen-Cup: durchschnittliche Wochenpunkte pro angemeldeter Person
@@ -917,14 +1161,14 @@ function renderCup() {
   }).filter((r) => r.n > 0).sort((a, b) => b.avg - a.avg);
   const max = Math.max(1, ...rows.map((r) => r.avg));
   $('#board-wrap').classList.add('cup');
-  $('#podium').innerHTML = '<p class="muted small cup-note">Gezählt wird der <b>Durchschnitt</b> pro angemeldeter Person – jede Runde von jedem zählt für eure Klasse! Neustart jeden Montag.</p>';
+  $('#podium').innerHTML = '<p class="muted small cup-note">On compte la <b>moyenne</b> {{Durchschnitt}} par élève inscrit·e – chaque partie compte pour votre classe ! On recommence chaque lundi.</p>';
   $('#board').innerHTML = rows.length ? rows.map((r, i) => `
     <li class="cup-row ${r.c.id === S.me.class_id ? 'me' : ''}">
       <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span>
       <span class="cup-name">${esc(r.c.name)}</span>
-      <span class="cup-bar"><i style="transform:scaleX(${Math.max(0.02, r.avg / max)})"></i><em>${r.active} von ${r.n} aktiv</em></span>
+      <span class="cup-bar"><i style="transform:scaleX(${Math.max(0.02, r.avg / max)})"></i><em>${r.active} actifs sur ${r.n}</em></span>
       <span class="pts">${r.avg.toFixed(1)}</span>
-    </li>`).join('') : '<div class="empty">Noch keine Daten.</div>';
+    </li>`).join('') : '<div class="empty">Pas encore de données.</div>';
 }
 
 /* ---------- Blitz-Tab ---------- */
@@ -935,15 +1179,15 @@ function renderBlitzTab() {
     .sort((a, b) => weekBlitz(b) - weekBlitz(a));
   const myRank = list.findIndex((p) => p.id === me.id) + 1;
   $('#blitz-stats').innerHTML = `
-    <div class="stat"><b>${me.blitz_best || 0}</b><span>Rekord</span></div>
-    <div class="stat"><b>${weekBlitz(S.players.get(me.id) || me)}</b><span>Diese Woche</span></div>
-    <div class="stat"><b>${myRank ? `#${myRank}` : '–'}</b><span>Wochenplatz</span></div>`;
+    <div class="stat"><b>${me.blitz_best || 0}</b><span>Record</span></div>
+    <div class="stat"><b>${weekBlitz(S.players.get(me.id) || me)}</b><span>Cette semaine</span></div>
+    <div class="stat"><b>${myRank ? `#${myRank}` : '–'}</b><span>Place (semaine)</span></div>`;
   $('#blitz-mode-note').innerHTML = inTest(me)
-    ? `Es kommen nur Wörter aus deinem Testtraining: <b>${esc(testLabel(me.test_seq, me.test_part))}</b>.`
-    : `Es kommen Wörter bis <b>${esc(unitLong(me.unit_seq))}</b>. Wörter, die du noch nicht sicher kannst, kommen öfter.`;
+    ? `Seulement des mots de ton contrôle : <b>${esc(testLabel(me.test_seq, me.test_part))}</b>.`
+    : `Des mots jusqu’à <b>${esc(unitLong(me.unit_seq))}</b>. Les mots que tu ne maîtrises pas encore reviennent plus souvent.`;
   $('#blitz-board').innerHTML = list.length
     ? list.slice(0, 50).map((p, i) => boardRow(p, i + 1, weekBlitz(p), `${S.blitzScope === 'all' ? `${esc(className(p.class_id))} · ` : ''}Rekord ${p.blitz_best || 0}`, S.blitzScope === 'all')).join('')
-    : '<div class="empty">Diese Woche gibt es noch keinen Highscore. Hol ihn dir! ⚡</div>';
+    : '<div class="empty">Pas encore de record cette semaine. À toi de jouer ! ⚡</div>';
 }
 
 function renderLadder() {
@@ -952,55 +1196,55 @@ function renderLadder() {
     const count = scopedPlayers().filter((p) => levelOf(p.points) === i).length;
     return `<li class="${i <= my ? 'reached' : ''} ${i === my ? 'current' : ''}">
       ${badge(i, 46, i === my)}
-      <div><div class="l-name">${L.name}${i === my ? '<span class="you">DU</span>' : ''}</div>
-        <div class="muted small">${count} ${count === 1 ? 'Person' : 'Personen'}</div></div>
-      <div class="l-min">${L.min} P.</div>
+      <div><div class="l-name">${L.name}${i === my ? '<span class="you">TOI</span>' : ''}</div>
+        <div class="muted small">${count} ${count === 1 ? 'personne' : 'personnes'}</div></div>
+      <div class="l-min">${L.min} pts</div>
     </li>`;
   }).join('');
 }
 
 async function renderHistory() {
   const box = $('#history');
-  box.innerHTML = '<p class="muted">Lade…</p>';
+  box.innerHTML = '<p class="muted">Chargement…</p>';
   try {
     const h = await rpc('my_history');
     box.innerHTML = h.length ? h.slice(0, 40).map((r) => r.kind === 'world' ? `
       <div class="h-row">
         <span class="h-res world">${(STATIONS[r.station] || STATIONS.markt).icon}</span>
-        <div><b>${(STATIONS[r.station] || STATIONS.markt).name} · ${esc(unitLong(r.seq))}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} von ${r.n} richtig${r.almost ? ` · ${r.almost} fast` : ''}</div></div>
-        <span class="h-score w-hstars" aria-label="${r.stars} von 3 Sternen">${starStr(r.stars)}</span>
+        <div><b>${(STATIONS[r.station] || STATIONS.markt).name} · ${esc(unitLong(r.seq))}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} justes sur ${r.n}${r.almost ? ` · ${r.almost} presque` : ''}</div></div>
+        <span class="h-score w-hstars" aria-label="${r.stars} étoiles sur 3">${starStr(r.stars)}</span>
         <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
       </div>` : r.kind === 'quest' && r.game === 'boss' ? `
       <div class="h-row">
         <span class="h-res quest">${r.won ? '🏆' : bossOf(r.id).icon}</span>
-        <div><b>Le Boss · ${r.won ? 'besiegt!' : 'entkommen'}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(bossOf(r.id).name)} · ${r.correct} richtig${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
-        <span class="h-score">${r.gold} Schaden</span>
+        <div><b>Le Boss · ${r.won ? 'battu !' : 'il s’est échappé'}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(bossOf(r.id).name)} · ${r.correct} justes${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.gold} dégâts</span>
         <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
       </div>` : r.kind === 'blitz' ? `
       <div class="h-row">
         <span class="h-res blitz">⚡</span>
-        <div><b>Blitz-Runde · ${r.correct} richtig</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · beste Combo ${r.best}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
-        <span class="h-score">${r.my_score} P.</span>
+        <div><b>Partie éclair · ${r.correct} justes</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · meilleur combo ${r.best}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.my_score} pts</span>
         <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
       </div>` : r.kind === 'quest' ? `
       <div class="h-row">
         <span class="h-res quest">${['🥇', '🥈', '🥉'][r.place - 1] || '💰'}</span>
-        <div><b>Chasse au trésor · Platz ${r.place} von ${r.n}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} richtig${r.by_teacher ? ' · 🎓 mit der Klasse' : ''}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
-        <span class="h-score">${r.gold} Gold</span>
+        <div><b>Chasse au trésor · ${r.place}e place sur ${r.n}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} justes${r.by_teacher ? ' · 🎓 avec la classe' : ''}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.gold} or</span>
         <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
       </div>` : r.kind === 'battle' ? `
       <div class="h-row">
         <span class="h-res battle">${['🥇', '🥈', '🥉'][r.place - 1] || '⚡'}</span>
-        <div><b>Blitz-Battle · Platz ${r.place} von ${r.n}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} richtig${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
-        <span class="h-score">${r.my_score} P.</span>
+        <div><b>Bataille éclair · ${r.place}e place sur ${r.n}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${r.correct} justes${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-score">${r.my_score} pts</span>
         <span class="pill ${r.delta > 0 ? 'good' : 'soft'}">${signed(r.delta ?? 0)}</span>
       </div>` : `
       <div class="h-row">
-        <span class="h-res ${r.result}">${r.result === 'win' ? 'S' : r.result === 'loss' ? 'N' : 'U'}</span>
-        <div><b>gegen ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
+        <span class="h-res ${r.result}">${r.result === 'win' ? 'V' : r.result === 'loss' ? 'D' : 'N'}</span>
+        <div><b>contre ${esc(r.opp_name)}</b><div class="muted small">${new Date(r.finished_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}${r.test_seq != null ? ` · 📝 ${esc(testLabel(r.test_seq, r.test_part))}` : ''}</div></div>
         <span class="h-score">${r.my_score} : ${r.opp_score}</span>
         <span class="pill ${r.delta > 0 ? 'good' : r.delta < 0 ? 'bad' : 'soft'}">${signed(r.delta)}</span>
-      </div>`).join('') : '<div class="empty">Noch nichts gespielt. Ab in die Arena, in die Blitz-Runde oder in die Welten! ⚔️⚡🌍</div>';
+      </div>`).join('') : '<div class="empty">Rien joué pour l’instant. Va dans l’arène, en partie éclair ou dans les mondes ! ⚔️⚡🌍</div>';
   } catch (e) { box.innerHTML = `<p class="muted">${esc(errText(e))}</p>`; }
 }
 
@@ -1010,7 +1254,7 @@ async function renderHistory() {
 const wordState = (w) => (w.ok >= MASTER ? 's3' : w.ok > 0 ? 's1' : 's0 tried');
 function renderCollection() {
   const box = $('#collection');
-  if (!S.coll) { box.innerHTML = '<p class="muted">Lade…</p>'; return; }
+  if (!S.coll) { box.innerHTML = '<p class="muted">Chargement…</p>'; return; }
   const me = S.me;
   const groups = S.coll.groups || [];
   const words = S.coll.words || [];
@@ -1021,8 +1265,8 @@ function renderCollection() {
   box.innerHTML = `
     <div class="coll-sum">
       <div class="coll-ring" style="--p:${total ? stable / total : 0}"><b>${total ? Math.round((100 * stable) / total) : 0}%</b></div>
-      <div><b>${stable} von ${total}</b> Wörtern sicher · ${words.length} schon entdeckt
-        <div class="muted small">${S.groupsDone ? `🎯 ${plural(S.groupsDone, 'Volet', 'Volets')} komplett!` : 'Mach ein ganzes Volet sicher – dafür gibt es einen Erfolg.'}</div></div>
+      <div><b>${stable} sur ${total}</b> mots maîtrisés · ${words.length} déjà découverts {{entdeckt}}
+        <div class="muted small">${S.groupsDone ? `🎯 ${plural(S.groupsDone, 'Volet', 'Volets')} complet(s) !` : 'Maîtrise un volet entier – tu gagnes un succès {{Erfolg}}.'}</div></div>
     </div>` + seqs.map((seq) => {
     const gs = groups.filter((g) => g.seq === seq);
     const u = S.units.find((x) => x.seq === seq);
@@ -1032,13 +1276,13 @@ function renderCollection() {
     const hidden = n - ws.length;
     const isFocus = seq === focus;
     const parts = gs.some((g) => g.part) ? `<div class="coll-parts">${gs.map((g) => `
-      <span class="cpart ${g.stable === g.n ? 'done' : ''}">${esc(g.part ? PART_NAME[g.part] || g.part : 'ohne Volet')} <b>${g.stable}/${g.n}</b></span>`).join('')}</div>` : '';
+      <span class="cpart ${g.stable === g.n ? 'done' : ''}">${esc(g.part ? PART_NAME[g.part] || g.part : 'sans volet')} <b>${g.stable}/${g.n}</b></span>`).join('')}</div>` : '';
     return `<section class="coll-group ${isFocus ? 'is-mode' : ''} ${ws.length ? '' : 'empty-group'}">
-      <header><div><span class="coll-band">À plus! ${u?.band ?? ''}</span> <b>${u ? esc(unitShort(u)) : seq}</b>${isFocus ? ` <span class="pill soft">${inTest(me) ? 'dein Test' : 'aktuell'}</span>` : ''}</div>
+      <header><div><span class="coll-band">À plus! ${u?.band ?? ''}</span> <b>${u ? esc(unitShort(u)) : seq}</b>${isFocus ? ` <span class="pill soft">${inTest(me) ? 'ton contrôle' : 'actuel'}</span>` : ''}</div>
         <span class="coll-prog"><i style="transform:scaleX(${n ? m / n : 0})"></i></span><span class="muted small">${m}/${n}</span></header>
       ${parts}
       ${ws.length ? `<div class="wgrid">${ws.map((w) => `<button class="wchip ${wordState(w)}" data-id="${w.id}" title="${esc(w.de)}">${esc(w.fr)}${w.ok > 0 && w.ok < MASTER ? `<span class="pips">${'●'.repeat(w.ok)}${'○'.repeat(MASTER - w.ok)}</span>` : ''}</button>`).join('')}</div>` : ''}
-      ${hidden > 0 ? `<p class="muted small coll-hidden">🔒 ${plural(hidden, 'Wort', 'Wörter')} noch nicht entdeckt – sie erscheinen hier, sobald sie dir im Spiel begegnen.</p>` : ''}
+      ${hidden > 0 ? `<p class="muted small coll-hidden">🔒 ${plural(hidden, 'mot', 'mots')} pas encore découverts – ils apparaissent ici dès que tu les rencontres dans le jeu.</p>` : ''}
     </section>`;
   }).join('');
 }
@@ -1046,15 +1290,15 @@ function renderCollection() {
 function openWordModal(id) {
   const w = S.coll?.words?.find((x) => x.id === id);
   if (!w) return;
-  const state = w.ok >= MASTER ? '✅ sicher' : w.ok > 0 ? `noch ${MASTER - w.ok}× richtig bis „sicher“` : 'bisher nur falsch – dranbleiben!';
+  const state = w.ok >= MASTER ? '✅ maîtrisé' : w.ok > 0 ? `encore ${MASTER - w.ok}× juste pour « maîtrisé »` : 'seulement faux jusqu’ici – courage !';
   const m = openModal(`
     <div class="term-modal">
       <p class="wiz-kicker">${esc(unitLong(w.seq))}${w.part ? ` · ${esc(PART_NAME[w.part] || w.part)}` : ''}</p>
       <h2>${esc(w.fr)}</h2>
       <p class="term-def">${esc(w.de)}</p>
-      <div class="term-stats"><span class="pill good">${w.ok}× richtig</span><span class="pill bad">${w.ko}× falsch</span></div>
+      <div class="term-stats"><span class="pill good">${w.ok}× juste</span><span class="pill bad">${w.ko}× faux</span></div>
       <p class="muted small">${state}</p>
-      <div class="actions single"><button class="btn btn-ghost" data-x>Schließen</button></div>
+      <div class="actions single"><button class="btn btn-ghost" data-x>Fermer</button></div>
     </div>`);
   $('[data-x]', m).onclick = closeModal;
 }
@@ -1071,7 +1315,7 @@ function renderBadges() {
     return `<div class="ach ${ok ? 'done' : ''}">
       <div class="ach-icon">${a.icon}</div>
       <div class="ach-txt"><b>${a.name}</b><span>${a.desc}</span>
-        ${ok ? '<em>✓ geschafft</em>' : `<div class="ach-bar"><i style="transform:scaleX(${Math.max(0.03, v / a.goal)})"></i></div><em>${v} / ${a.goal}</em>`}</div>
+        ${ok ? '<em>✓ réussi</em>' : `<div class="ach-bar"><i style="transform:scaleX(${Math.max(0.03, v / a.goal)})"></i></div><em>${v} / ${a.goal}</em>`}</div>
     </div>`;
   }).join('');
 }
@@ -1091,7 +1335,7 @@ function showAchievements(list) {
   const m = openModal(`
     <div class="levelup">
       <div class="ach-pop">${list.map((a) => `<span>${a.icon}</span>`).join('')}</div>
-      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">${list.length === 1 ? 'Neuer Erfolg!' : `${list.length} neue Erfolge!`}</p>
+      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">${list.length === 1 ? 'Nouveau succès !' : `${list.length} nouveaux succès !`}</p>
       ${list.map((a) => `<h2>${a.name}</h2><p class="muted">${a.desc}</p>`).join('')}
       <div class="actions single"><button class="btn btn-gold" data-x>Super ! 💪</button></div>
     </div>`);
@@ -1102,10 +1346,10 @@ function showAchievements(list) {
 
 function openUnitModal() {
   const m = openModal(`
-    <h2>Bis wohin habt ihr gelernt?</h2>
-    <p class="muted small">Im Duell kommen nur Vokabeln dran, die ihr <b>beide</b> schon hattet. Wörter aus späteren Bänden bringen mehr Punkte: À plus! 2–3 <b>+2</b>, À plus! 4 <b>+3</b> pro richtiger Antwort.</p>
+    <h2>Jusqu’où avez-vous appris ?</h2>
+    <p class="muted small">En duel, il n’y a que des mots que vous avez appris <b>tous les deux</b>. Les mots des tomes {{Bände}} suivants rapportent plus : À plus! 2–3 <b>+2</b>, À plus! 4 <b>+3</b> par bonne réponse.</p>
     <div class="unit-picker" style="text-align:left;margin-top:14px"></div>
-    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-primary" data-ok>Speichern</button></div>`);
+    <div class="actions"><button class="btn btn-ghost" data-x>Annuler</button><button class="btn btn-primary" data-ok>Enregistrer</button></div>`);
   const get = unitPicker($('.unit-picker', m), S.me.band, S.me.unit_seq);
   $('[data-x]', m).onclick = closeModal;
   $('[data-ok]', m).onclick = async () => {
@@ -1114,7 +1358,7 @@ function openUnitModal() {
       S.me.unit_seq = get();
       closeModal();
       renderMe();
-      toast('Gespeichert ✅');
+      toast('Enregistré ✅');
     } catch (e) { toast(errText(e)); }
   };
 }
@@ -1129,7 +1373,7 @@ async function saveTest(seq, part) {
     renderLists();
     Sound.play(seq == null ? 'tap' : 'go');
     loadFocus();
-    toast(seq == null ? 'Testtraining beendet – du bist wieder in der normalen Arena.' : `📝 Testtraining: ${testLabel(seq, part)}`);
+    toast(seq == null ? 'Mode contrôle terminé – tu es de retour dans l’arène normale.' : `📝 Mode contrôle : ${testLabel(seq, part)}`);
   } catch (e) { toast(errText(e)); }
 }
 
@@ -1155,8 +1399,8 @@ function focusLine() {
   const frac = sc.open / sc.words;
   return `<div class="focus-line ${frac <= 0.3 ? 'done' : ''}">
     <span class="focus-bar"><i style="transform:scaleX(${Math.max(0.02, frac)})"></i></span>
-    <span>Heute noch Punkte für <b>${sc.open}</b> von ${sc.words} Wörtern</span>
-    ${frac <= 0.3 ? '<b>💪 Sitzt für heute!</b> <button class="link-btn" data-vary>Üb mal was anderes</button>' : ''}
+    <span>Encore des points aujourd’hui pour <b>${sc.open}</b> mots sur ${sc.words}</span>
+    ${frac <= 0.3 ? '<b>💪 C’est bon pour aujourd’hui !</b> <button class="link-btn" data-vary>Change un peu</button>' : ''}
   </div>`;
 }
 
@@ -1169,24 +1413,24 @@ async function openVaryModal(auto) {
   const items = (f.suggest || []).map((x) => `
     <button class="vary-item" data-seq="${x.seq}" data-part="${esc(x.part)}">
       <span class="vary-ic">${x.kind === 'refresh' ? '🔁' : '📘'}</span>
-      <span><b>${x.kind === 'refresh' ? `${esc(unitLong(x.seq))} auffrischen` : esc(label(x))}</b>
-        <small>${x.kind === 'refresh' && x.stale ? `${x.stale} Wörter lange nicht gesehen · ` : ''}${x.stable} von ${x.words} sicher · ${x.open} bringen heute Punkte</small></span>
+      <span><b>${x.kind === 'refresh' ? `réviser ${esc(unitLong(x.seq))}` : esc(label(x))}</b>
+        <small>${x.kind === 'refresh' && x.stale ? `${x.stale} mots pas vus depuis longtemps · ` : ''}${x.stable} maîtrisés sur ${x.words} · ${x.open} rapportent des points aujourd’hui</small></span>
     </button>`);
   if (testing) {
     items.push(`<button class="vary-item" data-normal>
-      <span class="vary-ic">🎲</span><span><b>Normales Training</b><small>alles bis ${esc(unitLong(S.me.unit_seq))} gemischt</small></span></button>`);
+      <span class="vary-ic">🎲</span><span><b>Entraînement normal</b><small>tout mélangé jusqu’à ${esc(unitLong(S.me.unit_seq))}</small></span></button>`);
   }
   const mix = f.mix || {};
   const m = openModal(`
     <div class="vary">
-      <h2>💪 ${auto ? 'Das sitzt für heute!' : 'Üb mal was anderes'}</h2>
-      <p class="muted">${auto ? `Viele dieser Wörter hattest du heute schon ${WORD_DAY_MAX}× richtig – dafür gibt es heute keine Punkte mehr. ` : ''}Für jedes Wort gibt es pro Tag höchstens ${WORD_DAY_MAX}× Punkte. Morgen zählen sie wieder.
-        ${testing && sc?.words ? `<br>In deinem Volet bringen heute noch <b>${sc.open} von ${sc.words}</b> Wörtern Punkte.` : ''}</p>
-      <div class="vary-list">${items.join('') || '<p class="muted">Gerade gibt es keinen Vorschlag – morgen zählen alle Wörter wieder.</p>'}</div>
-      <p class="vary-mix ${mix.done ? 'ok' : ''}">🎨 <b>Abwechslungs-Bonus:</b> ${mix.done
-    ? `heute schon geschafft (+${MIX_BONUS}) ✓`
-    : `In 2 verschiedenen Volets je 10 richtige Antworten ⇒ +${MIX_BONUS} Punkte. Heute: ${Math.min(2, mix.groups || 0)} von 2.`}</p>
-      <div class="actions single"><button class="btn btn-ghost" data-x>Später</button></div>
+      <h2>💪 ${auto ? 'C’est bon pour aujourd’hui !' : 'Change un peu'}</h2>
+      <p class="muted">${auto ? `Beaucoup de ces mots étaient déjà justes ${WORD_DAY_MAX}× aujourd’hui – ils ne rapportent plus de points. ` : ''}Chaque mot rapporte des points ${WORD_DAY_MAX}× par jour au maximum. Demain, ils comptent à nouveau.
+        ${testing && sc?.words ? `<br>Dans ton volet, <b>${sc.open} mots sur ${sc.words}</b> rapportent encore des points aujourd’hui.` : ''}</p>
+      <div class="vary-list">${items.join('') || '<p class="muted">Pas de proposition pour l’instant – demain, tous les mots comptent à nouveau.</p>'}</div>
+      <p class="vary-mix ${mix.done ? 'ok' : ''}">🎨 <b>Bonus variété</b> {{Abwechslung}} : ${mix.done
+    ? `déjà réussi aujourd’hui (+${MIX_BONUS}) ✓`
+    : `10 bonnes réponses dans 2 volets différents ⇒ +${MIX_BONUS} points. Aujourd’hui : ${Math.min(2, mix.groups || 0)} sur 2.`}</p>
+      <div class="actions single"><button class="btn btn-ghost" data-x>Plus tard</button></div>
     </div>`);
   m.onclick = (e) => {
     if (e.target.closest('[data-x]')) { closeModal(); return; }
@@ -1216,9 +1460,9 @@ function openTestModal() {
 
   const m = openModal(`
     <div class="wiz-head">
-      <button type="button" class="wiz-back" data-back aria-label="Zurück">←</button>
+      <button type="button" class="wiz-back" data-back aria-label="Retour">←</button>
       <div class="wiz-dots"><i></i><i></i><i></i></div>
-      <button type="button" class="wiz-close" data-x aria-label="Schließen">✕</button>
+      <button type="button" class="wiz-close" data-x aria-label="Fermer">✕</button>
     </div>
     <div class="wiz-body"></div>`);
   m.classList.add('test-modal');
@@ -1226,7 +1470,7 @@ function openTestModal() {
 
   const chip = (attrs, label, sub = '', on = false) =>
     `<button type="button" class="wiz-chip ${on ? 'is-on' : ''}" ${attrs}><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</button>`;
-  const people = (n) => (n ? `👥 ${n} ${n === 1 ? 'übt' : 'üben'} das` : '');
+  const people = (n) => (n ? `👥 ${n} ${n === 1 ? 'élève' : 'élèves'}` : '');
 
   const render = () => {
     $$('.wiz-dots i', m).forEach((d, i) => { d.classList.toggle('is-on', i + 1 === step); d.classList.toggle('is-done', i + 1 < step); });
@@ -1234,15 +1478,15 @@ function openTestModal() {
     let html = '';
     if (step === 1) {
       html = `
-        <p class="wiz-kicker">Testtraining · Schritt 1 von 3</p>
-        <h2>Welches Buch?</h2>
-        <p class="muted small">Im Duell kommen nur Wörter aus deinem Test dran – und du triffst nur auf Leute, die für <b>genau denselben</b> Test üben.</p>
-        <div class="wiz-grid">${bands.map((b) => chip(`data-band="${b}"`, `À plus! ${b}`, b === me.band ? 'dein Band' : '', b === band)).join('')}</div>
-        ${popular.length ? `<div class="test-popular"><div class="unit-band-title">Oder direkt mitmachen – deine Klasse übt gerade:</div>${popular.map((t) =>
+        <p class="wiz-kicker">Mode contrôle · étape {{Schritt}} 1 sur 3</p>
+        <h2>Quel livre ?</h2>
+        <p class="muted small">En duel, il n’y a que des mots de ton contrôle – et tu joues seulement contre des élèves qui préparent <b>exactement le même</b> contrôle.</p>
+        <div class="wiz-grid">${bands.map((b) => chip(`data-band="${b}"`, `À plus! ${b}`, b === me.band ? 'ton tome' : '', b === band)).join('')}</div>
+        ${popular.length ? `<div class="test-popular"><div class="unit-band-title">Ou rejoins directement ta classe – elle travaille en ce moment :</div>${popular.map((t) =>
           `<button type="button" class="chip pop-chip" data-seq="${t.seq}" data-part="${t.part}">${esc(testLabel(t.seq, t.part))} <small>👥 ${t.n}${t.on ? ` · ${t.on} online` : ''}</small></button>`).join('')}</div>` : ''}`;
     } else if (step === 2) {
       html = `
-        <p class="wiz-kicker">À plus! ${band} · Schritt 2 von 3</p>
+        <p class="wiz-kicker">À plus! ${band} · étape 2 sur 3</p>
         <h2>Welche Unité?</h2>
         <div class="wiz-grid">${S.units.filter((u) => u.band === band).map((u) =>
           chip(`data-unit="${u.seq}"`, unitShort(u), people(countFor(u.seq)), u.seq === seq)).join('')}</div>`;
@@ -1250,11 +1494,11 @@ function openTestModal() {
       const u = S.units.find((x) => x.seq === seq);
       const opts = S.parts.filter((p) => p.seq === seq && p.words >= 4).sort((a, b) => (a.part === '*') - (b.part === '*'));
       html = `
-        <p class="wiz-kicker">À plus! ${band} · ${unitShort(u)} · Schritt 3 von 3</p>
+        <p class="wiz-kicker">À plus! ${band} · ${unitShort(u)} · étape 3 sur 3</p>
         <h2>Welches Volet?</h2>
         <div class="wiz-grid">${opts.map((p) => chip(`data-part="${p.part}"`, PART_NAME[p.part] || p.part,
-          `${p.words} Wörter${countFor(p.seq, p.part) ? ` · 👥 ${countFor(p.seq, p.part)}` : ''}`, p.part === part)).join('')}</div>
-        <div class="actions single"><button class="btn btn-primary" data-ok ${part ? '' : 'disabled'}>Los geht's</button></div>`;
+          `${p.words} mots${countFor(p.seq, p.part) ? ` · 👥 ${countFor(p.seq, p.part)}` : ''}`, p.part === part)).join('')}</div>
+        <div class="actions single"><button class="btn btn-primary" data-ok ${part ? '' : 'disabled'}>C’est parti !</button></div>`;
     }
     body.innerHTML = `<div class="wiz-page ${dir > 0 ? 'from-right' : 'from-left'}">${html}</div>`;
     const ok = $('[data-ok]', m);
@@ -1286,19 +1530,19 @@ function openTestModal() {
 
 function openSettings() {
   const m = openModal(`
-    <h2>Einstellungen</h2>
+    <h2>Réglages</h2>
     <div style="display:grid;gap:10px;margin-top:16px">
-      <button class="btn btn-ghost" data-unit>📚 Unité ändern</button>
-      ${S.parts.length ? `<button class="btn btn-ghost" data-test>📝 ${inTest(S.me) ? 'Testtraining wechseln' : 'Für einen Vokabeltest üben'}</button>` : ''}
-      <button class="btn btn-ghost" data-sound>${Sound.on ? '🔇 Ton ausschalten' : '🔊 Ton einschalten'}</button>
-      <button class="btn btn-ghost" data-logout>🚪 Abmelden</button>
+      <button class="btn btn-ghost" data-unit>📚 Changer d’unité</button>
+      ${S.parts.length ? `<button class="btn btn-ghost" data-test>📝 ${inTest(S.me) ? 'Changer de contrôle' : 'Préparer un contrôle {{Test}}'}</button>` : ''}
+      <button class="btn btn-ghost" data-sound>${Sound.on ? '🔇 Couper le son' : '🔊 Activer le son'}</button>
+      <button class="btn btn-ghost" data-logout>🚪 Se déconnecter</button>
     </div>
-    <p class="muted small" style="margin-top:14px">Zum Wieder-Anmelden brauchst du deinen Namen und deine PIN.</p>`);
+    <p class="muted small" style="margin-top:14px">Pour te reconnecter, il te faut ton prénom et ton code PIN.</p>`);
   $('[data-unit]', m).onclick = openUnitModal;
   if ($('[data-test]', m)) $('[data-test]', m).onclick = openTestModal;
   $('[data-sound]', m).onclick = () => { Sound.toggle(); closeModal(); };
   $('[data-logout]', m).onclick = async () => {
-    if (!confirm('Wirklich abmelden? Du brauchst danach deinen Namen und deine PIN.')) return;
+    if (!confirm('Vraiment te déconnecter ? Après, il te faut ton prénom et ton code PIN.')) return;
     await rpc('logout_player').catch(() => {});
     location.reload();
   };
@@ -1356,15 +1600,15 @@ async function challenge(pid) {
     const k = stakesFor(opp);
     const m = openModal(`
       <div class="ring">${ringSVG()}<div class="ring-inner">${avatar(opp)}</div></div>
-      <h2>Herausforderung gesendet!</h2>
-      <p class="muted">Warte auf <b>${esc(opp.name)}</b>…</p>
+      <h2>Invitation envoyée !</h2>
+      <p class="muted">On attend <b>${esc(opp.name)}</b>…</p>
       ${inTest(S.me) ? `<p class="test-tag">📝 ${esc(testLabel(S.me.test_seq, S.me.test_part))}</p>` : ''}
-      <div class="stake-big"><span class="pill good">Sieg ${signed(k.win)}</span><span class="pill bad">Niederlage ${signed(k.loss)}</span></div>
-      <div class="actions single"><button class="btn btn-ghost" data-x>Zurückziehen</button></div>`,
+      <div class="stake-big"><span class="pill good">Victoire ${signed(k.win)}</span><span class="pill bad">Défaite ${signed(k.loss)}</span></div>
+      <div class="actions single"><button class="btn btn-ghost" data-x>Annuler</button></div>`,
     { dismissable: false, onClose: () => { if (S.out?.id === id) { rpc('cancel_challenge', { p_id: id }).catch(() => {}); S.out = null; } } });
     const bar = $('.ring .bar', m);
     const stopRing = countdown(CHALLENGE_SECS, (f) => { bar.style.strokeDashoffset = 339.3 * (1 - f); }, () => {
-      if (S.out?.id === id) { closeModal(); toast(`${opp.name} hat nicht reagiert. Versuch's nochmal!`); }
+      if (S.out?.id === id) { closeModal(); toast(`${opp.name} n’a pas répondu. Essaie encore !`); }
     });
     // Fallback falls Echtzeit hakt: alle 2,5 s nachsehen
     const poll = setInterval(async () => {
@@ -1387,7 +1631,7 @@ function onOutgoingUpdate(row) {
   } else if (row.status === 'declined') {
     S.out = null;
     closeModal();
-    toast(`${opp.name} hat abgelehnt 😅 – vielleicht später!`);
+    toast(`${opp.name} a refusé 😅 – peut-être plus tard !`);
   }
 }
 
@@ -1403,7 +1647,7 @@ let titleFlash;
 function onIncoming(row) {
   if (!row) return;
   if (row.status !== 'pending') {
-    if (S.incoming?.id === row.id) { S.incoming = null; closeModal(); if (row.status === 'cancelled') toast('Die Herausforderung wurde zurückgezogen.'); }
+    if (S.incoming?.id === row.id) { S.incoming = null; closeModal(); if (row.status === 'cancelled') toast('L’invitation a été annulée.'); }
     return;
   }
   if (busy() || S.incoming) return;
@@ -1417,15 +1661,15 @@ function onIncoming(row) {
   if (document.hidden) {
     const t = document.title; let on = false;
     clearInterval(titleFlash);
-    titleFlash = setInterval(() => { document.title = (on = !on) ? '⚔️ Herausforderung!' : t; if (!document.hidden) { clearInterval(titleFlash); document.title = t; } }, 900);
+    titleFlash = setInterval(() => { document.title = (on = !on) ? '⚔️ Duel !' : t; if (!document.hidden) { clearInterval(titleFlash); document.title = t; } }, 900);
   }
   const m = openModal(`
     <div class="ring shake-in">${ringSVG()}<div class="ring-inner">${avatar(from)}</div></div>
-    <h2>${esc(from.name)} fordert dich heraus!</h2>
-    <p class="muted">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${from.points} Punkte</p>
+    <h2>${esc(from.name)} te défie !</h2>
+    <p class="muted">${badge(lvl, 22)} ${LEVELS[lvl].name} · ${from.points} points</p>
     ${inTest(S.me) ? `<p class="test-tag">📝 Testtraining: ${esc(testLabel(S.me.test_seq, S.me.test_part))}</p>` : ''}
-    <div class="stake-big"><span class="pill good">Sieg ${signed(k.win)}</span><span class="pill bad">Niederlage ${signed(k.loss)}</span></div>
-    <div class="actions"><button class="btn btn-ghost" data-no>Ablehnen</button><button class="btn btn-duel" data-yes>⚔️ Annehmen</button></div>`,
+    <div class="stake-big"><span class="pill good">Victoire ${signed(k.win)}</span><span class="pill bad">Défaite ${signed(k.loss)}</span></div>
+    <div class="actions"><button class="btn btn-ghost" data-no>Refuser</button><button class="btn btn-duel" data-yes>⚔️ Accepter</button></div>`,
   { dismissable: false, onClose: () => { if (S.incoming?.id === row.id) S.incoming = null; } });
   const bar = $('.ring .bar', m);
   const secs = Math.max(5, Math.min(CHALLENGE_SECS, (new Date(row.expires_at) - Date.now()) / 1000 || CHALLENGE_SECS));
@@ -1478,7 +1722,7 @@ async function startDuel(duelId, { resume = false } = {}) {
 
   show('duel');
   $('#duel-test').hidden = d.test_seq == null;
-  if (d.test_seq != null) $('#duel-test').textContent = `📝 Testtraining · ${testLabel(d.test_seq, d.test_part)}`;
+  if (d.test_seq != null) $('#duel-test').textContent = `📝 Mode contrôle · ${testLabel(d.test_seq, d.test_part)}`;
   $('#q-stage').hidden = false;
   $('#wait-stage').hidden = true;
   renderFighters();
@@ -1529,7 +1773,7 @@ async function playIntro(opp = S.duel.opp) {
   const intro = $('#intro');
   const side = (p) => {
     const l = levelOf(p.points);
-    return `${avatar(p)}<div class="intro-name">${esc(p.name)}</div><div class="intro-lvl">${LEVELS[l].icon} ${LEVELS[l].name} · ${p.points} P.</div>`;
+    return `${avatar(p)}<div class="intro-name">${esc(p.name)}</div><div class="intro-lvl">${LEVELS[l].icon} ${LEVELS[l].name} · ${p.points} pts</div>`;
   };
   $('#intro-me').innerHTML = side(S.me);
   $('#intro-opp').innerHTML = side(opp);
@@ -1565,7 +1809,7 @@ async function nextQuestion() {
   D.q = q;
   D.locked = false;
   $('#q-count').innerHTML = `${q.idx + 1} / ${Q_COUNT}` + bonusTag(q, true);
-  $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 En français ?' : '🇫🇷 → 🇩🇪 En allemand ?';
   const card = $('#q-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
   $('#q-prompt').textContent = q.prompt;
@@ -1607,7 +1851,7 @@ async function answer(choice) {
   });
   const fp = document.createElement('div');
   fp.className = `float-pts ${r.correct ? '' : 'miss'}`;
-  fp.textContent = r.correct ? `+${r.points}` : choice < 0 ? 'Zeit um!' : 'Raté !';
+  fp.textContent = r.correct ? `+${r.points}` : choice < 0 ? 'Temps écoulé !' : 'Raté !';
   $('#q-card').append(fp);
   setTimeout(() => fp.remove(), 1100);
   Sound.play(r.correct ? 'right' : 'wrong');
@@ -1648,8 +1892,8 @@ function updateWaitText() {
   const D = S.duel;
   const theirs = D.iAmP1 ? D.d.p2_answers : D.d.p1_answers;
   $('#wait-text').textContent = theirs.length >= Q_COUNT
-    ? 'Wird ausgewertet…'
-    : `Warte auf ${D.opp.name}… (${theirs.length} / ${Q_COUNT} beantwortet)`;
+    ? 'Calcul du résultat…'
+    : `On attend ${D.opp.name}… (${theirs.length} / ${Q_COUNT} réponses)`;
 }
 
 async function endDuel() {
@@ -1696,9 +1940,9 @@ function showResult(d, D, before, review) {
   const opp = D.opp;
 
   const hero = {
-    win: ['🏆', 'Victoire !', beatHigher ? `Wahnsinn! Du hast ${esc(opp.name)} auf einem höheren Niveau geschlagen – Bonuspunkte! 🚀` : `Stark! Du hast ${esc(opp.name)} besiegt.`],
-    loss: ['💪', 'Défaite…', `${esc(opp.name)} war diesmal schneller. Revanche?`],
-    draw: ['🤝', 'Égalité !', 'Punktgleich – das war knapp!'],
+    win: ['🏆', 'Victoire !', beatHigher ? `Incroyable ! Tu as battu ${esc(opp.name)}, qui a un niveau plus haut – points bonus ! 🚀` : `Bravo ! Tu as battu ${esc(opp.name)}.`],
+    loss: ['💪', 'Défaite…', `${esc(opp.name)} a été plus rapide cette fois. Revanche ?`],
+    draw: ['🤝', 'Égalité !', 'Même score – c’était serré {{knapp}} !'],
   }[outcome];
   const rh = $('#result-hero');
   rh.className = `result-hero ${outcome}`;
@@ -1706,15 +1950,15 @@ function showResult(d, D, before, review) {
 
   $('#result-score').className = 'card result-score';
   $('#result-score').innerHTML = `
-    <div class="rs-side ${outcome === 'win' ? 'winner' : ''}">${avatar(S.me)}<b>${esc(S.me.name)}</b><span class="num">${myScore}</span><span class="sub">${myCorrect} / ${Q_COUNT} richtig</span></div>
+    <div class="rs-side ${outcome === 'win' ? 'winner' : ''}">${avatar(S.me)}<b>${esc(S.me.name)}</b><span class="num">${myScore}</span><span class="sub">${myCorrect} / ${Q_COUNT} justes</span></div>
     <div class="rs-mid">VS</div>
-    <div class="rs-side ${outcome === 'loss' ? 'winner' : ''}">${avatar(opp)}<b>${esc(opp.name)}</b><span class="num">${oppScore}</span><span class="sub">${oppCorrect} / ${Q_COUNT} richtig</span></div>`;
+    <div class="rs-side ${outcome === 'loss' ? 'winner' : ''}">${avatar(opp)}<b>${esc(opp.name)}</b><span class="num">${oppScore}</span><span class="sub">${oppCorrect} / ${Q_COUNT} justes</span></div>`;
 
   const notes = [];
   const myBonus = (iAmP1 ? d.p1_bonus : d.p2_bonus) ?? myCorrect;
-  if (myBonus) notes.push(`inkl. +${myBonus} Wort-Bonus für ${myCorrect} richtige Antworten`);
-  if (d.counted === false) notes.push(`Heute schon 3× gegen ${esc(opp.name)} gespielt – nur der Antwort-Bonus zählt. Fordere jemand anderen heraus!`);
-  if (myCorrect >= Q_COUNT) rh.querySelector('p').textContent += ' ✨ 10 von 10 – parfait !';
+  if (myBonus) notes.push(`dont +${myBonus} bonus mots pour ${myCorrect} bonnes réponses`);
+  if (d.counted === false) notes.push(`Déjà 3 duels contre ${esc(opp.name)} aujourd’hui – seul le bonus mots compte. Défie quelqu’un d’autre !`);
+  if (myCorrect >= Q_COUNT) rh.querySelector('p').textContent += ' ✨ 10 sur 10 – parfait !';
   const queue = pointsCard(before, delta, notes);
 
   $('#review').innerHTML = review.map((r) => `
@@ -1726,13 +1970,13 @@ function showResult(d, D, before, review) {
     </li>`).join('');
 
   $('#btn-rematch').textContent = '⚔️ Revanche';
-  $('.review h3').textContent = 'Nochmal anschauen';
-  $('#btn-back').textContent = 'Zur Arena';
+  $('.review h3').textContent = 'À revoir';
+  $('#btn-back').textContent = 'Retour à l’arène';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => {
     show('lobby');
     if (S.online.get(opp.id) === 'idle') challenge(opp.id);
-    else toast(`${opp.name} ist gerade nicht verfügbar.`);
+    else toast(`${opp.name} n’est pas disponible en ce moment.`);
   };
 
   show('result');
@@ -1746,19 +1990,19 @@ function pointsCard(before, delta, notes) {
   const lvlBefore = levelOf(before.points), lvlAfter = levelOf(S.me.points);
   const L = LEVELS[lvlAfter], next = LEVELS[lvlAfter + 1];
   const boost = boostSince(before), days = S.me.day_streak;
-  if (boost) notes.push(`🎁 dazu +${boost} Serien-Booster (${days} Tage am Stück)`);
+  if (boost) notes.push(`🎁 en plus : booster de série +${boost} (${days} jours d’affilée)`);
   const mix = mixSince(before);
-  if (mix) notes.push(`🎨 dazu +${MIX_BONUS} Abwechslungs-Bonus`);
-  if (RT.unpaid) notes.push(`${RT.unpaid} von ${RT.correct} richtigen Wörtern hattest du heute schon ${WORD_DAY_MAX}× – dafür gab es keine Punkte`);
+  if (mix) notes.push(`🎨 en plus : +${MIX_BONUS} bonus variété {{Abwechslung}}`);
+  if (RT.unpaid) notes.push(`${RT.unpaid} de tes ${RT.correct} bons mots étaient déjà justes ${WORD_DAY_MAX}× aujourd’hui – pas de points pour eux`);
   const fracOf = (p) => { const l = levelOf(p); const n = LEVELS[l + 1]; return n ? (p - LEVELS[l].min) / (n.min - LEVELS[l].min) : 1; };
   $('#result-points').innerHTML = `
-    <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Deine Punkte</div>
+    <div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Tes points</div>
     <div class="delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" id="delta-num">±0</div>
     <div class="delta-note">${notes.join(' · ')}</div>
-    <div class="lvl-change">${badge(lvlAfter, 48, true)} <div style="text-align:left"><div>${L.name}</div><div class="muted small"><span id="res-pts">${before.points}</span> Punkte</div></div></div>
+    <div class="lvl-change">${badge(lvlAfter, 48, true)} <div style="text-align:left"><div>${L.name}</div><div class="muted small"><span id="res-pts">${before.points}</span> points</div></div></div>
     <div class="progress"><i id="res-bar" style="transform:scaleX(${lvlAfter === lvlBefore ? Math.max(0.02, fracOf(before.points)) : 0.02})"></i></div>
-    <div class="next-lvl">${next ? `Noch <b>${next.min - S.me.points}</b> Punkte bis ${next.icon} ${next.name}` : 'Légende erreicht! 🌟'}</div>
-    ${lvlAfter < lvlBefore ? `<p class="muted small">Niveau verloren: ${LEVELS[lvlBefore].name} → ${L.name}. Hol es dir zurück!</p>` : ''}`;
+    <div class="next-lvl">${next ? `Encore <b>${next.min - S.me.points}</b> points jusqu’à ${next.icon} ${next.name}` : 'Légende atteinte ! 🌟'}</div>
+    ${lvlAfter < lvlBefore ? `<p class="muted small">Niveau perdu : ${LEVELS[lvlBefore].name} → ${L.name}. Reprends-le !</p>` : ''}`;
   setTimeout(() => {
     animateNumber($('#delta-num'), 0, delta, 1200, signed);
     animateNumber($('#res-pts'), before.points, S.me.points, 1200);
@@ -1790,10 +2034,10 @@ function levelUp(lvl) {
   const m = openModal(`
     <div class="levelup">
       ${badge(lvl, 150, true)}
-      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Neues Niveau!</p>
+      <p class="muted" style="font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 0">Nouveau niveau !</p>
       <h2>${L.icon} ${L.name}</h2>
-      <p class="muted">Niveau ${lvl + 1} von ${LEVELS.length}. Félicitations ! 🎉</p>
-      <div class="actions single"><button class="btn btn-gold" data-x>Weiter so!</button></div>
+      <p class="muted">Niveau ${lvl + 1} sur ${LEVELS.length}. Félicitations ! 🎉</p>
+      <div class="actions single"><button class="btn btn-gold" data-x>Continue comme ça !</button></div>
     </div>`);
   $('[data-x]', m).onclick = closeModal;
   Sound.play('level');
@@ -1809,18 +2053,18 @@ async function loadBattles() {
   if (!S.me) return;
   const [bs, qs] = await Promise.all([rpc('battle_list').catch(() => []), rpc('quest_list').catch(() => [])]);
   S.battles = (bs || []).map((b) => ({ ...b, host_name: hideName({ name: b.host_name, class_id: b.class_id }).name }));
-  S.quests = (qs || []).map((q) => ({ ...q, host_name: q.by_teacher ? 'Lehrkraft' : hideName({ name: q.host_name, class_id: q.class_id }).name }));
+  S.quests = (qs || []).map((q) => ({ ...q, host_name: q.by_teacher ? 'Prof' : hideName({ name: q.host_name, class_id: q.class_id }).name }));
   if (knownBattles && !busy() && $('#v-lobby').classList.contains('is-active')) {
     const fresh = joinableBattles().find((b) => !knownBattles.has(`b${b.id}`) && b.class_id === S.me.class_id);
     const freshQ = joinableQuests().find((q) => !knownBattles.has(`q${q.id}`) && q.class_id === S.me.class_id);
     if (freshQ?.by_teacher) {
       Sound.play('ping');
-      toast(freshQ.kind === 'boss' ? `${bossOf(freshQ.id).icon} Deine Lehrkraft ruft zum Kampf gegen den Boss – mach mit!`
-        : '💰 Deine Lehrkraft hat eine Chasse au trésor eröffnet – mach mit!', 6000);
+      toast(freshQ.kind === 'boss' ? `${bossOf(freshQ.id).icon} Votre prof lance le combat contre le boss – viens jouer !`
+        : '💰 Votre prof a ouvert une chasse au trésor – viens jouer !', 6000);
     } else if (fresh || freshQ) {
       Sound.play('ping');
-      toast(fresh ? `⚡ ${fresh.host_name} hat einen Blitz-Battle eröffnet – mach mit!`
-        : `💰 ${freshQ.host_name} hat eine Chasse au trésor eröffnet – mach mit!`, 4500);
+      toast(fresh ? `⚡ ${fresh.host_name} a ouvert une bataille éclair – viens jouer !`
+        : `💰 ${freshQ.host_name} a ouvert une chasse au trésor – viens jouer !`, 4500);
     }
   }
   knownBattles = new Set([...S.battles.map((b) => `b${b.id}`), ...S.quests.map((q) => `q${q.id}`)]);
@@ -1841,9 +2085,9 @@ function renderBattles() {
   box.innerHTML = rooms.map((b) => `
     <div class="br-row">
       ${avatar(S.players.get(b.host) || { name: b.host_name })}
-      <span class="br-who"><b>${esc(b.host_name)}</b> hat einen Raum eröffnet
-        <small>${b.members.length} dabei${b.class_id !== S.me.class_id ? ` · ${esc(className(b.class_id))}` : ''}</small></span>
-      <button class="btn-challenge gold" data-battle="${b.id}">⚡ Mitmachen</button>
+      <span class="br-who"><b>${esc(b.host_name)}</b> a ouvert une salle
+        <small>${b.members.length} joueurs${b.class_id !== S.me.class_id ? ` · ${esc(className(b.class_id))}` : ''}</small></span>
+      <button class="btn-challenge gold" data-battle="${b.id}">⚡ Jouer</button>
     </div>`).join('');
   $('#battle-card').classList.toggle('has-rooms', rooms.length > 0);
 }
@@ -1870,7 +2114,7 @@ function enterRoom(id, kind = 'battle') {
   $('#room-players').innerHTML = '';
   $('#room-actions').innerHTML = '';
   $('#room-mode').textContent = '';
-  $('#room-kicker').textContent = kind === 'quest' ? 'Chasse au trésor · Warteraum' : 'Blitz-Battle · Warteraum';
+  $('#room-kicker').textContent = kind === 'quest' ? 'Chasse au trésor · salle d’attente' : 'Bataille éclair · salle d’attente';
   show('room');
   R.chan = sb.channel(`room-${kind}-${id}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: C.table, filter: `id=eq.${id}` }, () => refreshRoom())
@@ -1905,7 +2149,7 @@ async function refreshRoom() {
   if (S.room !== R) return;
   if (!b || b.status === 'cancelled') {
     closeRoom(); setPresence('idle'); show('lobby'); loadBattles();
-    toast('Der Raum wurde geschlossen.');
+    toast('La salle a été fermée.');
     return;
   }
   if (b.status !== 'open') {
@@ -1920,20 +2164,20 @@ function renderRoom(b, ps, kind) {
   if (kind === 'quest') return renderQuestRoom(b, ps);
   const isHost = b.host === S.me.id;
   const host = ps.find((p) => p.player_id === b.host);
-  $('#room-mode').textContent = b.test_seq != null ? `📝 Testtraining · ${testLabel(b.test_seq, b.test_part)}` : '📚 Wörter, die alle schon gelernt haben';
+  $('#room-mode').textContent = b.test_seq != null ? `📝 Mode contrôle · ${testLabel(b.test_seq, b.test_part)}` : '📚 Mots que tout le monde a déjà appris';
   $('#room-players').innerHTML = ps.map((p) => `
     <div class="rp ${p.player_id === S.me.id ? 'me' : ''}">${avatar({ name: p.name, hue: p.hue })}<b>${esc(p.name)}</b>
       ${p.class_id !== S.me.class_id ? `<small>${esc(className(p.class_id))}</small>` : ''}
-      ${p.player_id === b.host ? '<span class="crown" title="hat den Raum eröffnet">👑</span>' : ''}</div>`).join('')
-    + Array.from({ length: Math.max(0, 4 - ps.length) }, () => '<div class="rp free"><span class="avatar ghost">?</span><b>frei</b></div>').join('');
-  $('#room-count').textContent = `${ps.length} von max. 8 dabei`;
+      ${p.player_id === b.host ? '<span class="crown" title="a ouvert la salle">👑</span>' : ''}</div>`).join('')
+    + Array.from({ length: Math.max(0, 4 - ps.length) }, () => '<div class="rp free"><span class="avatar ghost">?</span><b>libre</b></div>').join('');
+  $('#room-count').textContent = `${ps.length} sur 8 max.`;
   $('#room-actions').innerHTML = isHost
-    ? `<button class="btn btn-duel btn-xl" id="room-start" ${ps.length < 2 ? 'disabled' : ''}>⚡ Battle starten${ps.length >= 2 ? ` (${ps.length})` : ''}</button>`
-    : `<div class="room-wait"><div class="logo-mark"></div><span>Warte, bis <b>${esc(host?.name || 'die Gastgeberin / der Gastgeber')}</b> startet…</span></div>`;
+    ? `<button class="btn btn-duel btn-xl" id="room-start" ${ps.length < 2 ? 'disabled' : ''}>⚡ Lancer la bataille${ps.length >= 2 ? ` (${ps.length})` : ''}</button>`
+    : `<div class="room-wait"><div class="logo-mark"></div><span>On attend que <b>${esc(host?.name || 'l’hôte')}</b> lance la partie…</span></div>`;
   $('#room-hint').innerHTML = isHost
-    ? (ps.length < 2 ? 'Ihr braucht mindestens 2 Leute. Dein Raum erscheint bei allen in der <b>Arena</b>, die dasselbe üben – sag Bescheid!'
-      : 'Alle da? Dann los! Bis zum Start können noch weitere dazukommen.')
-    : 'Gleich geht\'s los – alle bekommen <b>dieselben Wörter</b>, 60 Sekunden lang.';
+    ? (ps.length < 2 ? 'Il faut au moins 2 personnes. Ta salle apparaît dans l’<b>arène</b> de tous ceux qui travaillent la même chose – préviens-les !'
+      : 'Tout le monde est là ? Alors, c’est parti ! D’autres peuvent encore arriver avant le début.')
+    : 'Ça commence bientôt – tout le monde a <b>les mêmes mots</b>, pendant 60 secondes.';
   const st = $('#room-start');
   if (st) st.onclick = async () => {
     st.disabled = true;
@@ -1967,7 +2211,7 @@ function prepRunView(tag, battle) {
   $('#b-options').innerHTML = '';
   $('#b-live').hidden = !battle;
   $('#b-live').innerHTML = '';
-  $('#btn-blitz-stop').textContent = battle ? 'Battle verlassen' : 'Abbrechen';
+  $('#btn-blitz-stop').textContent = battle ? 'Quitter la bataille' : 'Arrêter';
 }
 
 // 60-Sekunden-Uhr starten und erste Frage holen
@@ -1994,7 +2238,7 @@ async function startBlitz() {
   S.run = R;
   resetTally();
   setPresence('duel');
-  prepRunView(inTest(S.me) ? `⚡ Blitz-Runde · 📝 ${testLabel(S.me.test_seq, S.me.test_part)}` : `⚡ Blitz-Runde · bis ${unitLong(S.me.unit_seq)}`, false);
+  prepRunView(inTest(S.me) ? `⚡ Partie éclair · 📝 ${testLabel(S.me.test_seq, S.me.test_part)}` : `⚡ Partie éclair · jusqu’à ${unitLong(S.me.unit_seq)}`, false);
   const go = $('#blitz-go');
   go.hidden = false;
   for (const t of ['3', '2', '1', 'Allez !']) {
@@ -2014,7 +2258,7 @@ async function startBattleRun(b) {
   S.run = R;
   resetTally();
   setPresence('duel');
-  prepRunView(b.test_seq != null ? `⚡ Blitz-Battle · 📝 ${testLabel(b.test_seq, b.test_part)}` : `⚡ Blitz-Battle · bis ${unitLong(b.unit_seq)}`, true);
+  prepRunView(b.test_seq != null ? `⚡ Bataille éclair · 📝 ${testLabel(b.test_seq, b.test_part)}` : `⚡ Bataille éclair · jusqu’à ${unitLong(b.unit_seq)}`, true);
   R.chan = sb.channel(`live-${b.id}`)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_players', filter: `battle_id=eq.${b.id}` }, (p) => onLive(R, p.new))
     .subscribe();
@@ -2074,7 +2318,7 @@ async function nextBlitz() {
   R.end = Math.min(R.end, performance.now() + q.left * 1000 + 300);
   R.q = q; R.locked = false;
   $('#b-count').innerHTML = `#${q.idx + 1}` + bonusTag(q);
-  $('#b-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  $('#b-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 En français ?' : '🇫🇷 → 🇩🇪 En allemand ?';
   const card = $('#b-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
   $('#b-prompt').textContent = q.prompt;
@@ -2131,7 +2375,7 @@ async function endBlitz(aborted = false) {
       if (!me || busy()) return;
       S.me = me; renderMe();
       const boost = boostSince(was);
-      if (boost) toast(`🎁 ${me.day_streak} Tage am Stück: +${boost} Punkte!`, 4500);
+      if (boost) toast(`🎁 ${me.day_streak} jours d’affilée : +${boost} points !`, 4500);
     }).catch(() => {});
     return;
   }
@@ -2162,37 +2406,37 @@ async function endBlitz(aborted = false) {
 // Wörter zum Nachlernen (Blitz-Runde und Battle)
 function renderReview(review) {
   const wrong = review.filter((x) => !x.ok);
-  $('.review h3').textContent = !review.length ? 'Nochmal anschauen' : wrong.length ? 'Das übst du nochmal:' : 'Alles richtig – parfait !';
+  $('.review h3').textContent = !review.length ? 'À revoir' : wrong.length ? 'À retravailler :' : 'Tout juste – parfait !';
   $('#review').innerHTML = (wrong.length ? wrong : review).map((x) => `
     <li>
       <span class="mark ${x.ok ? 'ok' : 'ko'}">${x.ok ? '✓' : '✗'}</span>
       <div><div class="q">${esc(x.prompt)}</div><div><span class="a">${esc(x.answer)}</span>
         ${!x.ok && x.mine_text ? ` <span class="yours">${esc(x.mine_text)}</span>` : ''}</div></div>
       <span></span>
-    </li>`).join('') || '<li><span></span><div class="muted">Keine Wörter beantwortet.</div><span></span></li>';
+    </li>`).join('') || '<li><span></span><div class="muted">Aucune réponse.</div><span></span></li>';
 }
 
 function showBlitzResult(r, before) {
   const all = [...S.players.values()].filter((p) => p.class_id === S.me.class_id && weekBlitz(p) > 0).sort((a, b) => weekBlitz(b) - weekBlitz(a));
   const place = all.findIndex((p) => p.id === S.me.id) + 1;
   const best = before.blitz_best || 0;
-  const hero = r.new_best ? ['🚀', 'Nouveau record !', `${r.score} Punkte – so gut warst du noch nie!`]
-    : r.score > 0 && r.score >= best * 0.8 ? ['⚡', 'Bien joué !', `Fast an deinem Rekord (${best}).`]
-      : ['💪', 'Terminé !', best ? `Dein Rekord: ${best}. Da geht noch was!` : 'Gleich nochmal?'];
+  const hero = r.new_best ? ['🚀', 'Nouveau record !', `${r.score} points – jamais aussi bien !`]
+    : r.score > 0 && r.score >= best * 0.8 ? ['⚡', 'Bien joué !', `Presque ton record (${best}).`]
+      : ['💪', 'Terminé !', best ? `Ton record : ${best}. Tu peux faire mieux !` : 'On recommence ?'];
   $('#result-hero').className = `result-hero ${r.new_best ? 'win' : 'draw'}`;
   $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
   $('#result-score').className = 'card result-score blitz-sum';
   $('#result-score').innerHTML = `
-    <div class="bs"><b id="bs-score">0</b><span>Punkte</span></div>
-    <div class="bs"><b>${r.correct}</b><span>richtig</span></div>
-    <div class="bs"><b>${r.best_combo}</b><span>beste Combo</span></div>
-    <div class="bs"><b>${place ? `#${place}` : '–'}</b><span>Woche (Klasse)</span></div>`;
-  const notes = ['+1…3 pro richtiger Antwort (je nach Band)'];
-  if (r.counted === false) notes.push('Heute schon 20 Blitz-Runden – diese zählt nur noch für den Highscore.');
+    <div class="bs"><b id="bs-score">0</b><span>points</span></div>
+    <div class="bs"><b>${r.correct}</b><span>justes</span></div>
+    <div class="bs"><b>${r.best_combo}</b><span>meilleur combo</span></div>
+    <div class="bs"><b>${place ? `#${place}` : '–'}</b><span>semaine (classe)</span></div>`;
+  const notes = ['+1…3 par bonne réponse (selon le tome)'];
+  if (r.counted === false) notes.push('Déjà 20 parties éclair aujourd’hui – celle-ci compte seulement pour le record.');
   const queue = pointsCard(before, r.gained ?? 0, notes);
   renderReview(r.review || []);
-  $('#btn-rematch').textContent = '⚡ Nochmal!';
-  $('#btn-back').textContent = 'Zur Arena';
+  $('#btn-rematch').textContent = '⚡ Encore !';
+  $('#btn-back').textContent = 'Retour à l’arène';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => startBlitz();
   show('result');
@@ -2207,27 +2451,27 @@ function showBattleResult(r, before) {
   const n = ps.length;
   const mine = ps.find((p) => p.id === S.me.id) || { place: n, score: 0, correct: 0, bonus: 0, gained: 0 };
   const won = mine.place === 1 && mine.score > 0;
-  const hero = won ? ['👑', 'Victoire !', `Du hast den Blitz-Battle gegen ${n - 1} ${n === 2 ? 'Person' : 'Leute'} gewonnen!`]
-    : mine.place === 2 ? ['🥈', '2e place !', 'Ganz knapp – beim nächsten Mal holst du dir die Krone.']
-      : mine.place === 3 ? ['🥉', '3e place !', 'Auf dem Treppchen – stark!']
-        : ['💪', `${mine.place}e place`, 'Dranbleiben – jede Runde macht dich schneller!'];
+  const hero = won ? ['👑', 'Victoire !', `Tu as gagné la bataille éclair contre ${n - 1} ${n === 2 ? 'personne' : 'personnes'} !`]
+    : mine.place === 2 ? ['🥈', '2e place !', 'De peu – la prochaine fois, la couronne est à toi.']
+      : mine.place === 3 ? ['🥉', '3e place !', 'Sur le podium – bravo !']
+        : ['💪', `${mine.place}e place`, 'Continue – chaque partie te rend plus rapide !'];
   $('#result-hero').className = `result-hero ${won ? 'win' : 'loss'}`;
   $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
   $('#result-score').className = 'card result-score battle-rank';
   $('#result-score').innerHTML = `<ol>${ps.map((p, i) => `
     <li class="${p.id === S.me.id ? 'me' : ''}" style="animation-delay:${i * 90}ms">
       <span class="medal">${['🥇', '🥈', '🥉'][p.place - 1] || p.place}</span>${avatar(p)}
-      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} richtig · beste Combo ${p.best_combo}</small></span>
+      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} justes · meilleur combo ${p.best_combo}</small></span>
       <span class="num">${p.score}</span></li>`).join('')}</ol>`;
   const notes = [];
   if (mine.counted !== false) {
-    if (mine.bonus) notes.push(`+${mine.bonus} Wort-Bonus`);
-    if (mine.score > 0 && n > mine.place) notes.push(`+${5 * (n - mine.place)} Platz-Bonus`);
-  } else notes.push('Heute schon 5 Battles – dieser zählt nur noch zum Spaß.');
+    if (mine.bonus) notes.push(`+${mine.bonus} bonus mots`);
+    if (mine.score > 0 && n > mine.place) notes.push(`+${5 * (n - mine.place)} bonus de place`);
+  } else notes.push('Déjà 5 batailles aujourd’hui – celle-ci, c’est juste pour le plaisir.');
   const queue = pointsCard(before, mine.gained ?? 0, notes);
   renderReview(r.review || []);
-  $('#btn-rematch').textContent = '⚡ Neuer Battle';
-  $('#btn-back').textContent = 'Zur Arena';
+  $('#btn-rematch').textContent = '⚡ Nouvelle bataille';
+  $('#btn-back').textContent = 'Retour à l’arène';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => { show('lobby'); openBattle(); };
   show('result');
@@ -2242,16 +2486,16 @@ function showBattleResult(r, before) {
    Den Inhalt der Truhen lost der Server erst nach der Wahl aus (quest_draw in schema.sql).
    ===================================================================== */
 const CHEST = {
-  gain: (c) => ({ icon: '💰', big: `+${c.amount}`, text: `${c.amount} Gold gefunden!`, tone: 'good' }),
-  double: () => ({ icon: '✨', big: '×2', text: 'Dein Gold verdoppelt sich!', tone: 'good' }),
-  triple: () => ({ icon: '🌟', big: '×3', text: 'Dein Gold verdreifacht sich!', tone: 'good' }),
-  lose: (c) => ({ icon: '💸', big: `−${c.pct} %`, text: `Oh non ! Du verlierst ${c.pct} % deines Golds.`, tone: 'bad' }),
-  nothing: () => ({ icon: '🕸️', big: 'Rien', text: 'Leer … diesmal passiert nichts.', tone: 'soft' }),
-  steal: (c) => ({ icon: '🦊', big: `${c.pct} %`, text: `Du darfst jemandem ${c.pct} % Gold klauen!`, tone: 'gold' }),
-  swap: () => ({ icon: '🔄', big: 'Échange', text: 'Du tauschst dein Gold mit jemandem!', tone: 'gold' }),
+  gain: (c) => ({ icon: '💰', big: `+${c.amount}`, text: `${c.amount} pièces d’or trouvées !`, tone: 'good' }),
+  double: () => ({ icon: '✨', big: '×2', text: 'Ton or est doublé !', tone: 'good' }),
+  triple: () => ({ icon: '🌟', big: '×3', text: 'Ton or est triplé !', tone: 'good' }),
+  lose: (c) => ({ icon: '💸', big: `−${c.pct} %`, text: `Oh non ! Tu perds ${c.pct} % de ton or.`, tone: 'bad' }),
+  nothing: () => ({ icon: '🕸️', big: 'Rien', text: 'Vide … rien ne se passe cette fois.', tone: 'soft' }),
+  steal: (c) => ({ icon: '🦊', big: `${c.pct} %`, text: `Tu peux voler {{klauen}} ${c.pct} % d’or à quelqu’un !`, tone: 'gold' }),
+  swap: () => ({ icon: '🔄', big: 'Échange', text: 'Tu échanges {{tauschen}} ton or avec quelqu’un !', tone: 'gold' }),
 };
 const chestInfo = (c) => (CHEST[c?.kind] || CHEST.nothing)(c || {});
-const fmtGold = (n) => Number(n || 0).toLocaleString('de-DE');
+const fmtGold = (n) => Number(n || 0).toLocaleString('fr-FR');
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const CHEST_SVG = `<svg class="chest-svg" viewBox="0 0 100 86" aria-hidden="true">
   <g class="c-body"><rect x="10" y="38" width="80" height="44" rx="7" fill="#9c5f22"/><rect x="10" y="38" width="80" height="7" fill="#7d4a18"/>
@@ -2277,21 +2521,21 @@ function renderQuests() {
   box.innerHTML = rooms.map((q) => (q.by_teacher && q.kind === 'boss' ? `
     <div class="br-row teacher boss-row">
       <span class="avatar teacher-av" aria-hidden="true">${bossOf(q.id).icon}</span>
-      <span class="br-who"><b>Le Boss:</b> ${esc(bossOf(q.id).name)} – die ganze Klasse kämpft zusammen
-        <small>${q.members.length} dabei · ${q.minutes} Minuten</small></span>
-      <button class="btn-challenge gold" data-quest="${q.id}">⚔️ Mitkämpfen</button>
+      <span class="br-who"><b>Le Boss:</b> ${esc(bossOf(q.id).name)} – toute la classe se bat ensemble
+        <small>${q.members.length} joueurs · ${q.minutes} minutes</small></span>
+      <button class="btn-challenge gold" data-quest="${q.id}">⚔️ Combattre</button>
     </div>` : q.by_teacher ? `
     <div class="br-row teacher">
       <span class="avatar teacher-av" aria-hidden="true">🎓</span>
-      <span class="br-who"><b>Deine Lehrkraft</b> lädt die ganze Klasse ein
-        <small>${q.members.length} dabei · ${q.minutes} Minuten</small></span>
-      <button class="btn-challenge gold" data-quest="${q.id}">💰 Mitmachen</button>
+      <span class="br-who"><b>Votre prof</b> invite toute la classe
+        <small>${q.members.length} joueurs · ${q.minutes} minutes</small></span>
+      <button class="btn-challenge gold" data-quest="${q.id}">💰 Jouer</button>
     </div>` : `
     <div class="br-row">
       ${avatar(S.players.get(q.host) || { name: q.host_name })}
-      <span class="br-who"><b>${esc(q.host_name)}</b> sucht Schatzjäger
-        <small>${q.members.length} dabei · ${q.minutes} Minuten${q.class_id !== S.me.class_id ? ` · ${esc(className(q.class_id))}` : ''}</small></span>
-      <button class="btn-challenge gold" data-quest="${q.id}">💰 Mitmachen</button>
+      <span class="br-who"><b>${esc(q.host_name)}</b> cherche des chasseurs de trésor
+        <small>${q.members.length} joueurs · ${q.minutes} minutes${q.class_id !== S.me.class_id ? ` · ${esc(className(q.class_id))}` : ''}</small></span>
+      <button class="btn-challenge gold" data-quest="${q.id}">💰 Jouer</button>
     </div>`)).join('');
   $('#quest-card').classList.toggle('has-rooms', rooms.length > 0);
   $('#quest-card').classList.toggle('has-teacher', rooms.some((q) => q.by_teacher));
@@ -2301,10 +2545,10 @@ function openQuest() {
   if (busy()) return;
   const m = openModal(`
     <h2>💰 Chasse au trésor</h2>
-    <p class="muted">Jede richtige Antwort öffnet eine <b>Schatztruhe</b>: Gold, ×2, ×3 – oder du darfst jemandem Gold <b>klauen</b> oder mit jemandem <b>tauschen</b>. Manchmal geht auch Gold verloren. Am Ende gewinnt, wer am meisten Gold hat.</p>
-    <p class="quest-q">Wie lange spielt ihr?</p>
-    <div class="quest-mins">${[3, 5, 8].map((n) => `<button class="btn ${n === 5 ? 'btn-duel' : 'btn-ghost'}" data-min="${n}">${n} Minuten</button>`).join('')}</div>
-    <div class="actions single"><button class="link-btn" data-x>Abbrechen</button></div>`);
+    <p class="muted">Chaque bonne réponse ouvre un <b>coffre</b> {{Schatztruhe}} : de l’or, ×2, ×3 – ou tu peux <b>voler</b> {{klauen}} de l’or à quelqu’un ou <b>échanger</b> {{tauschen}} avec quelqu’un. Parfois, on perd aussi de l’or. À la fin, la personne qui a le plus d’or gagne.</p>
+    <p class="quest-q">Vous jouez combien de temps ?</p>
+    <div class="quest-mins">${[3, 5, 8].map((n) => `<button class="btn ${n === 5 ? 'btn-duel' : 'btn-ghost'}" data-min="${n}">${n} minutes</button>`).join('')}</div>
+    <div class="actions single"><button class="link-btn" data-x>Annuler</button></div>`);
   m.onclick = async (e) => {
     if (e.target.closest('[data-x]')) { closeModal(); return; }
     const b = e.target.closest('[data-min]');
@@ -2323,27 +2567,27 @@ async function joinQuest(id) {
 }
 
 function questWords(b) {
-  if (b.test_seq != null) return `📝 Testtraining · ${testLabel(b.test_seq, b.test_part)}`;
+  if (b.test_seq != null) return `📝 Mode contrôle · ${testLabel(b.test_seq, b.test_part)}`;
   const seq = b.unit_seq ?? b.fixed_seq;
-  return seq != null ? `📚 Wörter bis ${unitLong(seq)}` : '📚 Wörter, die alle schon gelernt haben';
+  return seq != null ? `📚 Mots jusqu’à ${unitLong(seq)}` : '📚 Mots que tout le monde a déjà appris';
 }
 function renderQuestRoom(b, ps) {
   const isHost = b.host === S.me.id;
   const host = ps.find((p) => p.player_id === b.host);
   if (b.kind === 'boss') return renderBossRoom(b, ps);
-  $('#room-kicker').textContent = b.by_teacher ? 'Chasse au trésor · mit der ganzen Klasse' : 'Chasse au trésor · Warteraum';
-  $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} Minuten`;
+  $('#room-kicker').textContent = b.by_teacher ? 'Chasse au trésor · avec toute la classe' : 'Chasse au trésor · salle d’attente';
+  $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} minutes`;
   $('#room-players').innerHTML = ps.map((p) => `
     <div class="rp ${p.player_id === S.me.id ? 'me' : ''}">${avatar({ name: p.name, hue: p.hue })}<b>${esc(p.name)}</b>
       ${p.class_id !== S.me.class_id ? `<small>${esc(className(p.class_id))}</small>` : ''}
-      ${p.player_id === b.host ? '<span class="crown" title="hat den Raum eröffnet">👑</span>' : ''}</div>`).join('')
-    + (b.by_teacher ? '' : Array.from({ length: Math.max(0, 4 - ps.length) }, () => '<div class="rp free"><span class="avatar ghost">?</span><b>frei</b></div>').join(''));
-  $('#room-count').textContent = `${ps.length} von max. ${b.by_teacher ? 40 : 8} dabei`;
+      ${p.player_id === b.host ? '<span class="crown" title="a ouvert la salle">👑</span>' : ''}</div>`).join('')
+    + (b.by_teacher ? '' : Array.from({ length: Math.max(0, 4 - ps.length) }, () => '<div class="rp free"><span class="avatar ghost">?</span><b>libre</b></div>').join(''));
+  $('#room-count').textContent = `${ps.length} sur ${b.by_teacher ? 40 : 8} max.`;
   $('#room-actions').innerHTML = isHost
-    ? `<button class="btn btn-duel btn-xl" id="room-start" ${ps.length < 2 ? 'disabled' : ''}>💰 Schatzsuche starten${ps.length >= 2 ? ` (${ps.length})` : ''}</button>`
-    : `<div class="room-wait"><div class="logo-mark"></div><span>Warte, bis ${b.by_teacher ? '<b>deine Lehrkraft</b>' : `<b>${esc(host?.name || 'die Gastgeberin / der Gastgeber')}</b>`} startet…</span></div>`;
-  $('#room-hint').innerHTML = (isHost && ps.length < 2 ? 'Ihr braucht mindestens 2 Leute. Dein Raum erscheint bei allen in der <b>Arena</b>, die dasselbe üben – sag Bescheid!<br>' : '')
-    + 'Jede richtige Antwort öffnet eine <b>Schatztruhe</b>: Gold, ×2, ×3 – oder du darfst jemandem Gold <b>klauen</b> oder mit jemandem <b>tauschen</b>. Am Ende gewinnt, wer am meisten Gold hat.';
+    ? `<button class="btn btn-duel btn-xl" id="room-start" ${ps.length < 2 ? 'disabled' : ''}>💰 Lancer la chasse${ps.length >= 2 ? ` (${ps.length})` : ''}</button>`
+    : `<div class="room-wait"><div class="logo-mark"></div><span>On attend que ${b.by_teacher ? '<b>votre prof</b>' : `<b>${esc(host?.name || 'l’hôte')}</b>`} lance la partie…</span></div>`;
+  $('#room-hint').innerHTML = (isHost && ps.length < 2 ? 'Il faut au moins 2 personnes. Ta salle apparaît dans l’<b>arène</b> de tous ceux qui travaillent la même chose – préviens-les !<br>' : '')
+    + 'Chaque bonne réponse ouvre un <b>coffre</b> {{Schatztruhe}} : de l’or, ×2, ×3 – ou tu peux <b>voler</b> {{klauen}} de l’or à quelqu’un ou <b>échanger</b> {{tauschen}} avec quelqu’un. À la fin, la personne qui a le plus d’or gagne.';
   const st = $('#room-start');
   if (st) st.onclick = async () => {
     st.disabled = true;
@@ -2356,15 +2600,15 @@ function renderQuestRoom(b, ps) {
    (quest_answer in schema.sql). BOSSES und bossRage stehen oben bei ACH. */
 function renderBossRoom(b, ps) {
   const boss = bossOf(b.id);
-  $('#room-kicker').textContent = `${boss.icon} Le Boss · mit der ganzen Klasse`;
-  $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} Minuten`;
+  $('#room-kicker').textContent = `${boss.icon} Le Boss · avec toute la classe`;
+  $('#room-mode').textContent = `${questWords(b)} · ${b.minutes} minutes`;
   $('#room-players').innerHTML = ps.map((p) => `
     <div class="rp ${p.player_id === S.me.id ? 'me' : ''}">${avatar({ name: p.name, hue: p.hue })}<b>${esc(p.name)}</b></div>`).join('');
-  $('#room-count').textContent = `${ps.length} von max. 40 dabei`;
-  $('#room-actions').innerHTML = `<div class="room-wait"><div class="logo-mark"></div><span>Warte, bis <b>deine Lehrkraft</b> den Kampf startet…</span></div>`;
-  $('#room-hint').innerHTML = `Ihr kämpft <b>alle zusammen</b> gegen <b>${esc(boss.name)}</b>. Jede richtige Antwort trifft ihn,
-    ab 5 richtigen in Folge doppelt, ab 10 dreifach. Jede Minute <b>greift er 15 Sekunden lang an</b>: Dann heilt ihn jede falsche Antwort.
-    Schafft ihr es, bevor die Zeit um ist?`;
+  $('#room-count').textContent = `${ps.length} sur 40 max.`;
+  $('#room-actions').innerHTML = `<div class="room-wait"><div class="logo-mark"></div><span>On attend que <b>votre prof</b> lance le combat…</span></div>`;
+  $('#room-hint').innerHTML = `Vous vous battez <b>tous ensemble</b> contre <b>${esc(boss.name)}</b>. Chaque bonne réponse le touche,
+    double à partir de 5 de suite, triple à partir de 10. Chaque minute, <b>il attaque pendant 15 secondes</b> : alors, chaque erreur le soigne {{heilt}}.
+    Vous y arrivez avant la fin du temps ?`;
 }
 
 function renderBoss(R) {
@@ -2396,8 +2640,8 @@ function bossClock(R, left) {
   $('#v-quest').classList.toggle('rage', st.on);
   const al = $('#qg-boss-alert');
   al.className = `boss-alert ${st.on ? 'on' : st.warn ? 'warn' : ''}`;
-  al.textContent = st.on ? `⚠️ Le boss attaque ! Noch ${st.left} s: Jeder Fehler heilt ihn!`
-    : st.warn ? `Achtung, gleich greift der Boss an … ${st.left}` : '';
+  al.textContent = st.on ? `⚠️ Le boss attaque ! Encore ${st.left} s : chaque erreur le soigne {{heilt}} !`
+    : st.warn ? `Attention, le boss va attaquer … ${st.left}` : '';
   if (st.on && !was) { Sound.play('lose'); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
   if (!st.on && was) Sound.play('right');
 }
@@ -2435,10 +2679,10 @@ async function startQuestRun(b) {
   view.classList.toggle('is-boss', R.boss);
   view.classList.remove('rage');
   $('#qg-boss').hidden = !R.boss;
-  $('#qg-goldbox small').textContent = R.boss ? 'Dein Schaden' : 'Dein Gold';
-  $('.qg-place small').textContent = R.boss ? 'Combo' : 'Platz';
-  $('#btn-quest-stop').textContent = R.boss ? 'Kampf verlassen' : 'Schatzsuche verlassen';
-  $('#qg-tag').textContent = `${b.by_teacher ? '🎓 Mit der Klasse · ' : ''}${questWords(b)}`;
+  $('#qg-goldbox small').textContent = R.boss ? 'Tes dégâts' : 'Ton or';
+  $('.qg-place small').textContent = R.boss ? 'Combo' : 'Place';
+  $('#btn-quest-stop').textContent = R.boss ? 'Quitter le combat' : 'Quitter la chasse';
+  $('#qg-tag').textContent = `${b.by_teacher ? '🎓 Avec la classe · ' : ''}${questWords(b)}`;
   $('#qg-gold').textContent = '0';
   $('#qg-time').textContent = mmss(b.minutes * 60);
   $('#qg-place').textContent = '–';
@@ -2528,7 +2772,7 @@ function showQuestion(R, q) {
   R.q = q;
   questStage('q');
   $('#qg-count').innerHTML = `#${q.idx + 1}` + bonusTag(q);
-  $('#qg-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  $('#qg-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 En français ?' : '🇫🇷 → 🇩🇪 En allemand ?';
   const card = $('#qg-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
   $('#qg-prompt').textContent = q.prompt;
@@ -2578,11 +2822,11 @@ async function questAnswer(choice) {
 
 function showChests(R) {
   questStage('chest');
-  $('#qg-chest-sub').textContent = 'Richtig! Wähle eine Truhe (Taste 1–3).';
+  $('#qg-chest-sub').textContent = 'Juste ! Choisis un coffre {{Truhe}} (touche 1–3).';
   $('#qg-chest-msg').className = 'qg-msg';
   $('#qg-chest-msg').textContent = '';
   $('#qg-chests').innerHTML = [0, 1, 2].map((i) => `
-    <button class="chest" data-slot="${i}" style="animation-delay:${i * 70}ms" aria-label="Truhe ${i + 1}">
+    <button class="chest" data-slot="${i}" style="animation-delay:${i * 70}ms" aria-label="Coffre ${i + 1}">
       <span class="chest-prize"></span>${CHEST_SVG}<span class="k">${i + 1}</span></button>`).join('');
   R.locked = false;
 }
@@ -2605,10 +2849,10 @@ async function pickChest(slot) {
   });
   const info = chestInfo(r.pick);
   const d = r.pick.delta || 0;
-  $('#qg-chest-sub').textContent = 'Das war in den Truhen:';
+  $('#qg-chest-sub').textContent = 'Dans les coffres, il y avait :';
   const msg = $('#qg-chest-msg');
   msg.className = `qg-msg ${info.tone}`;
-  msg.textContent = info.text + (d && r.pick.kind !== 'gain' ? ` (${d > 0 ? '+' : '−'}${fmtGold(Math.abs(d))} Gold)` : '');
+  msg.textContent = info.text + (d && r.pick.kind !== 'gain' ? ` (${d > 0 ? '+' : '−'}${fmtGold(Math.abs(d))} or)` : '');
   setGold(R, r.gold, true);
   R.busy = false;
   if (info.tone === 'good') Sound.play(r.pick.kind === 'gain' ? 'combo' : 'mult', 7);
@@ -2626,9 +2870,9 @@ function showTargets(R, pending) {
   R.pending = pending?.kind ? pending : { kind: 'swap' };
   R.targetsShown = false;
   const steal = R.pending.kind === 'steal';
-  $('#qg-target-title').textContent = steal ? `🦊 Wem klaust du ${R.pending.pct} %?` : '🔄 Mit wem tauschst du?';
-  $('#qg-target-sub').textContent = steal ? 'Tippe auf eine Person – ihr Gold wandert sofort zu dir.'
-    : `Du hast ${fmtGold(R.gold)} Gold. Danach hast du das Gold der anderen Person – und sie deins.`;
+  $('#qg-target-title').textContent = steal ? `🦊 À qui voles-tu {{klauen}} ${R.pending.pct} % ?` : '🔄 Avec qui échanges-tu {{tauschen}} ?';
+  $('#qg-target-sub').textContent = steal ? 'Touche une personne – son or arrive tout de suite chez toi.'
+    : `Tu as ${fmtGold(R.gold)} d’or. Après, tu as l’or de l’autre personne – et elle a le tien.`;
   $('#qg-target-msg').className = 'qg-msg';
   $('#qg-target-msg').textContent = '';
   R.locked = false;
@@ -2646,7 +2890,7 @@ function renderTargets(R) {
       <span class="t-gold">${fmtGold(p.gold)}<i class="coin" aria-hidden="true"></i></span>
       ${steal ? `<span class="t-gain">+${fmtGold(Math.floor((p.gold * R.pending.pct) / 100))}</span>`
     : `<span class="t-gain ${p.gold > R.gold ? '' : 'down'}">${p.gold > R.gold ? '▲' : '▼'}</span>`}
-    </button>`).join('') || '<p class="muted">Lade Mitspieler…</p>';
+    </button>`).join('') || '<p class="muted">Chargement des joueurs…</p>';
 }
 async function pickTarget(pid) {
   const R = S.quest;
@@ -2663,11 +2907,11 @@ async function pickTarget(pid) {
   const msg = $('#qg-target-msg');
   if (r.kind === 'steal') {
     msg.className = `qg-msg ${r.amount > 0 ? 'good' : 'soft'}`;
-    msg.textContent = r.amount > 0 ? `+${fmtGold(r.amount)} Gold von ${name}!` : `${name} hatte gar kein Gold … 🙈`;
+    msg.textContent = r.amount > 0 ? `+${fmtGold(r.amount)} d’or de ${name} !` : `${name} n’avait pas d’or … 🙈`;
     Sound.play(r.amount > 0 ? 'mult' : 'tap');
   } else {
     msg.className = `qg-msg ${r.amount >= 0 ? 'good' : 'bad'}`;
-    msg.textContent = `Getauscht mit ${name}! Du hast jetzt ${fmtGold(r.gold)} Gold.`;
+    msg.textContent = `Échangé avec ${name} ! Tu as maintenant ${fmtGold(r.gold)} d’or.`;
     Sound.play(r.amount >= 0 ? 'mult' : 'lose');
   }
   setGold(R, r.gold, true);
@@ -2734,13 +2978,13 @@ function renderQuestLive(R) {
 }
 
 const QUEST_EVENT = {
-  steal: (a, t, e) => `🦊 ${a} klaut ${t} ${fmtGold(e.amount)} Gold`,
-  swap: (a, t) => `🔄 ${a} tauscht mit ${t}`,
-  double: (a, t, e) => `✨ ${a}: Gold ×2 (+${fmtGold(e.amount)})`,
-  triple: (a, t, e) => `🌟 ${a}: Gold ×3 (+${fmtGold(e.amount)})`,
-  lose: (a, t, e) => `💸 ${a} verliert ${fmtGold(e.amount)} Gold`,
-  fire: (a) => `🔥 ${a}: 10 in Folge – dreifacher Schaden!`,
-  kill: (a) => `⚔️ ${a} landet den letzten Treffer!`,
+  steal: (a, t, e) => `🦊 ${a} vole ${fmtGold(e.amount)} d’or à ${t}`,
+  swap: (a, t) => `🔄 ${a} échange avec ${t}`,
+  double: (a, t, e) => `✨ ${a} : or ×2 (+${fmtGold(e.amount)})`,
+  triple: (a, t, e) => `🌟 ${a} : or ×3 (+${fmtGold(e.amount)})`,
+  lose: (a, t, e) => `💸 ${a} perd ${fmtGold(e.amount)} d’or`,
+  fire: (a) => `🔥 ${a} : 10 de suite – dégâts triples !`,
+  kill: (a) => `⚔️ ${a} donne le dernier coup !`,
 };
 function onQuestEvent(R, e, silent = false) {
   if (S.quest !== R || !e?.id || e.id <= R.lastEv) return;
@@ -2748,7 +2992,7 @@ function onQuestEvent(R, e, silent = false) {
   if (e.actor === S.me.id || !QUEST_EVENT[e.kind]) return;   // eigene Aktionen sieht man schon auf dem Bildschirm
   const hitMe = e.target === S.me.id;
   const a = R.live.get(e.actor)?.name || '?';
-  const t = hitMe ? 'dir' : R.live.get(e.target)?.name || '?';
+  const t = hitMe ? 'toi' : R.live.get(e.target)?.name || '?';
   R.events.unshift({ id: e.id, text: QUEST_EVENT[e.kind](a, t, e), me: hitMe });
   R.events.length = Math.min(R.events.length, 3);
   if (silent) return;
@@ -2757,7 +3001,7 @@ function onQuestEvent(R, e, silent = false) {
     Sound.play(e.kind === 'steal' ? 'wrong' : 'ping');
     const box = $('#qg-goldbox');
     box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit');
-    toast(e.kind === 'steal' ? `🦊 ${a} hat dir ${fmtGold(e.amount)} Gold geklaut!` : `🔄 ${a} hat mit dir getauscht!`, 3500);
+    toast(e.kind === 'steal' ? `🦊 ${a} t’a volé ${fmtGold(e.amount)} d’or !` : `🔄 ${a} a échangé avec toi !`, 3500);
   }
 }
 function renderQuestFeed(R) {
@@ -2783,7 +3027,7 @@ async function endQuest(aborted = false) {
       if (!me || busy()) return;
       S.me = me; renderMe();
       const boost = boostSince(was);
-      if (boost) toast(`🎁 ${me.day_streak} Tage am Stück: +${boost} Punkte!`, 4500);
+      if (boost) toast(`🎁 ${me.day_streak} jours d’affilée : +${boost} points !`, 4500);
     }).catch(() => {});
     return;
   }
@@ -2816,26 +3060,26 @@ function showBossResult(r, before) {
   const mine = ps.find((p) => p.id === S.me.id) || { gold: 0, correct: 0, bonus: 0, gained: 0, heal: 0 };
   const total = ps.reduce((s, p) => s + p.gold - (p.heal || 0), 0);
   const left = Math.max(0, (r.boss_hp || 0) - total);
-  const hero = won ? ['🏆', 'Victoire !', `${boss.name} ist besiegt – ihr habt zusammen ${fmtGold(total)} Schaden gemacht!`]
-    : [boss.icon, `${boss.name} a gagné …`, `Nur noch ${fmtGold(left)} von ${fmtGold(r.boss_hp)} Lebenspunkten. Beim nächsten Mal schafft ihr es!`];
+  const hero = won ? ['🏆', 'Victoire !', `${boss.name} est battu – ensemble, vous avez fait ${fmtGold(total)} de dégâts {{Schaden}} !`]
+    : [boss.icon, `${boss.name} a gagné …`, `Il lui reste ${fmtGold(left)} points de vie sur ${fmtGold(r.boss_hp)}. La prochaine fois, vous y arriverez !`];
   $('#result-hero').className = `result-hero ${won ? 'win' : 'loss'}`;
   $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${esc(hero[1])}</h1><p>${esc(hero[2])}</p>`;
   $('#result-score').className = 'card result-score battle-rank';
-  $('#result-score').innerHTML = `<p class="muted small boss-res-head">Die Heldinnen und Helden – nach Schaden</p><ol>${ps.map((p, i) => `
+  $('#result-score').innerHTML = `<p class="muted small boss-res-head">Les héros et héroïnes – par dégâts</p><ol>${ps.map((p, i) => `
     <li class="${p.id === S.me.id ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 70}ms">
       <span class="medal">${i === 0 && p.gold > 0 ? '⚔️' : i + 1}</span>${avatar(p)}
-      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} richtig${p.heal ? ` · ${p.heal} geheilt 💚` : ''}</small></span>
+      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} justes${p.heal ? ` · ${p.heal} soins 💚` : ''}</small></span>
       <span class="num">${fmtGold(p.gold)}</span></li>`).join('')}</ol>`;
   const notes = [];
   if (mine.counted !== false) {
-    if (mine.bonus) notes.push(`+${mine.bonus} Wort-Bonus`);
-    if (won && mine.correct >= 3) notes.push('+20 Sieg-Bonus');
-    else if (won) notes.push('Sieg-Bonus gibt es ab 3 richtigen Antworten');
-  } else notes.push('Heute schon 5 Klassenspiele – dieses zählt nur noch zum Spaß.');
+    if (mine.bonus) notes.push(`+${mine.bonus} bonus mots`);
+    if (won && mine.correct >= 3) notes.push('+20 bonus victoire');
+    else if (won) notes.push('Bonus victoire à partir de 3 bonnes réponses');
+  } else notes.push('Déjà 5 jeux de classe aujourd’hui – celui-ci, c’est juste pour le plaisir.');
   const queue = pointsCard(before, mine.gained ?? 0, notes);
   renderReview(r.review || []);
-  $('#btn-rematch').textContent = '💰 Eigene Schatzsuche';
-  $('#btn-back').textContent = 'Zur Arena';
+  $('#btn-rematch').textContent = '💰 Ma chasse au trésor';
+  $('#btn-back').textContent = 'Retour à l’arène';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => { show('lobby'); openQuest(); };
   show('result');
@@ -2851,27 +3095,27 @@ function showQuestResult(r, before) {
   const n = ps.length;
   const mine = ps.find((p) => p.id === S.me.id) || { place: n, gold: 0, correct: 0, bonus: 0, gained: 0 };
   const won = mine.place === 1 && mine.gold > 0;
-  const hero = won ? ['👑', 'Le trésor est à toi !', `Du hast am meisten Gold gesammelt – vor ${n - 1} ${n === 2 ? 'Person' : 'Leuten'}!`]
-    : mine.place === 2 ? ['🥈', '2e place !', 'Fast der ganze Schatz – nächstes Mal holst du ihn dir.']
-      : mine.place === 3 ? ['🥉', '3e place !', 'Auf dem Treppchen – stark!']
-        : ['💪', `${mine.place}e place`, 'Jede richtige Antwort ist eine neue Chance auf Gold!'];
+  const hero = won ? ['👑', 'Le trésor est à toi !', `Tu as le plus d’or – devant ${n - 1} ${n === 2 ? 'personne' : 'personnes'} !`]
+    : mine.place === 2 ? ['🥈', '2e place !', 'Presque tout le trésor – la prochaine fois, il est à toi.']
+      : mine.place === 3 ? ['🥉', '3e place !', 'Sur le podium – bravo !']
+        : ['💪', `${mine.place}e place`, 'Chaque bonne réponse est une nouvelle chance de gagner de l’or !'];
   $('#result-hero').className = `result-hero ${won ? 'win' : 'loss'}`;
   $('#result-hero').innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
   $('#result-score').className = 'card result-score battle-rank';
   $('#result-score').innerHTML = `<ol>${ps.map((p, i) => `
     <li class="${p.id === S.me.id ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 70}ms">
       <span class="medal">${['🥇', '🥈', '🥉'][p.place - 1] || p.place}</span>${avatar(p)}
-      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} richtig</small></span>
+      <span class="bn"><b>${esc(p.name)}</b><small>${p.correct} justes</small></span>
       <span class="num">${fmtGold(p.gold)}<i class="coin" aria-hidden="true"></i></span></li>`).join('')}</ol>`;
   const notes = [];
   if (mine.counted !== false) {
-    if (mine.bonus) notes.push(`+${mine.bonus} Wort-Bonus`);
-    if (mine.gold > 0 && n > mine.place) notes.push(`+${5 * Math.min(7, n - mine.place)} Platz-Bonus`);
-  } else notes.push('Heute schon 5 Schatzsuchen – diese zählt nur noch zum Spaß.');
+    if (mine.bonus) notes.push(`+${mine.bonus} bonus mots`);
+    if (mine.gold > 0 && n > mine.place) notes.push(`+${5 * Math.min(7, n - mine.place)} bonus de place`);
+  } else notes.push('Déjà 5 chasses au trésor aujourd’hui – celle-ci, c’est juste pour le plaisir.');
   const queue = pointsCard(before, mine.gained ?? 0, notes);
   renderReview(r.review || []);
-  $('#btn-rematch').textContent = r.by_teacher ? '💰 Eigene Schatzsuche' : '💰 Neue Schatzsuche';
-  $('#btn-back').textContent = 'Zur Arena';
+  $('#btn-rematch').textContent = r.by_teacher ? '💰 Ma chasse au trésor' : '💰 Nouvelle chasse';
+  $('#btn-back').textContent = 'Retour à l’arène';
   $('#btn-back').onclick = () => { show('lobby'); Sound.play('tap'); };
   $('#btn-rematch').onclick = () => { show('lobby'); openQuest(); };
   show('result');
@@ -2894,8 +3138,8 @@ $('#qg-targets').addEventListener('click', (e) => {
   if (b && !b.disabled) pickTarget(b.dataset.target);
 });
 $('#btn-quest-stop').addEventListener('click', () => {
-  if (!confirm(S.quest?.boss ? 'Kampf wirklich verlassen? Deine Klasse kämpft dann ohne dich weiter.'
-    : 'Schatzsuche wirklich verlassen? Dein Gold bleibt bis zum Ende in der Wertung – andere können dir aber noch etwas klauen.')) return;
+  if (!confirm(S.quest?.boss ? 'Quitter vraiment le combat ? Ta classe continue sans toi.'
+    : 'Quitter vraiment la chasse au trésor ? Ton or reste dans le classement jusqu’à la fin – mais les autres peuvent encore t’en voler.')) return;
   endQuest(true);
 });
 
@@ -2904,7 +3148,7 @@ $('#b-options').addEventListener('click', (e) => {
   if (b && !b.disabled) blitzAnswer(+b.dataset.i);
 });
 $('#btn-blitz-stop').addEventListener('click', () => {
-  if (S.run?.kind === 'battle' && !confirm('Battle wirklich verlassen? Deine Punkte bis jetzt bleiben stehen.')) return;
+  if (S.run?.kind === 'battle' && !confirm('Quitter vraiment la bataille ? Tes points jusqu’ici restent.')) return;
   endBlitz(true);
 });
 
@@ -2915,11 +3159,11 @@ $('#btn-blitz-stop').addEventListener('click', () => {
    ===================================================================== */
 const WORLD = { n: [5, 10, 15].includes(+localStorage.getItem('vd-world-n')) ? +localStorage.getItem('vd-world-n') : 10, map: null, open: null };
 const STATIONS = {
-  markt: { icon: '🏪', name: 'Marktplatz', desc: 'Wörter erkennen · beide Richtungen' },
-  schnell: { icon: '🏎️', name: 'Schnellstraße', desc: '8 Sekunden pro Wort · schnell richtig = +1' },
-  schmiede: { icon: '🔨', name: 'Wortschmiede', desc: 'Selbst auf Französisch schreiben' },
-  hoer: { icon: '🦇', name: 'Hörhöhle', desc: 'Hören, verstehen, aufschreiben' },
-  pruefung: { icon: '🏆', name: 'Prüfung', desc: 'Alles gemischt · ohne Hilfen · mit Zeit' },
+  markt: { icon: '🏪', name: 'Le marché', desc: 'Reconnaître les mots · dans les deux sens' },
+  schnell: { icon: '🏎️', name: 'La voie rapide', desc: '8 secondes par mot · juste et rapide = +1' },
+  schmiede: { icon: '🔨', name: 'La forge', desc: 'Écrire toi-même en français' },
+  hoer: { icon: '🦇', name: 'La grotte des sons', desc: 'Écouter, comprendre, écrire' },
+  pruefung: { icon: '🏆', name: 'L’examen', desc: 'Tout mélangé · sans aide · avec un temps limite' },
 };
 const PLAYABLE = Object.keys(STATIONS);
 // Einstellungen der Lehrkraft (world_map.settings); ohne Angabe ist alles an
@@ -2929,10 +3173,13 @@ const stationsOn = () => PLAYABLE.filter(stationOn);
 const roundN = () => worldCfg().n || WORLD.n;
 
 /* ---------- Rucksack: kosmetische Belohnungen (Katalog und Bedingungen kommen vom Server) ---------- */
-const LOOK_KINDS = [['companion', 'Begleiter', 'läuft mit dir durch die Welten'], ['frame', 'Kartenrahmen', 'um jede Aufgabe'],
-  ['bg', 'Hintergrund', 'während der Runde'], ['effect', 'Serien-Effekt', 'bei 5, 10, 15 … richtigen in Folge']];
-const NEED = { stars: ['Stern', 'Sterne'], sicher: ['sicheres Wort', 'sichere Wörter'], exams: ['bestandene Prüfung', 'bestandene Prüfungen'] };
+const LOOK_KINDS = [['companion', 'Compagnon', 'marche avec toi dans les mondes'], ['frame', 'Cadre', 'autour de chaque question'],
+  ['bg', 'Fond', 'pendant la partie'], ['effect', 'Effet de série', 'à 5, 10, 15 … bonnes réponses de suite']];
+const NEED = { stars: ['étoile', 'étoiles'], sicher: ['mot maîtrisé', 'mots maîtrisés'], exams: ['examen réussi', 'examens réussis'] };
 const BURST = { etincelles: ['✨', '⭐'], coeurs: ['💖', '💕'], croissants: ['🥐', '🥖'], feux: ['🎆', '🎇', '✨'] };
+// Drei Namen kommen aus world_catalog() noch auf Deutsch
+const LOOK_FR = { 'Kein Begleiter': 'Pas de compagnon', Schlicht: 'Simple', 'Keine Effekte': 'Pas d’effet' };
+const lookName = (x) => LOOK_FR[x.name] || x.name;
 const look = () => WORLD.map?.look || { wear: { companion: 'none', frame: 'simple', bg: 'classique', effect: 'etincelles' }, progress: {}, catalog: [] };
 const lookItem = (kind, id) => look().catalog.find((x) => x.kind === kind && x.id === id);
 const isUnlocked = (x, pr = look().progress) => !x.need || (pr[x.need] || 0) >= x.n;
@@ -2968,21 +3215,21 @@ function openBackpack(kind = 'companion') {
   const m = openModal(`
     <div class="bp">
       <div class="bp-head"><span class="bp-ic" aria-hidden="true">🎒</span>
-        <div><h2>Dein Rucksack</h2><p class="muted small">Nur fürs Aussehen – freigeschaltet durch das, was du gelernt hast.</p></div></div>
-      <p class="bp-prog"><span>★ <b>${pr.stars || 0}</b> Sterne</span><span>✅ <b>${pr.sicher || 0}</b> sichere Wörter</span><span>🏆 <b>${pr.exams || 0}</b> Prüfungen</span></p>
+        <div><h2>Ton sac à dos</h2><p class="muted small">Juste pour le look – débloqué {{freigeschaltet}} grâce à ce que tu as appris.</p></div></div>
+      <p class="bp-prog"><span>★ <b>${pr.stars || 0}</b> étoiles</span><span>✅ <b>${pr.sicher || 0}</b> mots maîtrisés</span><span>🏆 <b>${pr.exams || 0}</b> ${(pr.exams || 0) === 1 ? 'examen' : 'examens'}</span></p>
       <div class="seg small bp-tabs" role="tablist">${LOOK_KINDS.map(([k, n]) => `<button class="seg-btn ${k === kind ? 'is-on' : ''}" role="tab" aria-selected="${k === kind}" data-kind="${k}">${n}</button>`).join('')}</div>
       <p class="muted small bp-sub">${LOOK_KINDS.find(([k]) => k === kind)[2]}</p>
       <div class="bp-grid">${items.map((x) => {
         const open = isUnlocked(x, pr), on = L.wear[kind] === x.id;
         const left = open ? 0 : x.n - (pr[x.need] || 0);
         return `<button class="bp-item ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-item="${x.id}" ${open ? '' : 'aria-disabled="true"'}
-                  aria-pressed="${on}" aria-label="${esc(x.name)}${open ? (on ? ', angezogen' : '') : `, gesperrt: noch ${left} ${NEED[x.need][left === 1 ? 0 : 1]}`}">
+                  aria-pressed="${on}" aria-label="${esc(lookName(x))}${open ? (on ? ', porté' : '') : `, bloqué : encore ${left} ${NEED[x.need][left === 1 ? 0 : 1]}`}">
           <span class="bp-icon ${kind === 'frame' ? `fr-${x.id}` : kind === 'bg' ? `bg-${x.id}` : ''}" aria-hidden="true">${open ? x.icon : '🔒'}</span>
-          <b>${esc(x.name)}</b>
-          <small>${on ? '✓ angezogen' : open ? 'antippen' : `noch ${left} ${NEED[x.need][left === 1 ? 0 : 1]}`}</small>
+          <b>${esc(lookName(x))}</b>
+          <small>${on ? '✓ porté' : open ? 'toucher' : `encore ${left} ${NEED[x.need][left === 1 ? 0 : 1]}`}</small>
         </button>`;
       }).join('')}</div>
-      <div class="actions single"><button class="link-btn" data-x>Schließen</button></div>
+      <div class="actions single"><button class="link-btn" data-x>Fermer</button></div>
     </div>`);
   m.onclick = async (e) => {
     if (e.target.closest('[data-x]')) { closeModal(); return; }
@@ -2990,7 +3237,7 @@ function openBackpack(kind = 'companion') {
     if (t) { openBackpack(t.dataset.kind); return; }
     const b = e.target.closest('[data-item]');
     if (!b || b.classList.contains('on')) return;
-    if (b.classList.contains('locked')) { toast(`🔒 ${b.querySelector('small').textContent} – dann gehört es dir.`, 2500); return; }
+    if (b.classList.contains('locked')) { toast(`🔒 ${b.querySelector('small').textContent} – et c’est à toi.`, 2500); return; }
     b.disabled = true;
     try {
       const r = await rpc('world_wear', { p_kind: kind, p_item: b.dataset.item });
@@ -3007,13 +3254,13 @@ const WORLD_THEME = {
   3: { name: 'Les Montagnes', icon: '🏔️', nodes: ['🌲', '🐐', '⛷️', '🏕️', '🦅', '🧗'] },
   4: { name: 'La Capitale', icon: '🗼', nodes: ['🚇', '🥐', '🎨', '🏛️', '🎭', '🎵', '⛲', '📚'] },
 };
-const STAGE = { neu: 'neu', uebung: 'in Übung', fast: 'fast sicher', sicher: 'sicher', faellig: 'Wiederholung fällig' };
+const STAGE = { neu: 'nouveau', uebung: 'en cours', fast: 'presque maîtrisé', sicher: 'maîtrisé', faellig: 'à réviser' };
 const REASON = {
-  accent: 'Achte auf die Akzente.',
-  article: 'Denk an den Artikel.',
-  typo: 'Nur ein kleiner Tippfehler.',
-  gender: 'Schau auf den Artikel: Das Nomen ist anders (männlich/weiblich).',
-  time: 'Die Zeit war um. Beim nächsten Mal klappt es!',
+  accent: 'Attention aux accents.',
+  article: 'Pense à l’article.',
+  typo: 'Juste une petite faute de frappe {{Tippfehler}}.',
+  gender: 'Regarde l’article : le genre {{Geschlecht}} n’est pas bon (masculin/féminin).',
+  time: 'Le temps était écoulé. La prochaine fois, ça va marcher !',
 };
 // Vorlesen (Hörhöhle, Aussprache im Feedback) mit der französischen Stimme des Geräts
 const Speech = {
@@ -3045,7 +3292,7 @@ const Speech = {
   stop() { if (this.ok) speechSynthesis.cancel(); },
 };
 if (Speech.ok) { Speech.pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', () => Speech.pickVoice()); }
-const speakBtn = (text, label = 'Anhören') => (Speech.ok && text ? `<button type="button" class="w-say" data-say="${esc(text)}" aria-label="${label}" title="${label}">🔊</button>` : '');
+const speakBtn = (text, label = 'Écouter') => (Speech.ok && text ? `<button type="button" class="w-say" data-say="${esc(text)}" aria-label="${label}" title="${label}">🔊</button>` : '');
 const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ô', 'î', 'ï', 'ù', 'û', 'ë', 'œ'];
 const starStr = (n) => '★'.repeat(n || 0) + '☆'.repeat(3 - (n || 0));
 const worldTheme = (band) => WORLD_THEME[band] || WORLD_THEME[1];
@@ -3054,7 +3301,7 @@ const worldNode = (u) => { const t = worldTheme(u.band); return t.nodes[(u.unit 
 const worldErr = (e) => {
   const m = e?.message || String(e);
   const k = Object.keys(ERR).find((key) => m.includes(key));
-  return k ? ERR[k] : 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.';
+  return k ? ERR[k] : 'Ça n’a pas marché. Réessaie tout de suite.';
 };
 const isNetErr = (e) => /fetch|network|Load failed|NetworkError/i.test(e?.message || String(e));
 
@@ -3076,16 +3323,16 @@ function renderWorldMap() {
     $('#world-resume').hidden = true;
     $('#world-focus').hidden = true;
     $('#world-map').innerHTML = `<div class="card world-off"><span aria-hidden="true">🌙</span>
-      <p><b>Die Vokabelwelten sind für deine Klasse gerade ausgeschaltet.</b><br>
-      <span class="muted">Üben kannst du trotzdem: im Duell, in der Blitz-Runde oder in deiner Sammlung.</span></p></div>`;
+      <p><b>Les mondes sont désactivés {{ausgeschaltet}} pour ta classe en ce moment.</b><br>
+      <span class="muted">Tu peux quand même jouer : en duel, en partie éclair ou dans ta collection.</span></p></div>`;
     return;
   }
   const fu = cfg.focus_seq && m.units.find((u) => u.seq === cfg.focus_seq && u.open);
   $('#world-focus').hidden = !fu;
   if (fu) {
     $('#world-focus').innerHTML = `<span class="wr-ic" aria-hidden="true">📌</span>
-      <span class="wr-txt"><b>Gerade im Unterricht dran</b><small>${esc(unitLong(fu.seq))} · ${fu.sicher} von ${fu.words} Wörtern sicher</small></span>
-      <button class="btn btn-primary" data-focus="${fu.seq}">Hinreisen</button>`;
+      <span class="wr-txt"><b>En ce moment en classe</b><small>${esc(unitLong(fu.seq))} · ${fu.sicher} mots maîtrisés sur ${fu.words}</small></span>
+      <button class="btn btn-primary" data-focus="${fu.seq}">Y aller</button>`;
   }
   const act = m.active;
   const box = $('#world-resume');
@@ -3093,8 +3340,8 @@ function renderWorldMap() {
   if (act) {
     const st = STATIONS[act.station] || STATIONS.markt;
     box.innerHTML = `<span class="wr-ic" aria-hidden="true">${st.icon}</span>
-      <span class="wr-txt"><b>Deine Runde wartet</b><small>${st.name} · ${esc(unitLong(act.seq))} · ${act.done} von ${act.n} geschafft</small></span>
-      <button class="btn btn-duel" data-resume="${act.id}">▶ Weiter</button>`;
+      <span class="wr-txt"><b>Ta partie t’attend</b><small>${st.name} · ${esc(unitLong(act.seq))} · ${act.done} sur ${act.n} faits</small></span>
+      <button class="btn btn-duel" data-resume="${act.id}">▶ Continuer</button>`;
   }
   const bands = [...new Set(m.units.map((u) => u.band))].sort((a, b) => a - b);
   const cur = m.units.find((u) => u.seq === m.unit_seq)?.band ?? bands[bands.length - 1];
@@ -3105,19 +3352,19 @@ function renderWorldMap() {
     const due = us.filter((u) => u.open).reduce((s, u) => s + u.faellig, 0);
     return `<details class="wworld b${b}" ${b === cur ? 'open' : ''}>
       <summary><span class="ww-ic" aria-hidden="true">${t.icon}</span>
-        <span class="ww-name"><small>Welt ${b} · À plus! ${b}</small><b>${t.name}</b></span>
-        <span class="ww-meta">${due ? `<span class="pill bad" title="Wörter mit fälliger Wiederholung">⏰ ${due}</span>` : ''}<span class="pill gold" title="Sterne in dieser Welt">★ ${stars}/${us.length * stationsOn().length * 3}</span></span></summary>
+        <span class="ww-name"><small>Monde ${b} · À plus! ${b}</small><b>${t.name}</b></span>
+        <span class="ww-meta">${due ? `<span class="pill bad" title="Mots à réviser">⏰ ${due}</span>` : ''}<span class="pill gold" title="Étoiles dans ce monde">★ ${stars}/${us.length * stationsOn().length * 3}</span></span></summary>
       <ol class="wpath">${us.map((u, i) => {
         const here = u.seq === m.unit_seq;
         const share = u.words ? u.sicher / u.words : 0;
         return `<li class="wstop ${i % 2 ? 'r' : 'l'}">
           <button class="wnode ${u.open ? '' : 'locked'} ${here ? 'here' : ''}" data-seq="${u.seq}"
-                  aria-label="${esc(unitLong(u.seq))}${u.open ? `, ${u.sicher} von ${u.words} Wörtern sicher` : ' – noch nicht im Unterricht'}">
+                  aria-label="${esc(unitLong(u.seq))}${u.open ? `, ${u.sicher} mots maîtrisés sur ${u.words}` : ' – pas encore en classe'}">
             <span class="wn-ring" style="--p:${Math.round(share * 100)}"><span class="wn-ic" aria-hidden="true">${u.open ? worldNode(u) : '🔒'}</span></span>
             <span class="wn-txt"><b>${esc(unitShort(u))}</b>
-              ${u.open ? `<small class="wn-stars" aria-label="Sterne: ${stationsOn().map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${stationsOn().map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>noch nicht dran</small>'}
-              ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} zum Wiederholen</small>` : ''}
-              ${here ? `<small class="wn-here">📍 Hier seid ihr${buddy() ? ` <span class="wn-buddy">${buddy()}</span>` : ''}</small>` : ''}</span>
+              ${u.open ? `<small class="wn-stars" aria-label="Étoiles : ${stationsOn().map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${stationsOn().map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>pas encore en classe</small>'}
+              ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} à réviser</small>` : ''}
+              ${here ? `<small class="wn-here">📍 Vous êtes ici${buddy() ? ` <span class="wn-buddy">${buddy()}</span>` : ''}</small>` : ''}</span>
           </button></li>`;
       }).join('')}</ol></details>`;
   }).join('');
@@ -3126,30 +3373,30 @@ function renderWorldMap() {
 function openWorldPlace(seq) {
   const u = WORLD.map?.units.find((x) => x.seq === seq);
   if (!u) return;
-  if (!u.open) { toast('🔒 Diese Unité kommt im Unterricht erst noch. Sobald ihr so weit seid: bei „Gelernt bis“ auf „ändern“ tippen.', 4500); return; }
+  if (!u.open) { toast('🔒 Vous n’avez pas encore fait cette unité en classe. Quand ce sera fait : touche « changer » à côté de « Appris jusqu’à ».', 4500); return; }
   const parts = [['sicher', u.sicher], ['faellig', u.faellig], ['fast', u.fast], ['uebung', u.uebung], ['neu', u.neu]];
   const needs = ['markt', 'schmiede'].filter((k) => worldCfg().stations.includes(k));
   const examOk = needs.every((k) => (u.stars?.[k] || 0) >= 1);
   const m = openModal(`
     <div class="wplace">
       <div class="wp-head"><span class="wp-ic" aria-hidden="true">${worldNode(u)}</span>
-        <div><small class="muted">Welt ${u.band} · ${esc(worldTheme(u.band).name)}</small><h2>${esc(unitLong(seq))}</h2></div></div>
+        <div><small class="muted">Monde ${u.band} · ${esc(worldTheme(u.band).name)}</small><h2>${esc(unitLong(seq))}</h2></div></div>
       <div class="wp-stack" aria-hidden="true">${parts.map(([k, n]) => (n ? `<i class="s-${k}" style="flex:${n}"></i>` : '')).join('')}</div>
       <p class="wp-legend">${parts.filter(([, n]) => n).map(([k, n]) => `<span><i class="s-${k}"></i>${n} ${STAGE[k]}</span>`).join('')}</p>
       <div class="wp-stations">${Object.entries(STATIONS).map(([k, s]) => {
-        const why = !stationOn(k) ? 'gerade ausgeschaltet (Lehrkraft)'
-          : k === 'pruefung' && !examOk ? `🔒 frei ab ${needs.length > 1 ? 'je ' : ''}1 Stern in ${needs.map((x) => `${STATIONS[x].icon} ${STATIONS[x].name}`).join(' und ')}`
-            : k === 'hoer' && !Speech.ok ? 'Dein Gerät kann nichts auf Französisch vorlesen' : '';
+        const why = !stationOn(k) ? 'désactivé par votre prof'
+          : k === 'pruefung' && !examOk ? `🔒 il faut 1 étoile : ${needs.map((x) => `${STATIONS[x].icon} ${STATIONS[x].name}`).join(' et ')}`
+            : k === 'hoer' && !Speech.ok ? 'Ton appareil ne peut pas lire le français à voix haute' : '';
         return `
         <button class="wst ${why ? 'soon' : ''}" data-station="${k}" ${why ? 'disabled' : ''}>
           <span class="wst-ic" aria-hidden="true">${s.icon}</span>
-          <span class="wst-txt"><b>${s.name}</b><small>${why || (k === 'pruefung' && !worldCfg().timer ? 'Alles gemischt · ohne Hilfen' : s.desc)}</small></span>
-          ${why ? '' : `<span class="wst-stars" aria-label="${u.stars?.[k] || 0} von 3 Sternen">${starStr(u.stars?.[k])}</span>`}
+          <span class="wst-txt"><b>${s.name}</b><small>${why || (k === 'pruefung' && !worldCfg().timer ? 'Tout mélangé · sans aide' : s.desc)}</small></span>
+          ${why ? '' : `<span class="wst-stars" aria-label="${u.stars?.[k] || 0} étoiles sur 3">${starStr(u.stars?.[k])}</span>`}
         </button>`;
       }).join('')}</div>
-      <p class="muted small">${roundN()} Aufgaben pro Runde${worldCfg().n ? ' (von deiner Lehrkraft festgelegt)' : ' (auf der Karte änderbar)'}. Punkte wie sonst: Wort-Bonus für jedes richtige Wort.
-        ${u.typeable < u.words ? ` In der Wortschmiede kommen ${u.typeable} von ${u.words} Wörtern dran – Lückensätze und Erklärungen nicht.` : ''}</p>
-      <div class="actions single"><button class="link-btn" data-x>Schließen</button></div>
+      <p class="muted small">${roundN()} questions par partie${worldCfg().n ? ' (choisi par votre prof)' : ' (modifiable sur la carte)'}. Points comme d’habitude : bonus mots pour chaque mot juste.
+        ${u.typeable < u.words ? ` À la forge, il y a ${u.typeable} mots sur ${u.words} – sans les phrases à trous {{Lückensätze}} ni les explications.` : ''}</p>
+      <div class="actions single"><button class="link-btn" data-x>Fermer</button></div>
     </div>`);
   m.onclick = (e) => {
     if (e.target.closest('[data-x]')) { closeModal(); return; }
@@ -3193,7 +3440,7 @@ async function worldNext() {
   let q;
   try { q = await rpc('world_next', { p_run: W.id }); } catch (e) {
     if (S.world !== W) return;
-    showWorldProblem(isNetErr(e) ? 'Keine Verbindung zum Server.' : worldErr(e), worldNext);
+    showWorldProblem(isNetErr(e) ? 'Pas de connexion au serveur.' : worldErr(e), worldNext);
     return;
   }
   if (S.world !== W) return;
@@ -3203,9 +3450,9 @@ async function worldNext() {
   $('#w-right').textContent = q.correct;
   setWorldCombo(q.combo);
   $('#w-bar').style.transform = `scaleX(${q.idx / q.n})`;
-  $('#w-count').innerHTML = `Aufgabe ${q.idx + 1} von ${q.n}${bonusTag(q)}`;
-  $('#w-dir').textContent = q.audio ? (q.kind === 'type' ? '🔊 → ✍️ Schreib, was du hörst' : '🔊 → 🇩🇪 Was bedeutet das?')
-    : q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  $('#w-count').innerHTML = `Question ${q.idx + 1} sur ${q.n}${bonusTag(q)}`;
+  $('#w-dir').textContent = q.audio ? (q.kind === 'type' ? '🔊 → ✍️ Écris ce que tu entends' : '🔊 → 🇩🇪 Ça veut dire quoi ?')
+    : q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 En français ?' : '🇫🇷 → 🇩🇪 En allemand ?';
   $('#w-stage').textContent = STAGE[q.stage] || '';
   $('#w-stage').className = `w-stage s-${q.stage}`;
   const pr = $('#w-prompt');
@@ -3214,8 +3461,8 @@ async function worldNext() {
   if (q.audio) {
     // Das Wort wird nur vorgelesen, nicht gezeigt
     pr.innerHTML = `<span class="w-ear">
-      <button type="button" class="w-listen" data-say="${esc(q.prompt)}" aria-label="Nochmal anhören">🔊</button>
-      <button type="button" class="w-listen slow" data-say="${esc(q.prompt)}" data-slow="1" aria-label="Langsam anhören">🐢</button></span>`;
+      <button type="button" class="w-listen" data-say="${esc(q.prompt)}" aria-label="Réécouter">🔊</button>
+      <button type="button" class="w-listen slow" data-say="${esc(q.prompt)}" data-slow="1" aria-label="Écouter lentement">🐢</button></span>`;
     setTimeout(() => { if (S.world === W && W.q === q && !W.answered) Speech.say(q.prompt); }, reduceMotion ? 0 : 250);
   } else {
     pr.textContent = q.prompt;
@@ -3289,7 +3536,7 @@ async function worldAnswer(arg) {
     W.locked = false;
     lockWorldInput(false);
     $('#w-time-box').hidden = true;   // bei Funkloch keine Uhr mehr: der Server wertet die Zeit
-    showWorldProblem(isNetErr(e) ? 'Keine Verbindung – deine Antwort ist noch nicht angekommen.' : worldErr(e), () => worldAnswer(arg));
+    showWorldProblem(isNetErr(e) ? 'Pas de connexion – ta réponse n’est pas encore arrivée.' : worldErr(e), () => worldAnswer(arg));
     return;
   }
   if (S.world !== W) return;
@@ -3310,20 +3557,20 @@ function showWorldFeedback(q, r) {
   $('#w-right').textContent = r.correct;
   setWorldCombo(r.combo);
   $('#w-bar').style.transform = `scaleX(${r.answered / r.n})`;
-  const [ic, head, cls] = ok ? ['✓', 'Richtig!', 'good'] : almost ? ['≈', 'Fast richtig!', 'almost'] : ['→', 'So heißt es:', 'soft'];
-  const move = r.stage && q.stage !== r.stage ? `<span class="w-move">${STAGE[q.stage] || 'neu'} → <b>${STAGE[r.stage]}</b></span>` : '';
-  const pts = ok ? (r.points > 0 ? `${r.speed ? '<span class="pill soft" title="schnell und richtig">⚡ schnell +1</span>' : ''}<span class="pill gold">+${r.points} P.</span>` : `<span class="pill soft">0 P. · heute schon ${WORD_DAY_MAX}×</span>`) : '';
+  const [ic, head, cls] = ok ? ['✓', 'Juste !', 'good'] : almost ? ['≈', 'Presque !', 'almost'] : ['→', 'La réponse :', 'soft'];
+  const move = r.stage && q.stage !== r.stage ? `<span class="w-move">${STAGE[q.stage] || 'nouveau'} → <b>${STAGE[r.stage]}</b></span>` : '';
+  const pts = ok ? (r.points > 0 ? `${r.speed ? '<span class="pill soft" title="rapide et juste">⚡ rapide +1</span>' : ''}<span class="pill gold">+${r.points} pts</span>` : `<span class="pill soft">0 pt · déjà ${WORD_DAY_MAX}× aujourd’hui</span>`) : '';
   const solLang = q.direction === 'de_fr' ? 'fr' : 'de';
   const fb = $('#w-feedback');
   fb.className = `w-feedback ${cls}`;
   fb.innerHTML = `
     <div class="wf-top"><span class="wf-ic" aria-hidden="true">${ic}</span><b>${head}</b>${pts}</div>
     ${!ok || q.kind === 'type' ? `<p class="wf-sol" lang="${solLang}">${esc(r.solution)}${solLang === 'fr' ? speakBtn(r.say) : ''}</p>` : ''}
-    ${!ok && r.answer ? `<p class="wf-mine">Deine Antwort: <span>${esc(r.answer)}</span></p>` : ''}
+    ${!ok && r.answer ? `<p class="wf-mine">Ta réponse : <span>${esc(r.answer)}</span></p>` : ''}
     ${r.reason && REASON[r.reason] ? `<p class="wf-why">💡 ${REASON[r.reason]}</p>` : ''}
-    ${almost ? '<p class="wf-why">Zählt noch nicht als richtig – das Wort kommt gleich nochmal.</p>' : ''}
-    ${q.kind === 'mc' || q.audio ? `<p class="wf-pair">${q.audio && q.kind === 'mc' ? 'Du hast gehört: ' : ''}<span lang="fr">${esc(r.fr)}</span>${speakBtn(r.say)} = ${esc(r.de)}</p>` : ''}
-    <div class="wf-foot">${move}<button type="button" class="btn btn-primary" id="w-next">${r.done ? 'Zum Ergebnis' : 'Weiter'} →</button></div>`;
+    ${almost ? '<p class="wf-why">Pas encore compté comme juste – le mot revient tout de suite.</p>' : ''}
+    ${q.kind === 'mc' || q.audio ? `<p class="wf-pair">${q.audio && q.kind === 'mc' ? 'Tu as entendu : ' : ''}<span lang="fr">${esc(r.fr)}</span>${speakBtn(r.say)} = ${esc(r.de)}</p>` : ''}
+    <div class="wf-foot">${move}<button type="button" class="btn btn-primary" id="w-next">${r.done ? 'Résultat' : 'Continuer'} →</button></div>`;
   fb.hidden = false;
   if (ok) Sound.play(r.combo > 0 && r.combo % 5 === 0 ? 'combo' : 'right', r.combo);
   if (ok && r.combo > 0 && r.combo % 5 === 0 && !r.repeat) lookBurst();
@@ -3343,8 +3590,8 @@ function showWorldProblem(msg, retry) {
   const fb = $('#w-feedback');
   fb.className = 'w-feedback problem';
   fb.innerHTML = `<div class="wf-top"><span class="wf-ic" aria-hidden="true">📡</span><b>${esc(msg)}</b></div>
-    <p class="wf-why">Nichts geht verloren: Die Runde ist gespeichert und geht genau hier weiter.</p>
-    <div class="wf-foot"><button type="button" class="btn btn-primary" id="w-retry">Nochmal versuchen</button></div>`;
+    <p class="wf-why">Rien n’est perdu : la partie est enregistrée et reprend ici.</p>
+    <div class="wf-foot"><button type="button" class="btn btn-primary" id="w-retry">Réessayer</button></div>`;
   fb.hidden = false;
   $('#w-retry').onclick = () => { fb.hidden = true; retry(); };
 }
@@ -3356,7 +3603,7 @@ function pauseWorld() {
   setPresence('idle');
   show('lobby');
   switchTab('welten');
-  toast('⏸ Pausiert – unter 🌍 Welten geht es an derselben Stelle weiter.', 3500);
+  toast('⏸ Pause – dans 🌍 Mondes, tu reprends au même endroit.', 3500);
 }
 
 async function endWorld() {
@@ -3367,7 +3614,7 @@ async function endWorld() {
   let res = null;
   for (let i = 0; i < 3 && !res; i++) {
     try { res = await rpc('world_result', { p_run: W.id }); } catch (e) {
-      if (i === 2) { W.ending = false; showWorldProblem(isNetErr(e) ? 'Keine Verbindung zum Server.' : worldErr(e), endWorld); return; }
+      if (i === 2) { W.ending = false; showWorldProblem(isNetErr(e) ? 'Pas de connexion au serveur.' : worldErr(e), endWorld); return; }
       await sleep(800);
     }
   }
@@ -3383,8 +3630,8 @@ async function endWorld() {
   await loadWorldMap();
   const fresh = look().catalog.filter((x) => isUnlocked(x) && !had.has(`${x.kind}/${x.id}`));
   if (fresh.length && document.body.dataset.view === 'result') {
-    $('#result-hero').insertAdjacentHTML('beforeend', `<p class="w-unlock">🎒 Neu im Rucksack: ${fresh.map((x) => `<b>${x.icon} ${esc(x.name)}</b>`).join(', ')}
-      <button class="link-btn" data-bp="${fresh[0].kind}">Anschauen</button></p>`);
+    $('#result-hero').insertAdjacentHTML('beforeend', `<p class="w-unlock">🎒 Nouveau dans le sac à dos : ${fresh.map((x) => `<b>${x.icon} ${esc(lookName(x))}</b>`).join(', ')}
+      <button class="link-btn" data-bp="${fresh[0].kind}">Voir</button></p>`);
     $('#result-hero [data-bp]').onclick = (e) => openBackpack(e.target.dataset.bp);
   }
 }
@@ -3392,35 +3639,35 @@ async function endWorld() {
 function showWorldResult(r, before) {
   const st = STATIONS[r.station] || STATIONS.markt;
   const pct = r.n ? Math.round((100 * (2 * r.correct + r.almost)) / (2 * r.n)) : 0;
-  const hero = r.stars === 3 ? ['Parfait !', 'Drei Sterne – das sitzt!']
-    : r.stars === 2 ? ['Très bien !', 'Noch ein bisschen, dann sind es drei Sterne.']
-      : r.stars === 1 ? ['Bien !', 'Der erste Stern ist da. Die Wörter unten kommen bald wieder dran.']
-        : ['Courage !', 'Jede Runde bringt dich weiter – die schwierigen Wörter kommen gleich wieder.'];
+  const hero = r.stars === 3 ? ['Parfait !', 'Trois étoiles – c’est acquis !']
+    : r.stars === 2 ? ['Très bien !', 'Encore un petit effort pour trois étoiles.']
+      : r.stars === 1 ? ['Bien !', 'La première étoile est là. Les mots en bas reviendront bientôt.']
+        : ['Courage !', 'Chaque partie te fait progresser – les mots difficiles reviennent bientôt.'];
   $('#result-hero').className = `result-hero ${r.stars >= 2 ? 'win' : 'draw'}`;
-  $('#result-hero').innerHTML = `<div class="emblem w-stars" role="img" aria-label="${r.stars} von 3 Sternen">${starStr(r.stars)}</div>
+  $('#result-hero').innerHTML = `<div class="emblem w-stars" role="img" aria-label="${r.stars} étoiles sur 3">${starStr(r.stars)}</div>
     <h1>${hero[0]}</h1><p>${st.icon} ${st.name} · ${esc(unitLong(r.seq))}</p>
-    ${r.new_stars ? '<p><span class="pill gold">Neuer Rekord an dieser Station!</span></p>' : ''}<p>${hero[1]}</p>`;
+    ${r.new_stars ? '<p><span class="pill gold">Nouveau record dans cette station !</span></p>' : ''}<p>${hero[1]}</p>`;
   const review = r.review || [];
   const strong = review.filter((x) => x.grade === 'ok');
   const uniq = [...new Map(strong.map((x) => [x.fr, x])).values()];
   $('#result-score').className = 'card result-score w-sum';
   $('#result-score').innerHTML = `
     <div class="w-grid">
-      <div><b>${pct} %</b><small>Trefferquote</small></div>
-      <div><b>${r.correct}${r.almost ? `<small> +${r.almost} fast</small>` : ''}</b><small>von ${r.n} richtig</small></div>
-      <div><b>${r.best_combo}</b><small>beste Serie</small></div>
-      <div><b>${mmss(r.secs || 0)}</b><small>Zeit</small></div>
+      <div><b>${pct} %</b><small>réussite</small></div>
+      <div><b>${r.correct}${r.almost ? `<small> +${r.almost} presque</small>` : ''}</b><small>justes sur ${r.n}</small></div>
+      <div><b>${r.best_combo}</b><small>meilleure série</small></div>
+      <div><b>${mmss(r.secs || 0)}</b><small>temps</small></div>
     </div>
-    ${uniq.length ? `<p class="w-strong-h">💪 Sitzt schon:</p><p class="w-strong">${uniq.map((x) => `<span class="pill good" lang="fr">${esc(x.fr)}</span>`).join(' ')}</p>` : ''}`;
+    ${uniq.length ? `<p class="w-strong-h">💪 Déjà acquis :</p><p class="w-strong">${uniq.map((x) => `<span class="pill good" lang="fr">${esc(x.fr)}</span>`).join(' ')}</p>` : ''}`;
   const notes = [];
-  if (r.counted === false) notes.push('Heute schon 30 Welt-Runden – Sterne und Lernstand zählen weiter, Punkte erst morgen wieder');
-  else if (r.bonus) notes.push(`+${r.bonus} Wort-Bonus`);
+  if (r.counted === false) notes.push('Déjà 30 parties dans les mondes aujourd’hui – les étoiles et les progrès comptent, les points seulement demain');
+  else if (r.bonus) notes.push(`+${r.bonus} bonus mots`);
   const queue = pointsCard(before, r.gained ?? 0, notes);
   renderReview(review.map((x) => ({ ...x, ok: x.grade === 'ok', mine_text: x.grade === 'ok' ? null : x.mine_text })));
-  if (review.some((x) => x.grade !== 'ok')) $('.review h3').textContent = '🔁 Kommt bald wieder dran:';
-  $('#btn-rematch').textContent = `${st.icon} Nochmal`;
+  if (review.some((x) => x.grade !== 'ok')) $('.review h3').textContent = '🔁 Ça revient bientôt :';
+  $('#btn-rematch').textContent = `${st.icon} Encore`;
   $('#btn-rematch').onclick = () => { show('lobby'); switchTab('welten'); startWorld(r.seq, r.station); };
-  $('#btn-back').textContent = 'Zur Weltkarte';
+  $('#btn-back').textContent = 'Retour à la carte';
   $('#btn-back').onclick = () => { show('lobby'); switchTab('welten'); };
   show('result');
   Sound.play(r.stars >= 2 ? 'win' : 'right');
@@ -3554,7 +3801,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 window.addEventListener('appinstalled', () => {
   installPrompt = null;
   $('#btn-install').hidden = true;
-  toast('📲 Installiert! Das Vokabelduell ist jetzt auf deinem Startbildschirm.', 4500);
+  toast('📲 Installé ! Le Vokabelduell est maintenant sur ton écran d’accueil {{Startbildschirm}}.', 4500);
 });
 
 async function openInstall() {
@@ -3568,23 +3815,23 @@ async function openInstall() {
   const ua = navigator.userAgent;
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const steps = ios ? [
-    'Öffne diese Seite in <b>Safari</b>.',
-    'Tippe auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben). Bei neueren iPhones erst auf <b>•••</b> tippen.',
-    'Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf <b>„Hinzufügen“</b>.',
+    'Ouvre cette page dans <b>Safari</b>.',
+    'Touche l’<b>icône Partager</b> {{Teilen}} (carré avec une flèche vers le haut). Sur les iPhone récents, touche d’abord <b>•••</b>.',
+    'Choisis <b>« Zum Home-Bildschirm »</b> et touche <b>« Hinzufügen »</b>.',
   ] : /Android/.test(ua) ? [
-    'Öffne diese Seite in <b>Chrome</b>.',
-    'Tippe oben rechts auf <b>⋮</b>.',
-    'Wähle <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.',
+    'Ouvre cette page dans <b>Chrome</b>.',
+    'Touche <b>⋮</b> en haut à droite.',
+    'Choisis <b>« App installieren »</b> ou <b>« Zum Startbildschirm hinzufügen »</b>.',
   ] : [
-    'Öffne diese Seite in <b>Chrome</b> oder <b>Edge</b>.',
-    'Klicke rechts in der Adressleiste auf das <b>Installieren-Symbol</b> oder im Menü auf <b>„App installieren“</b>.',
+    'Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>.',
+    'Clique sur l’<b>icône Installer</b> à droite dans la barre d’adresse ou, dans le menu, sur <b>« App installieren »</b>.',
   ];
   const m = openModal(`
-    <h2>📲 Als App installieren</h2>
-    <p class="muted">Dann startet das Vokabelduell wie eine App: mit eigenem Symbol und ohne Browserleiste.</p>
+    <h2>📲 Installer l’appli</h2>
+    <p class="muted">Ensuite, le Vokabelduell s’ouvre comme une appli : avec son icône et sans la barre du navigateur.</p>
     <ol class="install-steps">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
-    <p class="muted small">Fragt die App beim ersten Start nach Name und PIN? Dann melde dich einfach wie gewohnt an.</p>
-    <div class="actions single"><button class="btn btn-primary" data-x>Alles klar</button></div>`);
+    <p class="muted small">L’appli te demande ton prénom et ton code PIN au premier démarrage ? Connecte-toi comme d’habitude.</p>
+    <div class="actions single"><button class="btn btn-primary" data-x>D’accord</button></div>`);
   $('[data-x]', m).onclick = closeModal;
 }
 $('#btn-install').hidden = isStandalone();
@@ -3597,9 +3844,9 @@ $('#btn-forfeit').addEventListener('click', () => {
   if (S.defi) {
     const F = S.defi;
     const m = openModal(`
-      <h2>Défi aufgeben?</h2>
-      <p class="muted">Alle restlichen Fragen zählen dann als falsch.</p>
-      <div class="actions"><button class="btn btn-ghost" data-x>Weiterspielen</button><button class="btn btn-duel" data-ok>Aufgeben</button></div>`);
+      <h2>Abandonner le défi ?</h2>
+      <p class="muted">Toutes les questions restantes comptent alors comme fausses.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Continuer</button><button class="btn btn-duel" data-ok>Abandonner</button></div>`);
     $('[data-x]', m).onclick = closeModal;
     $('[data-ok]', m).onclick = async () => {
       closeModal();
@@ -3613,9 +3860,9 @@ $('#btn-forfeit').addEventListener('click', () => {
   const D = S.duel;
   if (!D) return;
   const m = openModal(`
-    <h2>Wirklich aufgeben?</h2>
-    <p class="muted">Alle restlichen Fragen zählen dann als falsch.</p>
-    <div class="actions"><button class="btn btn-ghost" data-x>Weiterkämpfen</button><button class="btn btn-duel" data-ok>Aufgeben</button></div>`);
+    <h2>Abandonner vraiment ?</h2>
+    <p class="muted">Toutes les questions restantes comptent alors comme fausses.</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Continuer</button><button class="btn btn-duel" data-ok>Abandonner</button></div>`);
   $('[data-x]', m).onclick = closeModal;
   $('[data-ok]', m).onclick = async () => {
     closeModal();
@@ -3634,11 +3881,11 @@ const JEUX = { defis: null, mot: null, bingoRow: null };
 const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 const agoShort = (iso) => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  if (m < 2) return 'gerade eben';
-  if (m < 60) return `vor ${m} Min.`;
-  if (m < 1440) return `vor ${Math.round(m / 60)} Std.`;
+  if (m < 2) return 'à l’instant';
+  if (m < 60) return `il y a ${m} min`;
+  if (m < 1440) return `il y a ${Math.round(m / 60)} h`;
   const d = Math.round(m / 1440);
-  return `vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
+  return `il y a ${d} ${d === 1 ? 'jour' : 'jours'}`;
 };
 
 function renderJeuxDot() {
@@ -3661,26 +3908,26 @@ function renderDefis() {
   const box = $('#defi-box');
   if (!box) return;
   const L = JEUX.defis;
-  if (!L) { box.innerHTML = '<p class="muted small">Lade …</p>'; return; }
+  if (!L) { box.innerHTML = '<p class="muted small">Chargement …</p>'; return; }
   const nm = (p) => esc(S.players.get(p.id)?.name || p.name);
   const inc = L.incoming.map((d) => `
     <div class="dl-row in">${avatar(d.from)}
-      <div class="dl-txt"><b>${nm(d.from)}</b><small>${d.status === 'p2' ? 'angefangen – weiterspielen' : `fordert dich heraus · ${agoShort(d.sent_at)}`}</small></div>
-      <button class="btn btn-duel btn-s" data-defi-play="${d.id}" data-opp="${d.from.id}" data-resume="${d.status === 'p2' ? 1 : ''}">${d.status === 'p2' ? 'Weiter' : 'Spielen'}</button>
-      ${d.status === 'open' ? `<button class="link-btn dl-no" data-defi-no="${d.id}" title="Ablehnen" aria-label="Ablehnen">✕</button>` : ''}
+      <div class="dl-txt"><b>${nm(d.from)}</b><small>${d.status === 'p2' ? 'commencé – continue' : `te défie · ${agoShort(d.sent_at)}`}</small></div>
+      <button class="btn btn-duel btn-s" data-defi-play="${d.id}" data-opp="${d.from.id}" data-resume="${d.status === 'p2' ? 1 : ''}">${d.status === 'p2' ? 'Continuer' : 'Jouer'}</button>
+      ${d.status === 'open' ? `<button class="link-btn dl-no" data-defi-no="${d.id}" title="Refuser" aria-label="Refuser">✕</button>` : ''}
     </div>`).join('');
   const out = L.outgoing.map((d) => `
     <div class="dl-row">${avatar(d.to)}
-      <div class="dl-txt"><b>${nm(d.to)}</b><small>${d.status === 'p1' ? 'du hast angefangen' : d.status === 'p2' ? 'spielt gerade …' : `ist dran · du hast ${d.my_score} P. vorgelegt`}</small></div>
-      ${d.status === 'p1' ? `<button class="btn btn-duel btn-s" data-defi-play="${d.id}" data-opp="${d.to.id}" data-first="1" data-resume="1">Weiter</button>` : '<span class="pill soft" title="wartet">⏳</span>'}
+      <div class="dl-txt"><b>${nm(d.to)}</b><small>${d.status === 'p1' ? 'tu as commencé' : d.status === 'p2' ? 'joue en ce moment …' : `à son tour · tu as fait ${d.my_score} pts`}</small></div>
+      ${d.status === 'p1' ? `<button class="btn btn-duel btn-s" data-defi-play="${d.id}" data-opp="${d.to.id}" data-first="1" data-resume="1">Continuer</button>` : '<span class="pill soft" title="en attente">⏳</span>'}
     </div>`).join('');
   const done = L.done.map((d) => `
     <div class="dl-row ${d.new ? 'new' : ''} ${d.status === 'finished' ? 'click' : ''}" ${d.status === 'finished' ? `data-defi-res="${d.id}" role="button" tabindex="0"` : ''}>${avatar(d.opp)}
-      <div class="dl-txt"><b>${nm(d.opp)}</b><small>${d.status === 'finished' ? `${d.my_score} : ${d.opp_score} · ${agoShort(d.at)}${d.new ? ' · <b>neu!</b>' : ''}` : d.status === 'declined' ? 'abgelehnt' : 'verfallen'}</small></div>
-      ${d.status === 'finished' ? `<span class="h-res ${d.result}">${d.result === 'win' ? 'S' : d.result === 'loss' ? 'N' : 'U'}</span>` : '<span class="pill soft">–</span>'}
+      <div class="dl-txt"><b>${nm(d.opp)}</b><small>${d.status === 'finished' ? `${d.my_score} : ${d.opp_score} · ${agoShort(d.at)}${d.new ? ' · <b>nouveau !</b>' : ''}` : d.status === 'declined' ? 'refusé' : 'expiré {{abgelaufen}}'}</small></div>
+      ${d.status === 'finished' ? `<span class="h-res ${d.result}">${d.result === 'win' ? 'V' : d.result === 'loss' ? 'D' : 'N'}</span>` : '<span class="pill soft">–</span>'}
     </div>`).join('');
-  box.innerHTML = (inc ? `<h4>An dich</h4>${inc}` : '') + (out ? `<h4>Von dir</h4>${out}` : '') + (done ? `<h4>Ergebnisse</h4>${done}` : '')
-    || '<p class="muted small">Noch keine Défis. Schick einen los!</p>';
+  box.innerHTML = (inc ? `<h4>Pour toi</h4>${inc}` : '') + (out ? `<h4>De toi</h4>${out}` : '') + (done ? `<h4>Résultats</h4>${done}` : '')
+    || '<p class="muted small">Pas encore de défis. Envoies-en un !</p>';
 }
 
 function openDefiPicker() {
@@ -3689,11 +3936,11 @@ function openDefiPicker() {
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const waiting = new Set((JEUX.defis?.outgoing || []).map((d) => d.to.id));
   const m = openModal(`
-    <h2>📨 Wen forderst du heraus?</h2>
-    <p class="muted small">Du spielst gleich 10 Fragen (je 12 Sekunden). Danach bekommt die Person denselben Défi und sieht nach jeder Antwort, wie du warst. Sieg: +15 Punkte. Verlieren kostet nichts.</p>
-    <div class="defi-pick">${mates.map((p) => `<button class="dp" data-p="${p.id}" ${waiting.has(p.id) ? 'disabled' : ''}>${avatar(p)}<span>${esc(p.name)}</span>${waiting.has(p.id) ? '<small>läuft schon</small>' : ''}</button>`).join('')
-      || '<p class="muted">In deiner Klasse ist sonst noch niemand angemeldet.</p>'}</div>
-    <div class="actions single"><button class="btn btn-ghost" data-x>Abbrechen</button></div>`);
+    <h2>📨 Qui veux-tu défier {{herausfordern}} ?</h2>
+    <p class="muted small">Tu joues d’abord 10 questions (12 secondes chacune). Ensuite, l’autre personne reçoit le même défi et voit après chaque réponse ce que tu as fait. Victoire : +15 points. Perdre ne coûte rien.</p>
+    <div class="defi-pick">${mates.map((p) => `<button class="dp" data-p="${p.id}" ${waiting.has(p.id) ? 'disabled' : ''}>${avatar(p)}<span>${esc(p.name)}</span>${waiting.has(p.id) ? '<small>déjà envoyé</small>' : ''}</button>`).join('')
+      || '<p class="muted">Personne d’autre n’est encore inscrit dans ta classe.</p>'}</div>
+    <div class="actions single"><button class="btn btn-ghost" data-x>Annuler</button></div>`);
   $('[data-x]', m).onclick = closeModal;
   m.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) createDefi(b.dataset.p); });
 }
@@ -3701,9 +3948,9 @@ function confirmDefi(pid) {
   const p = S.players.get(pid);
   if (!p || busy()) return;
   const m = openModal(`
-    <h2>📨 Défi an ${esc(p.name)}?</h2>
-    <p class="muted">${esc(p.name)} ist gerade nicht online. Du spielst jetzt 10 Fragen vor. ${esc(p.name)} bekommt danach dieselben Fragen und sieht, wie du warst.</p>
-    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-duel" data-go>Los geht's!</button></div>`);
+    <h2>📨 Défi pour ${esc(p.name)} ?</h2>
+    <p class="muted">${esc(p.name)} n’est pas en ligne. Tu joues 10 questions d’abord. ${esc(p.name)} aura ensuite les mêmes questions et verra ce que tu as fait.</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Annuler</button><button class="btn btn-duel" data-go>C’est parti !</button></div>`);
   $('[data-x]', m).onclick = closeModal;
   $('[data-go]', m).onclick = () => createDefi(pid);
 }
@@ -3735,7 +3982,7 @@ async function playDefi(id, opp, first, resume = false) {
   }
   show('duel');
   $('#duel-test').hidden = false;
-  $('#duel-test').textContent = first ? `📨 Défi an ${opp.name} · du legst vor` : `📨 Défi von ${opp.name} · nach jeder Antwort siehst du, wie ${opp.name} war`;
+  $('#duel-test').textContent = first ? `📨 Défi pour ${opp.name} · tu joues en premier` : `📨 Défi de ${opp.name} · après chaque réponse, tu vois ce qu’a fait ${opp.name}`;
   $('#q-stage').hidden = false;
   $('#wait-stage').hidden = true;
   renderDefiFighters();
@@ -3776,7 +4023,7 @@ async function defiNext() {
   D.q = q;
   D.locked = false;
   $('#q-count').innerHTML = `${q.idx + 1} / ${Q_COUNT}` + bonusTag(q, true);
-  $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 Auf Französisch?' : '🇫🇷 → 🇩🇪 Auf Deutsch?';
+  $('#q-dir').textContent = q.direction === 'de_fr' ? '🇩🇪 → 🇫🇷 En français ?' : '🇫🇷 → 🇩🇪 En allemand ?';
   const card = $('#q-card');
   card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
   $('#q-prompt').textContent = q.prompt;
@@ -3812,7 +4059,7 @@ async function defiAnswer(choice) {
   btns.forEach((b, i) => b.classList.add(i === r.correct_index ? 'right' : i === choice ? 'wrong' : 'dim'));
   const fp = document.createElement('div');
   fp.className = `float-pts ${r.correct ? '' : 'miss'}`;
-  fp.textContent = r.correct ? `+${r.points}` : choice < 0 ? 'Zeit um!' : 'Raté !';
+  fp.textContent = r.correct ? `+${r.points}` : choice < 0 ? 'Temps écoulé !' : 'Raté !';
   $('#q-card').append(fp);
   setTimeout(() => fp.remove(), 1100);
   Sound.play(r.correct ? 'right' : 'wrong');
@@ -3826,7 +4073,7 @@ async function defiAnswer(choice) {
     D.oppScore += r.opp.score;
     const g = document.createElement('div');
     g.className = `ghost-note ${r.opp.ok ? 'ok' : 'ko'}`;
-    g.textContent = `${D.opp.name}: ${r.opp.ok ? '✓ richtig' : '✗ falsch'}`;
+    g.textContent = `${D.opp.name} : ${r.opp.ok ? '✓ juste' : '✗ faux'}`;
     $('#q-card').append(g);
     setTimeout(() => g.remove(), 1700);
   }
@@ -3871,32 +4118,32 @@ function showDefiResult(r, before, fresh) {
   const gone = r.status === 'expired' || r.status === 'declined';
   const outcome = fin ? r.result : 'draw';
   const on = esc(opp.name);
-  const hero = gone ? ['🗑️', 'Abgebrochen', 'Dieser Défi zählt nicht.']
-    : !fin ? ['📨', 'Défi verschickt !', `${on} spielt jetzt dieselben 10 Fragen. Das Ergebnis siehst du unter 🎲 Jeux, sobald ${on} gespielt hat.`]
-      : { win: ['🏆', 'Victoire !', `Du hast den Défi gegen ${on} gewonnen!`],
-          loss: ['💪', 'Défaite…', `${on} war diesmal besser. Revanche?`],
-          draw: ['🤝', 'Égalité !', 'Punktgleich – das war knapp!'] }[outcome];
+  const hero = gone ? ['🗑️', 'Annulé', 'Ce défi ne compte pas.']
+    : !fin ? ['📨', 'Défi envoyé !', `${on} joue maintenant les mêmes 10 questions. Tu verras le résultat dans 🎲 Jeux dès que ${on} aura joué.`]
+      : { win: ['🏆', 'Victoire !', `Tu as gagné le défi contre ${on} !`],
+          loss: ['💪', 'Défaite…', `${on} a fait mieux cette fois. Revanche ?`],
+          draw: ['🤝', 'Égalité !', 'Même score – c’était serré {{knapp}} !'] }[outcome];
   const rh = $('#result-hero');
   rh.className = `result-hero ${fin ? outcome : 'draw'}`;
   rh.innerHTML = `<div class="emblem">${hero[0]}</div><h1>${hero[1]}</h1><p>${hero[2]}</p>`;
   const oppKnown = r.opp_score != null && (fin || !r.mine_first);
   $('#result-score').className = 'card result-score';
   $('#result-score').innerHTML = `
-    <div class="rs-side ${outcome === 'win' && fin ? 'winner' : ''}">${avatar(S.me)}<b>${esc(S.me.name)}</b><span class="num">${r.my_score}</span><span class="sub">${r.my_correct} / ${Q_COUNT} richtig</span></div>
+    <div class="rs-side ${outcome === 'win' && fin ? 'winner' : ''}">${avatar(S.me)}<b>${esc(S.me.name)}</b><span class="num">${r.my_score}</span><span class="sub">${r.my_correct} / ${Q_COUNT} justes</span></div>
     <div class="rs-mid">VS</div>
-    <div class="rs-side ${outcome === 'loss' && fin ? 'winner' : ''}">${avatar(opp)}<b>${on}</b><span class="num">${oppKnown ? r.opp_score : '?'}</span><span class="sub">${oppKnown ? `${r.opp_correct} / ${Q_COUNT} richtig` : 'spielt noch'}</span></div>`;
+    <div class="rs-side ${outcome === 'loss' && fin ? 'winner' : ''}">${avatar(opp)}<b>${on}</b><span class="num">${oppKnown ? r.opp_score : '?'}</span><span class="sub">${oppKnown ? `${r.opp_correct} / ${Q_COUNT} justes` : 'joue encore'}</span></div>`;
   const notes = [];
-  if (r.my_bonus) notes.push(`+${r.my_bonus} Wort-Bonus`);
-  if (fin && r.counted && outcome !== 'loss') notes.push(outcome === 'win' ? '+15 für den Sieg' : '+5 fürs Unentschieden');
-  if (fin && r.counted === false) notes.push(`Heute schon 3 Défis mit ${on} – nur der Wort-Bonus zählt`);
+  if (r.my_bonus) notes.push(`+${r.my_bonus} bonus mots`);
+  if (fin && r.counted && outcome !== 'loss') notes.push(outcome === 'win' ? '+15 pour la victoire' : '+5 pour le match nul');
+  if (fin && r.counted === false) notes.push(`Déjà 3 défis avec ${on} aujourd’hui – seul le bonus mots compte`);
   let queue = [];
   if (fresh) {
     queue = pointsCard(before, fin ? (r.gain ?? 0) : r.my_bonus, notes);
   } else {
-    $('#result-points').innerHTML = `<div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Gutgeschrieben</div>
+    $('#result-points').innerHTML = `<div class="muted small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Gagné</div>
       <div class="delta ${r.gain > 0 ? 'up' : ''}">${signed(r.gain ?? 0)}</div><div class="delta-note">${notes.join(' · ')}</div>`;
   }
-  $('.review h3').textContent = 'Nochmal anschauen';
+  $('.review h3').textContent = 'À revoir';
   $('#review').innerHTML = (r.review || []).map((x) => `
     <li>
       <span class="mark ${x.mine ? 'ok' : 'ko'}">${x.mine ? '✓' : '✗'}</span>
@@ -3904,9 +4151,9 @@ function showDefiResult(r, before, fresh) {
         ${!x.mine && x.mine_text ? ` <span class="yours">${esc(x.mine_text)}</span>` : ''}</div></div>
       <span class="oppm" title="${on}">${x.opp == null ? '' : `${esc(initials(opp.name))} ${x.opp ? '✓' : '✗'}`}</span>
     </li>`).join('');
-  $('#btn-rematch').textContent = fin ? '📨 Revanche' : '📨 Noch ein Défi';
+  $('#btn-rematch').textContent = fin ? '📨 Revanche' : '📨 Encore un défi';
   $('#btn-rematch').onclick = () => { show('lobby'); switchTab('jeux'); if (fin) confirmDefi(opp.id); else openDefiPicker(); };
-  $('#btn-back').textContent = 'Zu den Jeux';
+  $('#btn-back').textContent = 'Retour aux jeux';
   $('#btn-back').onclick = () => { show('lobby'); switchTab('jeux'); };
   show('result');
   if (fresh || fin) Sound.play(fin && outcome === 'win' ? 'win' : fin && outcome === 'loss' ? 'lose' : 'tap');
@@ -3929,12 +4176,12 @@ function renderMotBox() {
   if (!box) return;
   const m = JEUX.mot;
   if (!m) { box.innerHTML = ''; return; }
-  if (m.none) { box.innerHTML = '<p class="muted small">Heute gibt es kein Wort.</p>'; $('#btn-mot').hidden = true; return; }
+  if (m.none) { box.innerHTML = '<p class="muted small">Pas de mot aujourd’hui.</p>'; $('#btn-mot').hidden = true; return; }
   const n = m.guesses.length, fertig = m.board.length;
-  box.innerHTML = `<p class="mot-sum">${m.done ? (m.solved ? `✅ Gelöst im ${n}. Versuch · +${m.gained} P.` : '❌ Heute nicht geschafft')
-    : `${m.len} Buchstaben · ${n ? `${n} von 6 Versuchen` : 'noch nicht gespielt'}`} · ${fertig} aus deiner Klasse ${fertig === 1 ? 'ist' : 'sind'} fertig</p>`;
+  box.innerHTML = `<p class="mot-sum">${m.done ? (m.solved ? `✅ Trouvé en ${n} essai(s) · +${m.gained} pts` : '❌ Pas trouvé aujourd’hui')
+    : `${m.len} lettres · ${n ? `${n} essai(s) sur 6` : 'pas encore joué'}`} · ${fertig} de ta classe ${fertig === 1 ? 'a' : 'ont'} fini</p>`;
   $('#btn-mot').hidden = false;
-  $('#btn-mot').textContent = m.done ? '🔤 Ergebnis ansehen' : n ? '🔤 Weiterraten' : '🔤 Mot du jour';
+  $('#btn-mot').textContent = m.done ? '🔤 Voir le résultat' : n ? '🔤 Continuer à deviner {{raten}}' : '🔤 Mot du jour';
 }
 
 async function openMot() {
@@ -3945,10 +4192,10 @@ async function openMot() {
   $('#mot-grid').innerHTML = '';
   $('#mot-kb').innerHTML = '';
   $('#mot-end').hidden = true;
-  $('#mot-msg').textContent = 'Lade …';
+  $('#mot-msg').textContent = 'Chargement …';
   try { MOT.st = await rpc('mot_today'); } catch (e) { toast(errText(e)); closeMot(); return; }
   $('#mot-msg').textContent = '';
-  if (MOT.st.none) { toast('Heute gibt es kein Wort.'); closeMot(); return; }
+  if (MOT.st.none) { toast('Pas de mot aujourd’hui.'); closeMot(); return; }
   renderMot();
 }
 function closeMot() {
@@ -3960,9 +4207,9 @@ function closeMot() {
 
 function renderMot(revealRow = -1) {
   const m = MOT.st;
-  $('#mot-day').textContent = `Mot mystère · ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`;
-  $('#mot-clue').innerHTML = `<b>${m.len} Buchstaben</b> · ${m.noun ? 'ein Nomen (ohne Artikel)' : 'kein Nomen'}`
-    + (m.hint && !m.done ? ` · 💡 auf Deutsch: <b>${esc(m.hint)}</b>` : m.done ? '' : ' · 💡 Tipp nach 3 Versuchen');
+  $('#mot-day').textContent = `Mot mystère · ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  $('#mot-clue').innerHTML = `<b>${m.len} lettres</b> · ${m.noun ? 'un nom (sans article)' : 'pas un nom'}`
+    + (m.hint && !m.done ? ` · 💡 en allemand : <b>${esc(m.hint)}</b>` : m.done ? '' : ' · 💡 indice {{Tipp}} après 3 essais');
   const rows = [];
   for (let r = 0; r < 6; r++) {
     const g = m.guesses[r];
@@ -3977,7 +4224,7 @@ function renderMot(revealRow = -1) {
   $('#mot-kb').hidden = m.done;
   $('#mot-kb').innerHTML = MOT_KB.map((row, k) => `<div class="kb-row ${k === 3 ? 'acc' : ''}">${k === 2 ? '<button class="kb wide" data-k="enter">OK</button>' : ''}${
     [...row].map((c) => `<button class="kb ${best[c] ? `s-${best[c]}` : ''}" data-k="${c}">${c}</button>`).join('')}${
-    k === 2 ? '<button class="kb wide" data-k="back" aria-label="Löschen">⌫</button>' : ''}</div>`).join('');
+    k === 2 ? '<button class="kb wide" data-k="back" aria-label="Effacer">⌫</button>' : ''}</div>`).join('');
   $('#mot-end').hidden = !m.done;
   if (m.done) renderMotEnd();
 }
@@ -3986,16 +4233,16 @@ function renderMotEnd() {
   $('#mot-end').innerHTML = `
     <div class="mot-word">
       <span class="mot-big" lang="fr">${esc(m.word)}</span>
-      <button class="w-listen" data-say="${esc(m.word)}" aria-label="Anhören">🔊</button>
+      <button class="w-listen" data-say="${esc(m.word)}" aria-label="Écouter">🔊</button>
       <span class="muted">${esc(m.fr)} – ${esc(m.hint || '')}</span>
     </div>
-    <p class="mot-res">${m.solved ? `🎉 Trouvé en ${n} ! <b>+${m.gained} Punkte</b>` : 'Dommage ! Diesmal hat es nicht geklappt.'}</p>
-    <h4>Deine Klasse heute</h4>
+    <p class="mot-res">${m.solved ? `🎉 Trouvé en ${n} ! <b>+${m.gained} points</b>` : 'Dommage ! Ça n’a pas marché cette fois.'}</p>
+    <h4>Ta classe aujourd’hui</h4>
     <ol class="mot-board">${m.board.map((b, i) => `
       <li class="${b.id === S.me.id ? 'me' : ''}"><span class="rank">${i + 1}</span>${avatar(b)}<b>${esc(b.name)}</b>
         <span class="mot-mini" aria-hidden="true">${(b.rows || '').split(' ').map((r) => `<i>${[...r].map((c) => `<u class="s-${c}"></u>`).join('')}</i>`).join('')}</span>
         <span class="pill ${b.solved ? 'good' : 'soft'}">${b.solved ? b.tries : 'X'}/6</span></li>`).join('')}</ol>
-    <p class="muted small">Morgen gibt es ein neues Wort. À demain !</p>`;
+    <p class="muted small">Demain, il y a un nouveau mot. À demain !</p>`;
 }
 
 function motKey(k) {
@@ -4020,7 +4267,7 @@ function motShake(msg) {
 }
 async function motSubmit() {
   const m = MOT.st;
-  if ([...MOT.cur].length !== m.len) { motShake(`Das Wort hat ${m.len} Buchstaben.`); return; }
+  if ([...MOT.cur].length !== m.len) { motShake(`Le mot a ${m.len} lettres.`); return; }
   MOT.busy = true;
   try { MOT.st = await rpc('mot_guess', { p_guess: MOT.cur }); } catch (e) { MOT.busy = false; motShake(errText(e)); return; }
   MOT.busy = false;
@@ -4034,7 +4281,7 @@ async function motSubmit() {
   } else if (MOT.st.done) Sound.play('lose');
   else {
     Sound.play([...last.r].includes('g') ? 'right' : 'wrong');
-    if (row === 2) $('#mot-msg').textContent = '💡 Neuer Tipp: Jetzt siehst du die deutsche Bedeutung.';
+    if (row === 2) $('#mot-msg').textContent = '💡 Nouvel indice : tu vois maintenant le sens {{Bedeutung}} en allemand.';
   }
 }
 
@@ -4069,8 +4316,8 @@ function inviteBingo(row) {
   BINGO.invited = row.id;
   const m = openModal(`
     <h2>🎯 Bingo !</h2>
-    <p class="muted">Deine Lehrkraft hat ein Bingo für die Klasse gestartet. Hol dir deine Karte!</p>
-    <div class="actions"><button class="btn btn-ghost" data-x>Später</button><button class="btn btn-gold" data-go>Mitspielen</button></div>`);
+    <p class="muted">Votre prof a lancé un bingo pour la classe. Prends ta carte !</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Plus tard</button><button class="btn btn-gold" data-go>Jouer</button></div>`);
   Sound.play('go');
   $('[data-x]', m).onclick = closeModal;
   $('[data-go]', m).onclick = () => { closeModal(); openBingo(); };
@@ -4080,15 +4327,15 @@ function renderBingoBox() {
   if (!box) return;
   const r = JEUX.bingoRow;
   box.innerHTML = r
-    ? `<p class="mot-sum">🟢 Gerade läuft ein Bingo · Wort ${r.called} von ${r.total}</p><button class="btn btn-gold" data-bingo-go>🎯 Mitspielen</button>`
-    : '<p class="muted small">Gerade läuft kein Bingo. Wenn deine Lehrkraft eins am Beamer startet, kannst du hier mitspielen.</p>';
+    ? `<p class="mot-sum">🟢 Un bingo est en cours · mot ${r.called} sur ${r.total}</p><button class="btn btn-gold" data-bingo-go>🎯 Jouer</button>`
+    : '<p class="muted small">Pas de bingo en ce moment. Quand votre prof en lance un au tableau {{Beamer}}, tu peux jouer ici.</p>';
 }
 
 async function openBingo() {
   if (busy()) return;
   let c;
   try { c = await rpc('bingo_join'); } catch (e) { toast(errText(e)); return; }
-  if (!c) { toast('Gerade läuft kein Bingo.'); JEUX.bingoRow = null; renderBingoBox(); renderJeuxDot(); return; }
+  if (!c) { toast('Pas de bingo en ce moment.'); JEUX.bingoRow = null; renderBingoBox(); renderJeuxDot(); return; }
   S.game = 'bingo';
   BINGO.card = c;
   BINGO.over = false;
@@ -4096,7 +4343,8 @@ async function openBingo() {
   try { BINGO.marked = new Set(JSON.parse(localStorage.getItem(`vd-bingo-${c.id}`) || '[]')); } catch { BINGO.marked = new Set(); }
   show('bingo');
   $('#bingo-msg').textContent = '';
-  $('#bingo-label').textContent = c.label || 'mit der Klasse';
+  const BINGO_FR = { Testwörter: 'Mots du contrôle', 'Wörter bis zur aktuellen Unité': 'Mots jusqu’à l’unité actuelle' };   // Label kommt deutsch vom Server
+  $('#bingo-label').textContent = BINGO_FR[c.label] || c.label || 'avec la classe';
   $('#bingo-card').innerHTML = c.cells.map((w, i) => `<button class="bc" data-c="${i}">${esc(w)}</button>`).join('');
   updateBingo({ id: c.id, called: c.called, total: c.total, winners: c.winners, status: 'running' });
   clearInterval(BINGO.poll);
@@ -4123,17 +4371,17 @@ function paintBingo() {
 }
 function updateBingo(row) {
   BINGO.last = row;
-  $('#bingo-count').textContent = `Wort ${row.called} / ${row.total}`;
+  $('#bingo-count').textContent = `Mot ${row.called} / ${row.total}`;
   const ws = row.winners || [];
-  $('#bingo-winners').innerHTML = ws.map((w) => `<li>${['🥇', '🥈', '🥉'][w.place - 1] || `${w.place}.`} <b>${esc(w.name)}</b>${w.id === S.me.id ? ' (du)' : ''}</li>`).join('');
+  $('#bingo-winners').innerHTML = ws.map((w) => `<li>${['🥇', '🥈', '🥉'][w.place - 1] || `${w.place}.`} <b>${esc(w.name)}</b>${w.id === S.me.id ? ' (toi)' : ''}</li>`).join('');
   if (BINGO.lastWinners != null && ws.length > BINGO.lastWinners) {
     const w = ws[ws.length - 1];
-    if (w.id !== S.me.id) { toast(`🎯 Bingo für ${w.name}!`); Sound.play('tick'); }
+    if (w.id !== S.me.id) { toast(`🎯 Bingo pour ${w.name} !`); Sound.play('tick'); }
   }
   BINGO.lastWinners = ws.length;
   BINGO.over = row.status !== 'running';
-  if (BINGO.card.place != null) $('#bingo-msg').innerHTML = `🎉 Du hast Bingo: Platz ${BINGO.card.place}, +${BINGO.card.gained} Punkte!`;
-  else if (BINGO.over) $('#bingo-msg').textContent = 'Das Bingo ist beendet. Merci !';
+  if (BINGO.card.place != null) $('#bingo-msg').innerHTML = `🎉 Bingo ! ${BINGO.card.place}e place, +${BINGO.card.gained} points !`;
+  else if (BINGO.over) $('#bingo-msg').textContent = 'Le bingo est fini. Merci !';
   paintBingo();
 }
 function toggleBingoCell(i) {
@@ -4152,7 +4400,7 @@ async function claimBingo() {
   if (r.ok) {
     c.place = r.place; c.gained = r.gained;
     Sound.play('win'); confetti();
-    $('#bingo-msg').innerHTML = `🎉 BINGO ! Platz ${r.place}, +${r.gained} Punkte`;
+    $('#bingo-msg').innerHTML = `🎉 BINGO ! ${r.place}e place, +${r.gained} points`;
     S.me = await rpc('get_me').catch(() => S.me); renderMe();
     paintBingo();
     return;
@@ -4160,7 +4408,7 @@ async function claimBingo() {
   Sound.play('wrong');
   if (navigator.vibrate) navigator.vibrate(150);
   const early = new Set(r.early || []);
-  $('#bingo-msg').textContent = early.size ? 'Pas encore ! Die rot markierten Wörter wurden noch nicht aufgerufen.' : 'Da fehlt noch etwas in der Reihe.';
+  $('#bingo-msg').textContent = early.size ? 'Pas encore ! Les mots en rouge n’ont pas encore été appelés {{aufgerufen}}.' : 'Il manque encore quelque chose dans la ligne {{Reihe}}.';
   $$('#bingo-card .bc').forEach((b) => b.classList.toggle('early', early.has(+b.dataset.c)));
   setTimeout(() => {
     early.forEach((i) => BINGO.marked.delete(i));
@@ -4173,33 +4421,33 @@ async function claimBingo() {
 /* ---------- Explique ! (an einem Handy, ohne Server-Punkte) ---------- */
 const EX = { words: [], i: 0, teams: [], turn: 0, round: 1, rounds: 3, secs: 60, mode: 'parler', cur: null, log: [], stop: null, more: true };
 const EX_MODES = {
-  parler: ['🗣️', 'Erkläre auf Französisch', 'Nicht das Wort selbst sagen, kein Deutsch!'],
-  mimer: ['🤫', 'Spiel es vor', 'Kein Wort sagen, nicht auf Dinge zeigen!'],
-  dessiner: ['✏️', 'Zeichne es', 'Keine Buchstaben, keine Zahlen!'],
+  parler: ['🗣️', 'Explique en français', 'Ne dis pas le mot lui-même, pas d’allemand !'],
+  mimer: ['🤫', 'Mime-le {{vorspielen}}', 'Ne parle pas, ne montre pas d’objets !'],
+  dessiner: ['✏️', 'Dessine-le', 'Pas de lettres, pas de chiffres !'],
 };
 
 function openExplSetup() {
   if (busy()) return;
   const m = openModal(`
     <h2>🎤 Explique !</h2>
-    <p class="muted small">Ein Handy, zwei Teams (oder zwei Personen). Wer dran ist, sieht ein französisches Wort und erklärt es, ohne es zu sagen.
-      Das eigene Team ruft das Wort <b>auf Französisch</b>. Erraten: +1. Regel gebrochen: −1. Es gibt keine Punkte fürs Konto – nur Ruhm und Ehre.</p>
+    <p class="muted small">Un portable, deux équipes (ou deux personnes). Qui joue voit un mot français et l’explique sans le dire.
+      Son équipe crie le mot <b>en français</b>. Trouvé : +1. Règle cassée : −1. Pas de points pour ton compte – juste pour la gloire {{Ruhm}}.</p>
     <div class="ex-form">
-      <label class="field"><span>Team 1</span><input id="ex-t1" maxlength="18" value="Les Bleus"></label>
-      <label class="field"><span>Team 2</span><input id="ex-t2" maxlength="18" value="Les Rouges"></label>
-      <label class="field"><span>So wird erklärt</span><select id="ex-mode">
-        <option value="parler">🗣️ auf Französisch erklären</option><option value="mimer">🤫 vorspielen (Pantomime)</option>
-        <option value="dessiner">✏️ zeichnen</option><option value="mix">🎲 gemischt</option></select></label>
-      <label class="field"><span>Zeit pro Zug</span><select id="ex-secs">
-        <option value="45">45 Sekunden</option><option value="60" selected>60 Sekunden</option><option value="90">90 Sekunden</option></select></label>
-      <label class="field"><span>Züge pro Team</span><select id="ex-rounds">
+      <label class="field"><span>Équipe 1</span><input id="ex-t1" maxlength="18" value="Les Bleus"></label>
+      <label class="field"><span>Équipe 2</span><input id="ex-t2" maxlength="18" value="Les Rouges"></label>
+      <label class="field"><span>Comment expliquer ?</span><select id="ex-mode">
+        <option value="parler">🗣️ expliquer en français</option><option value="mimer">🤫 mimer (pantomime)</option>
+        <option value="dessiner">✏️ dessiner</option><option value="mix">🎲 mélange</option></select></label>
+      <label class="field"><span>Temps par tour</span><select id="ex-secs">
+        <option value="45">45 secondes</option><option value="60" selected>60 secondes</option><option value="90">90 secondes</option></select></label>
+      <label class="field"><span>Tours par équipe</span><select id="ex-rounds">
         <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
     </div>
-    <div class="actions"><button class="btn btn-ghost" data-x>Abbrechen</button><button class="btn btn-gold" data-go>C'est parti !</button></div>`);
+    <div class="actions"><button class="btn btn-ghost" data-x>Annuler</button><button class="btn btn-gold" data-go>C'est parti !</button></div>`);
   $('[data-x]', m).onclick = closeModal;
   $('[data-go]', m).onclick = () => {
     const cfg = {
-      teams: [$('#ex-t1').value.trim() || 'Team 1', $('#ex-t2').value.trim() || 'Team 2'].map((name) => ({ name, score: 0 })),
+      teams: [$('#ex-t1').value.trim() || 'Équipe 1', $('#ex-t2').value.trim() || 'Équipe 2'].map((name) => ({ name, score: 0 })),
       mode: $('#ex-mode').value, secs: +$('#ex-secs').value, rounds: +$('#ex-rounds').value,
     };
     closeModal();
@@ -4209,7 +4457,7 @@ function openExplSetup() {
 async function startExpl(cfg) {
   let words;
   try { words = await rpc('explique_words'); } catch (e) { toast(errText(e)); return; }
-  if (!words?.length) { toast('Spiel erst ein paar Runden, damit genug Wörter da sind.'); return; }
+  if (!words?.length) { toast('Joue d’abord quelques parties pour avoir assez de mots.'); return; }
   Object.assign(EX, cfg, { words: shuffle(words), i: 0, turn: 0, round: 1, log: [], cur: null, more: true });
   S.game = 'expl';
   show('expl');
@@ -4223,14 +4471,14 @@ function exReady() {
   exHead();
   $('#ex-clock').hidden = true;
   const t = EX.teams[EX.turn];
-  const M = EX_MODES[EX.mode] || ['🎲', 'Gemischt', 'Bei jedem Wort steht, wie erklärt wird.'];
+  const M = EX_MODES[EX.mode] || ['🎲', 'Mélange', 'Pour chaque mot, on te dit comment l’expliquer.'];
   $('#ex-stage').innerHTML = `
     <div class="ex-ready t${EX.turn}">
-      <p class="ex-kicker">Zug ${EX.round} von ${EX.rounds}</p>
-      <h2>${esc(t.name)} ist dran!</h2>
-      <p>Wer erklärt, nimmt das Handy. Die anderen schauen <b>nicht</b> aufs Display.</p>
+      <p class="ex-kicker">Tour ${EX.round} sur ${EX.rounds}</p>
+      <h2>${esc(t.name)}, à vous !</h2>
+      <p>Qui explique prend le portable. Les autres ne regardent <b>pas</b> l’écran.</p>
       <p class="ex-rule">${M[0]} <b>${M[1]}</b> · ${M[2]}</p>
-      <button class="btn btn-gold btn-xl" data-ex="go">Prêt ? ${EX.secs} Sekunden – los!</button>
+      <button class="btn btn-gold btn-xl" data-ex="go">Prêts ? ${EX.secs} secondes – partez !</button>
     </div>`;
 }
 async function exMoreWords() {
@@ -4252,7 +4500,7 @@ function exNextWord() {
     <div class="ex-card enter">
       <p class="ex-rule">${M[0]} <b>${M[1]}</b> · ${M[2]}</p>
       <p class="ex-word" lang="fr">${esc(EX.cur.fr)}</p>
-      <p class="ex-de">auf Deutsch: ${esc(EX.cur.de)}</p>
+      <p class="ex-de">en allemand : ${esc(EX.cur.de)}</p>
     </div>
     <div class="ex-actions">
       <button class="btn ex-no" data-ex="tabou">🚫 Tabou <small>−1</small></button>
@@ -4295,9 +4543,9 @@ function exTurnEnd() {
   $('#ex-stage').innerHTML = `
     <div class="ex-ready t${EX.turn}">
       <p class="ex-kicker">Temps écoulé !</p>
-      <h2>${esc(t.name)}: ${ok} ${ok === 1 ? 'Wort' : 'Wörter'} erraten</h2>
-      <ul class="ex-log">${EX.turnLog.map((x) => `<li class="${x.kind}"><span>${x.kind === 'ok' ? '✓' : x.kind === 'tabou' ? '🚫' : '⏭'}</span><b lang="fr">${esc(x.fr)}</b> <small>${esc(x.de)}</small></li>`).join('') || '<li class="muted">Kein Wort geschafft.</li>'}</ul>
-      <button class="btn btn-gold btn-xl" data-ex="next">${last ? '🏆 Zum Ergebnis' : `Weiter: ${esc(EX.teams[(EX.turn + 1) % EX.teams.length].name)}`}</button>
+      <h2>${esc(t.name)} : ${ok} ${ok === 1 ? 'mot trouvé' : 'mots trouvés'}</h2>
+      <ul class="ex-log">${EX.turnLog.map((x) => `<li class="${x.kind}"><span>${x.kind === 'ok' ? '✓' : x.kind === 'tabou' ? '🚫' : '⏭'}</span><b lang="fr">${esc(x.fr)}</b> <small>${esc(x.de)}</small></li>`).join('') || '<li class="muted">Aucun mot trouvé.</li>'}</ul>
+      <button class="btn btn-gold btn-xl" data-ex="next">${last ? '🏆 Résultat' : `Suivant : ${esc(EX.teams[(EX.turn + 1) % EX.teams.length].name)}`}</button>
     </div>`;
   EX.log.push(...EX.turnLog);
 }
@@ -4318,8 +4566,8 @@ function exFinal() {
       <p class="ex-kicker">Fini !</p>
       <h2>${win ? `🏆 ${esc(win.name)} gagne !` : '🤝 Égalité !'}</h2>
       <p class="ex-final">${esc(a.name)} <b>${a.score}</b> : <b>${b.score}</b> ${esc(b.name)}</p>
-      <p class="muted small">${EX.log.filter((x) => x.kind === 'ok').length} Wörter erraten. Bravo à tous !</p>
-      <div class="actions"><button class="btn btn-ghost" data-ex="quit">Zurück</button><button class="btn btn-gold" data-ex="again">Revanche</button></div>
+      <p class="muted small">${EX.log.filter((x) => x.kind === 'ok').length} mots trouvés. Bravo à tous !</p>
+      <div class="actions"><button class="btn btn-ghost" data-ex="quit">Retour</button><button class="btn btn-gold" data-ex="again">Revanche</button></div>
     </div>`;
   Sound.play('win');
   confetti();
@@ -4342,8 +4590,8 @@ $('#v-lobby').addEventListener('click', (e) => {
   if (t.dataset.bingoGo !== undefined) return openBingo();
   if (t.dataset.defiRes) return openDefiResult(+t.dataset.defiRes);
   if (t.dataset.defiNo) {
-    const m = openModal(`<h2>Défi ablehnen?</h2><p class="muted">Dann ist er weg. Punkte verliert niemand.</p>
-      <div class="actions"><button class="btn btn-ghost" data-x>Doch spielen</button><button class="btn btn-duel" data-ok>Ablehnen</button></div>`);
+    const m = openModal(`<h2>Refuser le défi ?</h2><p class="muted">Il disparaît. Personne ne perd de points.</p>
+      <div class="actions"><button class="btn btn-ghost" data-x>Jouer quand même</button><button class="btn btn-duel" data-ok>Refuser</button></div>`);
     $('[data-x]', m).onclick = closeModal;
     $('[data-ok]', m).onclick = async () => { closeModal(); await rpc('defi_forfeit', { p_defi: +t.dataset.defiNo }).catch((x) => toast(errText(x))); loadDefis(); };
     return;
@@ -4374,8 +4622,8 @@ $('#ex-stage').addEventListener('click', (e) => {
 });
 $('#btn-ex-stop').addEventListener('click', () => {
   if (!EX.stop && $('#ex-stage .final')) return quitExpl();
-  const m = openModal(`<h2>Spiel beenden?</h2><p class="muted">Der Spielstand geht verloren.</p>
-    <div class="actions"><button class="btn btn-ghost" data-x>Weiterspielen</button><button class="btn btn-duel" data-ok>Beenden</button></div>`);
+  const m = openModal(`<h2>Arrêter le jeu ?</h2><p class="muted">Le score sera perdu.</p>
+    <div class="actions"><button class="btn btn-ghost" data-x>Continuer</button><button class="btn btn-duel" data-ok>Arrêter</button></div>`);
   $('[data-x]', m).onclick = closeModal;
   $('[data-ok]', m).onclick = () => { closeModal(); quitExpl(); };
 });

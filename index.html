@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -47,69 +47,69 @@
     <section id="v-setup" class="view">
       <div class="setup-grid">
         <div class="hero">
-          <p class="hero-claim">Fordere deine Klasse heraus.<br>Sammle Punkte. <em>Werde Légende.</em></p>
+          <p class="hero-claim">Défie ta classe.<br>Gagne des points. <em>Deviens une légende.</em></p>
           <div class="badge-marquee" id="hero-badges" aria-hidden="true"></div>
           <ul class="hero-points">
-            <li><b>⚔️ 10 Fragen</b> pro Duell, live gegeneinander</li>
-            <li><b>📈 Höheres Niveau besiegt?</b> Das gibt richtig viele Punkte!</li>
-            <li><b>📚 Nur Vokabeln,</b> die ihr beide schon gelernt habt</li>
-            <li><b>📝 Test in Sicht?</b> Übe gezielt ein Volet – gegen Leute, die für denselben Test lernen</li>
-            <li><b>⚡ Blitz-Runde:</b> allein üben – 60 Sekunden, Combo, Wochen-Highscore</li>
-            <li><b>👥 Blitz-Battle:</b> bis zu 8 Leute, dieselben Wörter, 60 Sekunden</li>
-            <li><b>💰 Chasse au trésor:</b> richtig antworten, Schatztruhen öffnen, Gold klauen und tauschen</li>
-            <li><b>🏅 18 Erfolge</b>, eine Wörter-Sammlung und der Klassen-Cup jede Woche</li>
+            <li><b>⚔️ 10 questions</b> par duel, en direct</li>
+            <li><b>📈 Tu bats un niveau plus haut ?</b> Ça rapporte beaucoup de points !</li>
+            <li><b>📚 Seulement des mots</b> que vous avez appris tous les deux</li>
+            <li><b>📝 Un contrôle bientôt ?</b> Travaille un volet – contre des élèves qui préparent le même contrôle</li>
+            <li><b>⚡ Partie éclair :</b> seul·e – 60 secondes, combo, record de la semaine</li>
+            <li><b>👥 Bataille éclair :</b> jusqu’à 8 personnes, les mêmes mots, 60 secondes</li>
+            <li><b>💰 Chasse au trésor :</b> réponds juste, ouvre des coffres {{Truhen}}, vole {{klauen}} et échange {{tauschen}} de l’or</li>
+            <li><b>🏅 18 succès</b> {{Erfolge}}, une collection de mots et la coupe des classes chaque semaine</li>
           </ul>
         </div>
 
         <div class="card setup-card">
           <div class="seg" role="tablist">
-            <button class="seg-btn is-on" data-mode="new" role="tab">Neu hier</button>
-            <button class="seg-btn" data-mode="login" role="tab">Ich war schon dabei</button>
+            <button class="seg-btn is-on" data-mode="new" role="tab">Je suis nouveau / nouvelle</button>
+            <button class="seg-btn" data-mode="login" role="tab">J’ai déjà un compte</button>
           </div>
 
           <form id="f-new" class="form" autocomplete="off">
             <label class="field">
-              <span>Deine Klasse</span>
+              <span>Ta classe</span>
               <select name="class" class="class-select" required></select>
             </label>
             <label class="field">
-              <span>Klassencode <small>(bekommst du von deiner Lehrkraft)</small></span>
-              <input name="code" required autocapitalize="off" spellcheck="false" placeholder="z. B. croissant">
+              <span>Code de la classe <small>(donné par votre prof)</small></span>
+              <input name="code" required autocapitalize="off" spellcheck="false" placeholder="p. ex. croissant">
             </label>
             <div class="field-row">
               <label class="field">
-                <span>Dein Name</span>
-                <input name="name" required minlength="2" maxlength="24" placeholder="Vorname + Initiale">
+                <span>Ton prénom</span>
+                <input name="name" required minlength="2" maxlength="24" placeholder="Prénom + initiale">
               </label>
               <label class="field pin">
-                <span>Geheim-PIN</span>
+                <span>Code PIN secret</span>
                 <input name="pin" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••">
               </label>
             </div>
             <div class="field">
-              <span>Bis zu welcher Unité habt ihr gelernt?</span>
-              <p class="unit-tip">⭐ <b>Je weiter du bist, desto mehr Punkte</b> bringt jede richtige Antwort. Wörter aus späteren Bänden zählen doppelt oder sogar dreifach – aber nur, wenn du sie auch kannst. Also ehrlich bleiben! 😉</p>
-              <div class="unit-picker" data-for="new"><p class="muted small">Wähle zuerst deine Klasse.</p></div>
+              <span>Jusqu’à quelle unité avez-vous appris ?</span>
+              <p class="unit-tip">⭐ <b>Plus tu es loin, plus</b> chaque bonne réponse <b>rapporte de points</b>. Les mots des tomes {{Bände}} suivants comptent double ou même triple – mais seulement si tu les connais. Alors, sois honnête {{ehrlich}} ! 😉</p>
+              <div class="unit-picker" data-for="new"><p class="muted small">Choisis d’abord ta classe.</p></div>
             </div>
-            <p class="hint">Merke dir Name und PIN – damit kannst du dich auch auf einem anderen Gerät anmelden.</p>
-            <button class="btn btn-primary btn-xl" type="submit">C'est parti ! <span aria-hidden="true">→</span></button>
+            <p class="hint">Retiens ton prénom et ton code PIN – avec eux, tu peux te connecter aussi sur un autre appareil {{Gerät}}.</p>
+            <button class="btn btn-primary btn-xl" type="submit">C’est parti ! <span aria-hidden="true">→</span></button>
             <p class="form-error" role="alert"></p>
           </form>
 
           <form id="f-login" class="form" autocomplete="off" hidden>
             <label class="field">
-              <span>Deine Klasse</span>
+              <span>Ta classe</span>
               <select name="class" class="class-select" required></select>
             </label>
             <label class="field">
-              <span>Dein Name</span>
-              <input name="name" required placeholder="So wie bei der Anmeldung">
+              <span>Ton prénom</span>
+              <input name="name" required placeholder="Comme à l’inscription">
             </label>
             <label class="field pin">
-              <span>Geheim-PIN</span>
+              <span>Code PIN secret</span>
               <input name="pin" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••">
             </label>
-            <button class="btn btn-primary btn-xl" type="submit">Weiterspielen <span aria-hidden="true">→</span></button>
+            <button class="btn btn-primary btn-xl" type="submit">Continuer <span aria-hidden="true">→</span></button>
             <p class="form-error" role="alert"></p>
           </form>
         </div>
@@ -121,9 +121,10 @@
       <header class="topbar">
         <div class="brand"><div class="logo-mark"></div><span>Vokabel<b>duell</b></span></div>
         <div class="topbar-actions">
-          <button class="icon-btn" id="btn-install" title="Als App installieren" aria-label="Als App installieren" hidden>📲</button>
-          <button class="icon-btn" id="btn-sound" title="Ton an/aus" aria-label="Ton an/aus"></button>
-          <button class="icon-btn" id="btn-settings" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+          <button class="icon-btn" id="btn-install" title="Installer l’appli" aria-label="Installer l’appli" hidden>📲</button>
+          <button class="icon-btn btn-music" id="btn-music" title="Mettre la musique" aria-label="Mettre la musique">🎵</button>
+          <button class="icon-btn" id="btn-sound" title="Son oui/non" aria-label="Son oui/non"></button>
+          <button class="icon-btn" id="btn-settings" title="Réglages" aria-label="Réglages">⚙️</button>
         </div>
       </header>
 
@@ -135,24 +136,24 @@
         <div class="main-col">
           <nav class="tabs" role="tablist">
             <button class="tab is-on" data-tab="arena">⚔️ <span>Arena</span></button>
-            <button class="tab" data-tab="welten">🌍 <span>Welten</span></button>
-            <button class="tab" data-tab="blitz">⚡ <span>Blitz</span></button>
+            <button class="tab" data-tab="welten">🌍 <span>Mondes</span></button>
+            <button class="tab" data-tab="blitz">⚡ <span>Éclair</span></button>
             <button class="tab" data-tab="jeux">🎲 <span>Jeux</span><i class="tab-dot" id="jeux-dot" hidden></i></button>
             <button class="tab" data-tab="board">🏆 <span>Classement</span></button>
-            <button class="tab" data-tab="collection">📚 <span>Sammlung</span></button>
-            <button class="tab" data-tab="badges">🏅 <span>Erfolge</span></button>
-            <button class="tab" data-tab="history">📜 <span>Verlauf</span></button>
+            <button class="tab" data-tab="collection">📚 <span>Collection</span></button>
+            <button class="tab" data-tab="badges">🏅 <span>Succès</span></button>
+            <button class="tab" data-tab="history">📜 <span>Historique</span></button>
           </nav>
 
           <div class="tab-panel is-on" data-panel="arena">
             <div class="panel-head">
               <div>
-                <h2 id="arena-title">Wen forderst du heraus?</h2>
-                <p class="muted small">Grün = gerade online. Die Zahlen zeigen, was du bei Sieg oder Niederlage bekommst. Wer aus deiner Klasse offline ist, bekommt einen 📨 Défi.</p>
+                <h2 id="arena-title">Qui veux-tu défier ?</h2>
+                <p class="muted small">Vert = en ligne. Les chiffres montrent ce que tu gagnes ou perds. Si quelqu’un de ta classe n’est pas en ligne, envoie-lui un 📨 défi.</p>
               </div>
               <div class="seg small scope-seg">
-                <button class="seg-btn is-on" data-scope="class">Meine Klasse</button>
-                <button class="seg-btn" data-scope="all">Ganze Schule</button>
+                <button class="seg-btn is-on" data-scope="class">Ma classe</button>
+                <button class="seg-btn" data-scope="all">Tout le collège</button>
               </div>
             </div>
             <div class="test-banner" id="test-banner" hidden></div>
@@ -160,10 +161,10 @@
               <div class="battle-head">
                 <div class="battle-icon" aria-hidden="true">⚡</div>
                 <div class="battle-txt">
-                  <b>Blitz-Battle</b>
-                  <span class="muted small">Bis zu 8 Leute · dieselben Wörter · 60 Sekunden · Live-Rangliste</span>
+                  <b>Bataille éclair</b>
+                  <span class="muted small">Jusqu’à 8 personnes · les mêmes mots · 60 secondes · classement en direct</span>
                 </div>
-                <button class="btn btn-duel" id="btn-battle-open">Raum eröffnen</button>
+                <button class="btn btn-duel" id="btn-battle-open">Ouvrir une salle</button>
               </div>
               <div class="battle-list" id="battle-list"></div>
             </div>
@@ -172,9 +173,9 @@
                 <div class="battle-icon quest-icon" aria-hidden="true">💰</div>
                 <div class="battle-txt">
                   <b>Chasse au trésor</b>
-                  <span class="muted small">Bis zu 8 Leute · richtig ⇒ Schatztruhe · Gold klauen und tauschen</span>
+                  <span class="muted small">Jusqu’à 8 personnes · juste ⇒ coffre {{Truhe}} · voler et échanger de l’or</span>
                 </div>
-                <button class="btn btn-duel" id="btn-quest-open">Raum eröffnen</button>
+                <button class="btn btn-duel" id="btn-quest-open">Ouvrir une salle</button>
               </div>
               <div class="battle-list" id="quest-list"></div>
             </div>
@@ -184,43 +185,43 @@
           <div class="tab-panel" data-panel="welten">
             <div class="panel-head">
               <div>
-                <h2>Vokabelwelten</h2>
-                <p class="muted small">Allein üben, Ort für Ort. Was du noch nicht sicher kannst, kommt öfter dran – sichere Wörter später zur Wiederholung.</p>
+                <h2>Les mondes</h2>
+                <p class="muted small">Seul·e, lieu par lieu. Ce que tu ne maîtrises pas encore revient plus souvent – les mots maîtrisés reviennent plus tard pour réviser {{wiederholen}}.</p>
               </div>
               <div class="world-tools">
-                <div class="seg small" id="world-n" role="group" aria-label="Aufgaben pro Runde">
+                <div class="seg small" id="world-n" role="group" aria-label="Questions par partie">
                   <button class="seg-btn" data-n="5">5</button>
                   <button class="seg-btn is-on" data-n="10">10</button>
-                  <button class="seg-btn" data-n="15">15 Aufgaben</button>
+                  <button class="seg-btn" data-n="15">15 questions</button>
                 </div>
-                <button class="btn btn-ghost btn-backpack" id="btn-backpack">🎒 Rucksack</button>
+                <button class="btn btn-ghost btn-backpack" id="btn-backpack">🎒 Sac à dos</button>
               </div>
             </div>
             <div class="world-resume" id="world-resume" hidden></div>
             <div class="world-resume world-focus" id="world-focus" hidden></div>
-            <div class="world-map" id="world-map"><p class="muted">Lade die Weltkarte …</p></div>
+            <div class="world-map" id="world-map"><p class="muted">Chargement de la carte …</p></div>
           </div>
 
           <div class="tab-panel" data-panel="jeux">
             <div class="panel-head">
               <div>
                 <h2>Jeux</h2>
-                <p class="muted small">Kurze Spiele: zu zweit, mit der ganzen Klasse oder in der Gruppe an einem Handy.</p>
+                <p class="muted small">Petits jeux : à deux, avec toute la classe ou en groupe sur un seul portable.</p>
               </div>
             </div>
             <div class="jeux-grid">
               <section class="card jeu jeu-defi">
                 <div class="jeu-head">
                   <span class="jeu-icon" aria-hidden="true">📨</span>
-                  <div><b>Défi</b><span class="muted small">Fordere jemanden aus deiner Klasse heraus, auch wenn die Person gerade offline ist. Ihr spielt nacheinander dieselben 10 Fragen.</span></div>
+                  <div><b>Défi</b><span class="muted small">Défie quelqu’un de ta classe, même s’il ou elle n’est pas en ligne. Vous jouez les mêmes 10 questions, l’un après l’autre.</span></div>
                 </div>
-                <div id="defi-box"><p class="muted small">Lade …</p></div>
-                <button class="btn btn-duel" id="btn-defi-new">📨 Neuer Défi</button>
+                <div id="defi-box"><p class="muted small">Chargement …</p></div>
+                <button class="btn btn-duel" id="btn-defi-new">📨 Nouveau défi</button>
               </section>
               <section class="card jeu jeu-mot">
                 <div class="jeu-head">
                   <span class="jeu-icon" aria-hidden="true">🔤</span>
-                  <div><b>Mot mystère</b><span class="muted small">Jeden Tag ein Wort für die ganze Klasse. Du hast 6 Versuche. Akzente zählen!</span></div>
+                  <div><b>Mot mystère</b><span class="muted small">Chaque jour, un mot pour toute la classe. Tu as 6 essais. Les accents comptent !</span></div>
                 </div>
                 <div id="mot-box"></div>
                 <button class="btn btn-primary" id="btn-mot">🔤 Mot du jour</button>
@@ -228,16 +229,16 @@
               <section class="card jeu jeu-bingo">
                 <div class="jeu-head">
                   <span class="jeu-icon" aria-hidden="true">🎯</span>
-                  <div><b>Bingo</b><span class="muted small">Mit der ganzen Klasse: Deine Lehrkraft ruft französische Wörter auf, du findest sie auf deiner Karte.</span></div>
+                  <div><b>Bingo</b><span class="muted small">Avec toute la classe : votre prof appelle {{aufrufen}} des mots français, tu les trouves sur ta carte.</span></div>
                 </div>
                 <div id="bingo-box"></div>
               </section>
               <section class="card jeu jeu-expl">
                 <div class="jeu-head">
                   <span class="jeu-icon" aria-hidden="true">🎤</span>
-                  <div><b>Explique !</b><span class="muted small">Zu zweit oder in zwei Teams an einem Handy: Eine Person erklärt das Wort auf Französisch (oder spielt es vor), die anderen raten.</span></div>
+                  <div><b>Explique !</b><span class="muted small">À deux ou en deux équipes sur un portable : une personne explique le mot en français (ou le mime), les autres devinent {{raten}}.</span></div>
                 </div>
-                <button class="btn btn-gold" id="btn-expl">🎤 Spiel starten</button>
+                <button class="btn btn-gold" id="btn-expl">🎤 Lancer le jeu</button>
               </section>
             </div>
           </div>
@@ -246,18 +247,18 @@
             <div class="blitz-hero card">
               <div class="blitz-bolt" aria-hidden="true">⚡</div>
               <div>
-                <h2>Blitz-Runde</h2>
-                <p class="muted">Allein üben, 60 Sekunden lang: so viele Wörter wie möglich. Jede richtige Antwort bringt Punkte (bis zu 20 Runden pro Tag). Fünf richtige in Folge ⇒ <b>×2</b>, zehn in Folge ⇒ <b>×3</b>. Ein Fehler – Combo weg.</p>
+                <h2>Partie éclair</h2>
+                <p class="muted">Seul·e, pendant 60 secondes : le plus de mots possible. Chaque bonne réponse rapporte des points (jusqu’à 20 parties par jour). Cinq justes de suite ⇒ <b>×2</b>, dix de suite ⇒ <b>×3</b>. Une erreur – plus de combo.</p>
                 <div class="blitz-stats" id="blitz-stats"></div>
-                <button class="btn btn-blitz btn-xl" id="btn-blitz">⚡ C'est parti – 60 Sekunden!</button>
+                <button class="btn btn-blitz btn-xl" id="btn-blitz">⚡ C’est parti – 60 secondes !</button>
                 <p class="muted small" id="blitz-mode-note"></p>
               </div>
             </div>
             <div class="panel-head" style="margin-top:20px">
-              <h2>Wochen-Highscore</h2>
+              <h2>Record de la semaine</h2>
               <div class="seg small" id="blitz-scope">
-                <button class="seg-btn is-on" data-scope="class">Meine Klasse</button>
-                <button class="seg-btn" data-scope="all">Ganze Schule</button>
+                <button class="seg-btn is-on" data-scope="class">Ma classe</button>
+                <button class="seg-btn" data-scope="all">Tout le collège</button>
               </div>
             </div>
             <ol class="board" id="blitz-board"></ol>
@@ -267,10 +268,10 @@
             <div class="panel-head">
               <h2>Classement</h2>
               <div class="seg small" id="board-seg">
-                <button class="seg-btn is-on" data-board="class">Klasse</button>
-                <button class="seg-btn" data-board="all">Schule</button>
-                <button class="seg-btn" data-board="week">Diese Woche</button>
-                <button class="seg-btn" data-board="cup">Klassen-Cup</button>
+                <button class="seg-btn is-on" data-board="class">Classe</button>
+                <button class="seg-btn" data-board="all">Collège</button>
+                <button class="seg-btn" data-board="week">Cette semaine</button>
+                <button class="seg-btn" data-board="cup">Coupe des classes</button>
               </div>
             </div>
             <div id="board-wrap">
@@ -282,46 +283,46 @@
           <div class="tab-panel" data-panel="collection">
             <div class="panel-head">
               <div>
-                <h2>Deine Sammlung</h2>
-                <p class="muted small">Ein Wort ist <b>sicher</b>, wenn du es 3× richtig hattest. Hier erscheinen alle Wörter, die dir im Spiel schon begegnet sind – tippe drauf für die Übersetzung.</p>
+                <h2>Ta collection</h2>
+                <p class="muted small">Un mot est <b>maîtrisé</b> {{sicher}} quand tu l’as eu juste 3×. Ici, tu vois tous les mots déjà rencontrés dans le jeu – touche un mot pour la traduction.</p>
               </div>
-              <div class="legend"><span class="lg s0"></span>falsch <span class="lg s1"></span>angefangen <span class="lg s3"></span>sicher</div>
+              <div class="legend"><span class="lg s0"></span>faux <span class="lg s1"></span>commencé <span class="lg s3"></span>maîtrisé</div>
             </div>
             <div id="collection" class="collection"></div>
           </div>
 
           <div class="tab-panel" data-panel="badges">
-            <div class="panel-head"><h2>Erfolge</h2><span class="pill gold" id="badge-count"></span></div>
+            <div class="panel-head"><h2>Succès</h2><span class="pill gold" id="badge-count"></span></div>
             <div class="ach-grid" id="ach-grid"></div>
             <div class="panel-head" style="margin-top:26px">
-              <h2>Der Weg zur Légende</h2>
+              <h2>Le chemin vers la légende</h2>
             </div>
             <div class="levels-wrap">
               <ol class="ladder" id="ladder"></ol>
               <div class="card rules">
-                <h3>So gibt's Punkte</h3>
+                <h3>Comment gagner des points</h3>
                 <ul>
-                  <li><span class="pill good">+20</span> Sieg gegen gleiches Niveau</li>
-                  <li><span class="pill good">+10</span> extra für <b>jedes Niveau</b>, das dein Gegner über dir steht</li>
-                  <li><span class="pill bad">−10</span> Niederlage gegen gleiches Niveau</li>
-                  <li><span class="pill bad">−8</span> extra pro Niveau, wenn du gegen <b>Tiefere</b> verlierst</li>
-                  <li><span class="pill soft">±4</span> pro Niveau bei Unentschieden (Tiefere gewinnen)</li>
-                  <li><span class="pill good">🎁 +30…600</span> <b>Serien-Booster</b> fürs Üben am Stück: 3 Tage +30, <b>5 Tage +100</b>, 7 Tage +150, 14 Tage +300, 21 Tage +400, 30 Tage +600 (danach alle 30 Tage).</li>
-                  <li><span class="pill bad">−10 %</span> für <b>jeden Tag, an dem du nicht übst</b> (mindestens −20) – auch am Wochenende und in den Ferien. Eine richtige Antwort am Tag reicht, egal ob im Duell, Battle oder in der Blitz-Runde.</li>
-                  <li><span class="pill good">💚</span> <b>Heiler:</b> Für <b>7 Tage am Stück</b> bekommst du einen Heiler. Damit holst du einmal alle Punkte zurück, die du durch verpasste Tage verloren hast. Du kannst immer nur einen aufheben.</li>
-                  <li><span class="pill gold">⚡</span> <b>Blitz-Runde:</b> Wort-Bonus für jede richtige Antwort. Pro Tag zählen 20 Runden – danach nur noch für den Highscore.</li>
-                  <li><span class="pill gold">👥</span> <b>Blitz-Battle:</b> Wort-Bonus für jede richtige Antwort, dazu <b>+5 für jede Person</b>, die du hinter dir lässt. Pro Tag zählen 5 Battles.</li>
-                  <li><span class="pill gold">💰</span> <b>Chasse au trésor:</b> Wort-Bonus für jede richtige Antwort, dazu <b>+5 für jede Person</b>, die am Ende weniger Gold hat als du (höchstens +35). Pro Tag zählen 5 Schatzsuchen.</li>
-                  <li><span class="pill gold">+1…3</span> für jede richtige Antwort! Wörter aus <b>À plus! 2 und 3 zählen +2</b>, aus <b>À plus! 4 sogar +3</b>. Je weiter ihr seid, desto mehr gibt's. Aber: <b>pro Wort höchstens 3× am Tag</b> – danach zählt es nur noch für die Sammlung. Morgen gibt es wieder Punkte.</li>
-                  <li><span class="pill good">🎨 +10</span> <b>Abwechslungs-Bonus:</b> einmal am Tag, wenn du in <b>2 verschiedenen Volets</b> je 10 richtige Antworten hast.</li>
+                  <li><span class="pill good">+20</span> victoire contre le même niveau</li>
+                  <li><span class="pill good">+10</span> en plus pour <b>chaque niveau</b> que ton adversaire a en plus de toi</li>
+                  <li><span class="pill bad">−10</span> défaite contre le même niveau</li>
+                  <li><span class="pill bad">−8</span> en plus par niveau si tu perds contre un niveau <b>plus bas</b></li>
+                  <li><span class="pill soft">±4</span> par niveau en cas de match nul (le niveau plus bas gagne)</li>
+                  <li><span class="pill good">🎁 +30…600</span> <b>Booster de série</b> si tu joues plusieurs jours d’affilée {{am Stück}} : 3 jours +30, <b>5 jours +100</b>, 7 jours +150, 14 jours +300, 21 jours +400, 30 jours +600 (puis tous les 30 jours).</li>
+                  <li><span class="pill bad">−10 %</span> pour <b>chaque jour sans jeu</b> (au moins −20) – aussi le week-end et pendant les vacances. Une bonne réponse par jour suffit {{reicht}} : en duel, en bataille ou en partie éclair.</li>
+                  <li><span class="pill good">💚</span> <b>Potion</b> {{Heiler}} : après <b>7 jours d’affilée</b>, tu reçois une potion. Avec elle, tu récupères une fois tous les points perdus pendant les jours sans jeu. Tu ne peux en garder qu’une.</li>
+                  <li><span class="pill gold">⚡</span> <b>Partie éclair :</b> bonus mots pour chaque bonne réponse. 20 parties comptent par jour – ensuite, seulement pour le record.</li>
+                  <li><span class="pill gold">👥</span> <b>Bataille éclair :</b> bonus mots pour chaque bonne réponse, plus <b>+5 pour chaque personne</b> derrière toi. 5 batailles comptent par jour.</li>
+                  <li><span class="pill gold">💰</span> <b>Chasse au trésor :</b> bonus mots pour chaque bonne réponse, plus <b>+5 pour chaque personne</b> qui a moins d’or que toi à la fin (au maximum +35). 5 chasses comptent par jour.</li>
+                  <li><span class="pill gold">+1…3</span> pour chaque bonne réponse ! Les mots d’<b>À plus! 2 et 3 comptent +2</b>, ceux d’<b>À plus! 4 même +3</b>. Plus vous êtes loin, plus ça rapporte. Mais : <b>3× par jour au maximum pour chaque mot</b> – ensuite, il compte seulement pour la collection. Demain, il y a de nouveau des points.</li>
+                  <li><span class="pill good">🎨 +10</span> <b>Bonus variété</b> {{Abwechslung}} : une fois par jour, si tu as 10 bonnes réponses dans <b>2 volets différents</b>.</li>
                 </ul>
-                <p class="muted small">Gegen dieselbe Person zählen pro Tag nur 3 Duelle voll. Schnelle richtige Antworten bringen im Duell mehr Duell-Punkte (100 + bis zu 50 Tempo-Bonus).</p>
+                <p class="muted small">Contre la même personne, seulement 3 duels comptent par jour. En duel, les réponses justes et rapides rapportent plus de points de duel (100 + jusqu’à 50 de bonus vitesse).</p>
               </div>
             </div>
           </div>
 
           <div class="tab-panel" data-panel="history">
-            <div class="panel-head"><h2>Deine letzten Runden</h2></div>
+            <div class="panel-head"><h2>Tes dernières parties</h2></div>
             <div id="history" class="history"></div>
           </div>
         </div>
@@ -348,13 +349,13 @@
             <p class="q-prompt" id="q-prompt"></p>
           </div>
           <div class="options" id="options"></div>
-          <button class="link-btn" id="btn-forfeit">Aufgeben</button>
+          <button class="link-btn" id="btn-forfeit">Abandonner</button>
         </div>
 
         <div class="wait-stage" id="wait-stage" hidden>
           <div class="wait-orb"><div class="logo-mark big"></div></div>
-          <h2>Fertig! 🎉</h2>
-          <p class="muted" id="wait-text">Warte auf deinen Gegner…</p>
+          <h2>Fini ! 🎉</h2>
+          <p class="muted" id="wait-text">On attend ton adversaire…</p>
         </div>
       </div>
 
@@ -370,14 +371,14 @@
     <!-- Blitz-Battle: Warteraum -->
     <section id="v-room" class="view">
       <div class="card room">
-        <p class="wiz-kicker" id="room-kicker">Blitz-Battle · Warteraum</p>
+        <p class="wiz-kicker" id="room-kicker">Bataille éclair · salle d’attente</p>
         <h2>Qui joue ?</h2>
         <div class="test-tag" id="room-mode"></div>
         <div class="room-players" id="room-players"></div>
         <p class="muted small" id="room-count"></p>
         <div id="room-actions"></div>
         <p class="muted small room-hint" id="room-hint"></p>
-        <button class="link-btn" id="btn-room-leave">Raum verlassen</button>
+        <button class="link-btn" id="btn-room-leave">Quitter la salle</button>
       </div>
     </section>
 
@@ -386,7 +387,7 @@
       <div class="duel blitz">
         <div class="blitz-head">
           <div class="b-clock"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="bar" id="b-ring" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><span id="b-secs">60</span></div>
-          <div class="b-score"><small>Punkte</small><b id="b-score">0</b></div>
+          <div class="b-score"><small>Points</small><b id="b-score">0</b></div>
           <div class="b-combo" id="b-combo"><small>Combo</small><b><span id="b-combo-n">0</span><i id="b-mult"></i></b><div class="combo-bar"><i id="b-combo-bar"></i></div></div>
         </div>
         <div class="duel-test" id="blitz-tag"></div>
@@ -395,7 +396,7 @@
           <div class="q-meta"><span class="q-count" id="b-count">#1</span><span class="q-dir" id="b-dir"></span></div>
           <div class="q-card" id="b-card"><p class="q-prompt" id="b-prompt"></p></div>
           <div class="options" id="b-options"></div>
-          <button class="link-btn" id="btn-blitz-stop">Battle verlassen</button>
+          <button class="link-btn" id="btn-blitz-stop">Quitter la bataille</button>
         </div>
       </div>
       <div class="blitz-go" id="blitz-go" hidden><span></span></div>
@@ -408,9 +409,9 @@
           <div class="w-title"><small id="w-place"></small><b id="w-station"></b></div>
           <span class="w-buddy" id="w-buddy" aria-hidden="true" hidden></span>
           <div class="w-stats">
-            <span class="w-stat" title="richtig"><b id="w-right">0</b><small>richtig</small></span>
-            <span class="w-stat" id="w-combo-box" title="richtig in Folge"><b id="w-combo">0</b><small>in Folge</small></span>
-            <span class="w-stat w-time" id="w-time-box" title="Sekunden übrig" hidden><b id="w-time"></b><small>Sek.</small></span>
+            <span class="w-stat" title="justes"><b id="w-right">0</b><small>justes</small></span>
+            <span class="w-stat" id="w-combo-box" title="justes de suite"><b id="w-combo">0</b><small>de suite</small></span>
+            <span class="w-stat w-time" id="w-time-box" title="secondes restantes" hidden><b id="w-time"></b><small>sec.</small></span>
           </div>
         </div>
         <div class="w-progress" aria-hidden="true"><i id="w-bar"></i></div>
@@ -423,12 +424,12 @@
         <div class="options" id="w-options"></div>
         <form class="w-type" id="w-type" autocomplete="off" hidden>
           <input class="w-input" id="w-input" type="text" lang="fr" autocomplete="off" autocapitalize="off" autocorrect="off"
-                 spellcheck="false" enterkeyhint="done" maxlength="80" placeholder="Auf Französisch …" aria-label="Deine Antwort auf Französisch">
-          <div class="w-accents" id="w-accents" aria-label="Sonderzeichen"></div>
-          <button class="btn btn-duel btn-xl" id="w-submit">Prüfen</button>
+                 spellcheck="false" enterkeyhint="done" maxlength="80" placeholder="En français …" aria-label="Ta réponse en français">
+          <div class="w-accents" id="w-accents" aria-label="Accents"></div>
+          <button class="btn btn-duel btn-xl" id="w-submit">Vérifier</button>
         </form>
         <div class="w-feedback" id="w-feedback" hidden aria-live="polite"></div>
-        <button class="link-btn" id="btn-world-pause">⏸ Pause – später an dieser Stelle weitermachen</button>
+        <button class="link-btn" id="btn-world-pause">⏸ Pause – reprendre ici plus tard</button>
       </div>
     </section>
 
@@ -436,9 +437,9 @@
     <section id="v-quest" class="view">
       <div class="duel quest">
         <div class="quest-head">
-          <div class="qg-box qg-clock"><small>Zeit</small><b id="qg-time">0:00</b></div>
-          <div class="qg-box qg-gold" id="qg-goldbox"><small>Dein Gold</small><b><span id="qg-gold">0</span><i class="coin" aria-hidden="true"></i></b></div>
-          <div class="qg-box qg-place"><small>Platz</small><b id="qg-place">–</b></div>
+          <div class="qg-box qg-clock"><small>Temps</small><b id="qg-time">0:00</b></div>
+          <div class="qg-box qg-gold" id="qg-goldbox"><small>Ton or</small><b><span id="qg-gold">0</span><i class="coin" aria-hidden="true"></i></b></div>
+          <div class="qg-box qg-place"><small>Place</small><b id="qg-place">–</b></div>
         </div>
         <div class="duel-test" id="qg-tag"></div>
         <ol class="b-live" id="qg-live"></ol>
@@ -463,7 +464,7 @@
 
         <div class="qg-stage" id="qg-chest" hidden>
           <h2>Choisis un coffre !</h2>
-          <p class="muted small" id="qg-chest-sub">Richtig! Wähle eine Truhe (Taste 1–3).</p>
+          <p class="muted small" id="qg-chest-sub">Juste ! Choisis un coffre {{Truhe}} (touche 1–3).</p>
           <div class="chest-row" id="qg-chests"></div>
           <p class="qg-msg" id="qg-chest-msg"></p>
         </div>
@@ -475,7 +476,7 @@
           <p class="qg-msg" id="qg-target-msg"></p>
         </div>
 
-        <button class="link-btn" id="btn-quest-stop">Schatzsuche verlassen</button>
+        <button class="link-btn" id="btn-quest-stop">Quitter la chasse</button>
       </div>
       <div class="blitz-go" id="quest-go" hidden><span></span></div>
     </section>
@@ -485,7 +486,7 @@
       <div class="duel mot">
         <div class="mot-head">
           <div><small id="mot-day">Mot mystère</small><b>🔤 Le mot du jour</b></div>
-          <button class="link-btn" id="btn-mot-back">← Zurück</button>
+          <button class="link-btn" id="btn-mot-back">← Retour</button>
         </div>
         <p class="mot-clue" id="mot-clue"></p>
         <div class="mot-grid" id="mot-grid" aria-live="polite"></div>
@@ -499,15 +500,15 @@
     <section id="v-bingo" class="view">
       <div class="duel bingo">
         <div class="mot-head">
-          <div><small id="bingo-label">mit der Klasse</small><b>🎯 Bingo</b></div>
+          <div><small id="bingo-label">avec la classe</small><b>🎯 Bingo</b></div>
           <span class="pill" id="bingo-count"></span>
         </div>
-        <p class="muted small bingo-help">Deine Lehrkraft sagt ein Wort auf Französisch. Steht es auf deiner Karte (auf Deutsch)? Antippen! Eine Reihe voll – waagerecht, senkrecht oder diagonal? Dann schnell: <b>Bingo&nbsp;!</b></p>
+        <p class="muted small bingo-help">Votre prof dit un mot en français. Il est sur ta carte (en allemand) ? Touche-le ! Une ligne complète – horizontale, verticale ou diagonale ? Alors vite : <b>Bingo&nbsp;!</b></p>
         <div class="bingo-card" id="bingo-card"></div>
         <button class="btn btn-gold btn-xl" id="btn-bingo" disabled>Bingo !</button>
         <p class="mot-msg" id="bingo-msg" role="status"></p>
         <ol class="bingo-winners" id="bingo-winners"></ol>
-        <button class="link-btn" id="btn-bingo-leave">← Zurück</button>
+        <button class="link-btn" id="btn-bingo-leave">← Retour</button>
       </div>
     </section>
 
@@ -516,10 +517,10 @@
       <div class="duel expl">
         <div class="ex-head">
           <div class="ex-teams" id="ex-teams"></div>
-          <div class="ex-clock" id="ex-clock" hidden><b id="ex-left"></b><small>Sek.</small></div>
+          <div class="ex-clock" id="ex-clock" hidden><b id="ex-left"></b><small>sec.</small></div>
         </div>
         <div class="ex-stage" id="ex-stage"></div>
-        <button class="link-btn" id="btn-ex-stop">Spiel beenden</button>
+        <button class="link-btn" id="btn-ex-stop">Arrêter le jeu</button>
       </div>
     </section>
 
@@ -531,10 +532,10 @@
         <div class="card result-points" id="result-points"></div>
         <div class="result-actions">
           <button class="btn btn-duel" id="btn-rematch">⚔️ Revanche</button>
-          <button class="btn btn-ghost" id="btn-back">Zur Arena</button>
+          <button class="btn btn-ghost" id="btn-back">Retour à l’arène</button>
         </div>
         <div class="card review">
-          <h3>Nochmal anschauen</h3>
+          <h3>À revoir</h3>
           <ol id="review"></ol>
         </div>
       </div>
@@ -542,6 +543,7 @@
   </main>
 
   <div id="modal-root"></div>
+  <button class="btn-music music-float" title="Mettre la musique" aria-label="Mettre la musique">🎵</button>
   <div id="toast-root" aria-live="polite"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 

@@ -1261,3 +1261,16 @@ body[data-view="duel"] .view, body[data-view="loading"] .view { min-height: 100d
 }
 .mot-word .w-listen { width: 42px; height: 42px; font-size: 1.1rem; flex: none; }
 #bingo-count { white-space: nowrap; flex: none; }
+
+/* ---------- Musik-Knopf ---------- */
+.btn-music { position: relative; }
+.btn-music.is-off { filter: grayscale(1); opacity: .55; }
+.btn-music.is-off::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: 2px; background: var(--ink-2); transform: rotate(-40deg); border-radius: 2px; }
+.music-float { display: none; position: fixed; z-index: 40; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
+  width: 38px; height: 38px; border-radius: 50%; place-items: center; font-size: 1rem;
+  background: rgba(255,255,255,.8); border: 1px solid var(--line); box-shadow: var(--shadow-s); }
+.music-float:active { transform: scale(.92); }
+body:is([data-view="duel"], [data-view="blitz"], [data-view="world"], [data-view="quest"], [data-view="mot"], [data-view="expl"]) .music-float { display: grid; }
+
+/* ---------- Deutsche Hilfen in französischen Texten ---------- */
+.gl { font-size: .74em; font-weight: 600; opacity: .55; letter-spacing: 0; text-transform: none; white-space: nowrap; }
