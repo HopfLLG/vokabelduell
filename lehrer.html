@@ -28,6 +28,7 @@
         <h1 id="t-title">Aktivität</h1>
         <div class="t-actions">
           <span class="muted small" id="stamp"></span>
+          <button class="btn btn-ghost" id="btn-worlds">🌍 Welten</button>
           <button class="btn btn-duel" id="btn-quest">🎮 Mit der Klasse</button>
           <button class="btn btn-ghost" id="btn-reload">Aktualisieren</button>
           <button class="btn btn-ghost" id="btn-out">Abmelden</button>
@@ -53,6 +54,44 @@
         <ol class="t-words" id="words"></ol>
       </section>
       </div>
+
+      <!-- Vokabelwelten: Einstellungen je Klasse, Fortschritt und häufige Fehler -->
+      <section id="worlds" class="tw" hidden>
+        <div class="t-filter"><div class="seg" id="tw-class" role="group" aria-label="Klasse"></div></div>
+        <div class="card tw-set">
+          <h2>Einstellungen für <span id="tw-cname"></span></h2>
+          <label class="tw-check tw-main"><input type="checkbox" id="tw-on"> Vokabelwelten für diese Klasse anschalten</label>
+          <fieldset class="tw-stations" id="tw-stations"><legend>Stationen</legend></fieldset>
+          <div class="tq-form">
+            <label class="field"><span>Aufgaben pro Runde</span><select id="tw-n">
+              <option value="">Schüler wählen selbst (5, 10 oder 15)</option>
+              <option value="5">immer 5</option><option value="10">immer 10</option><option value="15">immer 15</option></select></label>
+            <label class="field"><span>Richtung bei Auswahl-Aufgaben</span><select id="tw-dir">
+              <option value="both">beide Richtungen gemischt</option>
+              <option value="de_fr">Deutsch → Französisch</option>
+              <option value="fr_de">Französisch → Deutsch</option></select></label>
+            <label class="field"><span>Gerade im Unterricht dran</span><select id="tw-focus"></select></label>
+            <label class="tw-check"><input type="checkbox" id="tw-timer"> Zeitdruck: Schnellstraße und Uhr in der Prüfung</label>
+          </div>
+          <p class="muted small">Wortschmiede und Hörhöhle fragen immer in einer festen Richtung (schreiben bzw. hören auf Französisch).
+            Die Prüfung ist frei, sobald jemand in der Unité je 1 Stern in Marktplatz und Wortschmiede hat (soweit angeschaltet).</p>
+          <div class="tw-save"><button class="btn btn-primary" id="tw-save">Speichern</button><span class="muted small" id="tw-msg" role="status"></span></div>
+          <p class="form-error" id="tw-err" role="alert"></p>
+        </div>
+        <section class="card t-table">
+          <h2>Fortschritt in den Vokabelwelten</h2>
+          <div class="t-scroll"><table><thead><tr>
+            <th class="l">Name</th><th>Runden</th><th>Antworten</th><th>Richtig</th><th>Sterne</th><th>Prüfungen</th>
+            <th class="l">Lernstand aller Wörter</th><th class="l">Zuletzt</th></tr></thead><tbody id="tw-body"></tbody></table></div>
+          <p class="muted small">Runden, Antworten und „Richtig“: letzte 30 Tage. Sterne: höchstens 3 pro Station und Unité. Prüfungen: Unités mit mindestens 1 Stern in der Prüfung.
+            Lernstand: <i class="tw-k uebung"></i> in Übung · <i class="tw-k sicher"></i> sicher · <i class="tw-k faellig"></i> sicher, aber Wiederholung fällig.</p>
+        </section>
+        <section class="card">
+          <h2>Häufige Fehler in den Welten</h2>
+          <p class="muted small">Letzte 30 Tage, diese Klasse</p>
+          <ol class="t-words" id="tw-errors"></ol>
+        </section>
+      </section>
 
       <!-- Spiele mit der ganzen Klasse (z. B. am Beamer): Chasse au trésor oder Le Boss -->
       <section id="quest" hidden>

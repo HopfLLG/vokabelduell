@@ -117,6 +117,8 @@ const ERR = {
   STATION_SOON: 'Diese Station kommt bald.',
   BAD_STATION: 'Diese Station gibt es nicht.',
   EXAM_LOCKED: 'Die Prüfung ist frei, sobald du hier je einen Stern im Marktplatz und in der Wortschmiede hast.',
+  WORLDS_OFF: 'Die Vokabelwelten sind für deine Klasse gerade ausgeschaltet.',
+  STATION_OFF: 'Diese Station hat deine Lehrkraft gerade ausgeschaltet.',
   NO_AUDIO: 'Dein Gerät kann gerade nichts auf Französisch vorlesen – die Hörhöhle geht hier leider nicht.',
   NO_WORDS: 'Für diese Station gibt es hier noch keine passenden Wörter.',
   NO_RUN: 'Diese Runde gibt es nicht mehr. Starte einfach eine neue.',
@@ -2893,6 +2895,11 @@ const STATIONS = {
   pruefung: { icon: '🏆', name: 'Prüfung', desc: 'Alles gemischt · ohne Hilfen · mit Zeit' },
 };
 const PLAYABLE = Object.keys(STATIONS);
+// Einstellungen der Lehrkraft (world_map.settings); ohne Angabe ist alles an
+const worldCfg = () => WORLD.map?.settings || { enabled: true, stations: PLAYABLE, timer: true, n: null, direction: 'both', focus_seq: null };
+const stationOn = (k) => worldCfg().stations.includes(k) && (k !== 'schnell' || worldCfg().timer);
+const stationsOn = () => PLAYABLE.filter(stationOn);
+const roundN = () => worldCfg().n || WORLD.n;
 const WORLD_THEME = {
   1: { name: 'Le Village', icon: '🥐', nodes: ['🏡', '🥖', '🧀', '🚲', '🌻', '🎪', '🐓'] },
   2: { name: 'La Côte', icon: '⛵', nodes: ['🐚', '🏖️', '⚓', '🦀', '🌊', '🐬'] },
@@ -2961,7 +2968,24 @@ async function loadWorldMap() {
 function renderWorldMap() {
   const m = WORLD.map;
   if (!m) return;
+  const cfg = worldCfg();
   $$('#world-n .seg-btn').forEach((b) => b.classList.toggle('is-on', +b.dataset.n === WORLD.n));
+  $('#world-n').hidden = !!cfg.n || !cfg.enabled;
+  if (!cfg.enabled) {
+    $('#world-resume').hidden = true;
+    $('#world-focus').hidden = true;
+    $('#world-map').innerHTML = `<div class="card world-off"><span aria-hidden="true">🌙</span>
+      <p><b>Die Vokabelwelten sind für deine Klasse gerade ausgeschaltet.</b><br>
+      <span class="muted">Üben kannst du trotzdem: im Duell, in der Blitz-Runde oder in deiner Sammlung.</span></p></div>`;
+    return;
+  }
+  const fu = cfg.focus_seq && m.units.find((u) => u.seq === cfg.focus_seq && u.open);
+  $('#world-focus').hidden = !fu;
+  if (fu) {
+    $('#world-focus').innerHTML = `<span class="wr-ic" aria-hidden="true">📌</span>
+      <span class="wr-txt"><b>Gerade im Unterricht dran</b><small>${esc(unitLong(fu.seq))} · ${fu.sicher} von ${fu.words} Wörtern sicher</small></span>
+      <button class="btn btn-primary" data-focus="${fu.seq}">Hinreisen</button>`;
+  }
   const act = m.active;
   const box = $('#world-resume');
   box.hidden = !act;
@@ -2976,12 +3000,12 @@ function renderWorldMap() {
   $('#world-map').innerHTML = bands.map((b) => {
     const us = m.units.filter((u) => u.band === b);
     const t = worldTheme(b);
-    const stars = us.reduce((s, u) => s + PLAYABLE.reduce((k, st) => k + (u.stars?.[st] || 0), 0), 0);
+    const stars = us.reduce((s, u) => s + stationsOn().reduce((k, st) => k + (u.stars?.[st] || 0), 0), 0);
     const due = us.filter((u) => u.open).reduce((s, u) => s + u.faellig, 0);
     return `<details class="wworld b${b}" ${b === cur ? 'open' : ''}>
       <summary><span class="ww-ic" aria-hidden="true">${t.icon}</span>
         <span class="ww-name"><small>Welt ${b} · À plus! ${b}</small><b>${t.name}</b></span>
-        <span class="ww-meta">${due ? `<span class="pill bad" title="Wörter mit fälliger Wiederholung">⏰ ${due}</span>` : ''}<span class="pill gold" title="Sterne in dieser Welt">★ ${stars}/${us.length * PLAYABLE.length * 3}</span></span></summary>
+        <span class="ww-meta">${due ? `<span class="pill bad" title="Wörter mit fälliger Wiederholung">⏰ ${due}</span>` : ''}<span class="pill gold" title="Sterne in dieser Welt">★ ${stars}/${us.length * stationsOn().length * 3}</span></span></summary>
       <ol class="wpath">${us.map((u, i) => {
         const here = u.seq === m.unit_seq;
         const share = u.words ? u.sicher / u.words : 0;
@@ -2990,7 +3014,7 @@ function renderWorldMap() {
                   aria-label="${esc(unitLong(u.seq))}${u.open ? `, ${u.sicher} von ${u.words} Wörtern sicher` : ' – noch nicht im Unterricht'}">
             <span class="wn-ring" style="--p:${Math.round(share * 100)}"><span class="wn-ic" aria-hidden="true">${u.open ? worldNode(u) : '🔒'}</span></span>
             <span class="wn-txt"><b>${esc(unitShort(u))}</b>
-              ${u.open ? `<small class="wn-stars" aria-label="Sterne: ${PLAYABLE.map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${PLAYABLE.map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>noch nicht dran</small>'}
+              ${u.open ? `<small class="wn-stars" aria-label="Sterne: ${stationsOn().map((s) => `${STATIONS[s].name} ${u.stars?.[s] || 0}`).join(', ')}">${stationsOn().map((s) => `<span class="${u.stars?.[s] ? '' : 'zero'}">${STATIONS[s].icon}${u.stars?.[s] || 0}★</span>`).join(' ')}</small>` : '<small>noch nicht dran</small>'}
               ${u.open && u.faellig ? `<small class="wn-due">⏰ ${u.faellig} zum Wiederholen</small>` : ''}
               ${here ? '<small class="wn-here">📍 Hier seid ihr</small>' : ''}</span>
           </button></li>`;
@@ -3003,7 +3027,8 @@ function openWorldPlace(seq) {
   if (!u) return;
   if (!u.open) { toast('🔒 Diese Unité kommt im Unterricht erst noch. Sobald ihr so weit seid: bei „Gelernt bis“ auf „ändern“ tippen.', 4500); return; }
   const parts = [['sicher', u.sicher], ['faellig', u.faellig], ['fast', u.fast], ['uebung', u.uebung], ['neu', u.neu]];
-  const examOk = (u.stars?.markt || 0) >= 1 && (u.stars?.schmiede || 0) >= 1;
+  const needs = ['markt', 'schmiede'].filter((k) => worldCfg().stations.includes(k));
+  const examOk = needs.every((k) => (u.stars?.[k] || 0) >= 1);
   const m = openModal(`
     <div class="wplace">
       <div class="wp-head"><span class="wp-ic" aria-hidden="true">${worldNode(u)}</span>
@@ -3011,16 +3036,17 @@ function openWorldPlace(seq) {
       <div class="wp-stack" aria-hidden="true">${parts.map(([k, n]) => (n ? `<i class="s-${k}" style="flex:${n}"></i>` : '')).join('')}</div>
       <p class="wp-legend">${parts.filter(([, n]) => n).map(([k, n]) => `<span><i class="s-${k}"></i>${n} ${STAGE[k]}</span>`).join('')}</p>
       <div class="wp-stations">${Object.entries(STATIONS).map(([k, s]) => {
-        const why = k === 'pruefung' && !examOk ? `🔒 frei ab je 1 Stern in 🏪 Marktplatz und 🔨 Wortschmiede`
-          : k === 'hoer' && !Speech.ok ? 'Dein Gerät kann nichts auf Französisch vorlesen' : '';
+        const why = !stationOn(k) ? 'gerade ausgeschaltet (Lehrkraft)'
+          : k === 'pruefung' && !examOk ? `🔒 frei ab ${needs.length > 1 ? 'je ' : ''}1 Stern in ${needs.map((x) => `${STATIONS[x].icon} ${STATIONS[x].name}`).join(' und ')}`
+            : k === 'hoer' && !Speech.ok ? 'Dein Gerät kann nichts auf Französisch vorlesen' : '';
         return `
         <button class="wst ${why ? 'soon' : ''}" data-station="${k}" ${why ? 'disabled' : ''}>
           <span class="wst-ic" aria-hidden="true">${s.icon}</span>
-          <span class="wst-txt"><b>${s.name}</b><small>${why || s.desc}</small></span>
+          <span class="wst-txt"><b>${s.name}</b><small>${why || (k === 'pruefung' && !worldCfg().timer ? 'Alles gemischt · ohne Hilfen' : s.desc)}</small></span>
           ${why ? '' : `<span class="wst-stars" aria-label="${u.stars?.[k] || 0} von 3 Sternen">${starStr(u.stars?.[k])}</span>`}
         </button>`;
       }).join('')}</div>
-      <p class="muted small">${WORLD.n} Aufgaben pro Runde (auf der Karte änderbar). Punkte wie sonst: Wort-Bonus für jedes richtige Wort.
+      <p class="muted small">${roundN()} Aufgaben pro Runde${worldCfg().n ? ' (von deiner Lehrkraft festgelegt)' : ' (auf der Karte änderbar)'}. Punkte wie sonst: Wort-Bonus für jedes richtige Wort.
         ${u.typeable < u.words ? ` In der Wortschmiede kommen ${u.typeable} von ${u.words} Wörtern dran – Lückensätze und Erklärungen nicht.` : ''}</p>
       <div class="actions single"><button class="link-btn" data-x>Schließen</button></div>
     </div>`);
@@ -3035,7 +3061,7 @@ function openWorldPlace(seq) {
 async function startWorld(seq, station) {
   if (busy()) return;
   let id;
-  try { id = await rpc('world_start', { p_seq: seq, p_station: station, p_n: WORLD.n, p_audio: Speech.ok }); } catch (e) { toast(worldErr(e), 4500); loadWorldMap(); return; }
+  try { id = await rpc('world_start', { p_seq: seq, p_station: station, p_n: roundN(), p_audio: Speech.ok }); } catch (e) { toast(worldErr(e), 4500); loadWorldMap(); return; }
   Sound.play('go');
   playWorld(id, { seq, station });
 }
@@ -3301,6 +3327,10 @@ $('#world-n').addEventListener('click', (e) => {
 $('#world-map').addEventListener('click', (e) => {
   const b = e.target.closest('.wnode');
   if (b) { Sound.play('tap'); openWorldPlace(+b.dataset.seq); }
+});
+$('#world-focus').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-focus]');
+  if (b) { Sound.play('tap'); openWorldPlace(+b.dataset.focus); }
 });
 $('#world-resume').addEventListener('click', (e) => {
   const b = e.target.closest('[data-resume]');

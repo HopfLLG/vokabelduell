@@ -103,3 +103,25 @@
 #quest.rage .tb { background: linear-gradient(135deg, rgba(208,86,110,.25), rgba(255,255,255,.85) 65%); box-shadow: 0 0 0 5px rgba(208,86,110,.4), var(--shadow); }
 #quest.boss-won .tb-icon { filter: grayscale(1) opacity(.5); transform: rotate(-90deg) scale(.8); transition: transform .8s var(--ease-out), filter .8s; }
 @media (prefers-reduced-motion: reduce) { .tb-icon.hit, .tb-icon.healed, .tb-alert.on { animation: none; } }
+
+/* Vokabelwelten (Einstellungen je Klasse) */
+#worlds { display: grid; gap: 18px; }
+#worlds[hidden] { display: none; }
+.tw-set { display: grid; gap: 14px; max-width: 860px; }
+.tw-set p { margin: 0; }
+.tw-check { display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+.tw-check input { width: 20px; height: 20px; accent-color: var(--bleu); flex: none; }
+.tw-check small { color: var(--ink-2); font-weight: 600; }
+.tw-main { font-size: 1.08rem; }
+.tw-stations { border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px 14px; margin: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 18px; }
+.tw-stations legend { font-weight: 800; font-size: .85rem; color: var(--ink-2); padding: 0 6px; }
+.tw-set .tq-form .tw-check { align-self: end; padding-bottom: 10px; }
+.tw-dim { opacity: .45; }
+.tw-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tw .t-table h2 { margin: 6px 0 10px; }
+.tw-bar { display: inline-flex; width: 140px; height: 12px; border-radius: 6px; overflow: hidden; background: #e2e3ec; vertical-align: middle; }
+.tw-k { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
+.tw-bar .tw-k { border-radius: 0; width: auto; }
+.tw-k.uebung { background: var(--s-uebung); } .tw-k.sicher { background: var(--s-sicher); } .tw-k.faellig { background: var(--s-faellig); }
+.tw .t-table th { padding: 10px 8px; font-size: .82rem; font-weight: 800; color: var(--ink-2); }

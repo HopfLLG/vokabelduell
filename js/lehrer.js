@@ -183,22 +183,32 @@ const qmsg = (e) => {
   return 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.';
 };
 
+// Drei Ansichten: Aktivität, Vokabelwelten, Mit der Klasse
+function setView(v) {
+  $('#activity').hidden = v !== 'activity';
+  $('#quest').hidden = v !== 'quest';
+  $('#worlds').hidden = v !== 'worlds';
+  $('#btn-reload').hidden = v !== 'activity';
+  $('#stamp').hidden = v !== 'activity';
+  $('#t-title').textContent = { activity: 'Aktivität', quest: 'Mit der Klasse', worlds: 'Vokabelwelten' }[v];
+  $('#btn-quest').textContent = v === 'quest' ? '📊 Aktivität' : '🎮 Mit der Klasse';
+  $('#btn-quest').className = `btn ${v === 'quest' ? 'btn-ghost' : 'btn-duel'}`;
+  $('#btn-worlds').textContent = v === 'worlds' ? '📊 Aktivität' : '🌍 Welten';
+  if (v !== 'quest') stopQuestPoll();
+}
+async function loadLists() {
+  if (QM.units) return;
+  const [c, u, p] = await Promise.all([sb.rpc('list_classes'), sb.rpc('list_units'), sb.rpc('list_parts')]);
+  if (c.error || u.error || p.error) throw c.error || u.error || p.error;
+  QM.classes = c.data; QM.units = u.data; QM.parts = p.data;
+  fillQuestForm();
+}
+
 async function showQuest(on) {
-  $('#activity').hidden = on;
-  $('#quest').hidden = !on;
-  $('#btn-reload').hidden = on;
-  $('#stamp').hidden = on;
-  $('#t-title').textContent = on ? 'Mit der Klasse' : 'Aktivität';
-  $('#btn-quest').textContent = on ? '📊 Aktivität' : '🎮 Mit der Klasse';
-  $('#btn-quest').className = `btn ${on ? 'btn-ghost' : 'btn-duel'}`;
-  if (!on) { stopQuestPoll(); return; }
+  setView(on ? 'quest' : 'activity');
+  if (!on) return;
   try {
-    if (!QM.units) {
-      const [c, u, p] = await Promise.all([sb.rpc('list_classes'), sb.rpc('list_units'), sb.rpc('list_parts')]);
-      if (c.error || u.error || p.error) throw c.error || u.error || p.error;
-      QM.classes = c.data; QM.units = u.data; QM.parts = p.data;
-      fillQuestForm();
-    }
+    await loadLists();
     if (!QM.token) {
       const { data, error } = await sb.rpc('teacher_quest_find', { p_code: code });
       if (error) throw error;
@@ -431,3 +441,112 @@ $('#tq-actions').onclick = async (e) => {
   if (!QM.timer) startQuestPoll(); else pollQuest();
 };
 $('#btn-quest').onclick = () => showQuest($('#quest').hidden);
+
+/* =====================================================================
+   Vokabelwelten: Einstellungen je Klasse, Fortschritt und häufige Fehler (teacher_world in schema.sql)
+   Private Dinge der Schüler (z. B. Kosmetik) gibt die Datenbank hier gar nicht erst heraus.
+   ===================================================================== */
+const TW = { cls: null, d: null, req: 0 };
+const STATIONS = [
+  ['markt', '🏪 Marktplatz', 'Wörter erkennen'],
+  ['schnell', '🏎️ Schnellstraße', '8 Sekunden pro Wort'],
+  ['schmiede', '🔨 Wortschmiede', 'auf Französisch schreiben'],
+  ['hoer', '🦇 Hörhöhle', 'hören und verstehen'],
+  ['pruefung', '🏆 Prüfung', 'gemischt, ohne Hilfen'],
+];
+$('#tw-stations').insertAdjacentHTML('beforeend', STATIONS.map(([k, n, d]) =>
+  `<label class="tw-check"><input type="checkbox" value="${k}"> <span><b>${n}</b> <small>${d}</small></span></label>`).join(''));
+const twmsg = (e) => {
+  const m = `${e?.code || ''} ${e?.message || e}`;
+  if (/BAD_TEACHER/.test(m)) return 'Das Passwort stimmt nicht.';
+  if (/NO_STATION/.test(m)) return 'Mindestens eine Station muss an bleiben.';
+  if (/BAD_UNIT/.test(m)) return 'Diese Unité passt nicht zum Band der Klasse.';
+  if (/PGRST202|teacher_world/.test(m)) return 'Bitte zuerst die neue schema.sql in Supabase ausführen.';
+  return 'Keine Verbindung zur Datenbank. Bitte noch einmal versuchen.';
+};
+
+async function showWorlds(on) {
+  setView(on ? 'worlds' : 'activity');
+  if (!on) return;
+  $('#tw-err').textContent = '';
+  try { await loadLists(); } catch (err) { $('#tw-err').textContent = twmsg(err); return; }
+  if (TW.cls === null || !QM.classes.some((c) => c.id === TW.cls)) TW.cls = (cls && QM.classes.some((c) => c.id === cls) ? cls : QM.classes[0]?.id) ?? null;
+  $('#tw-class').innerHTML = QM.classes.map((c) => `<button class="seg-btn" data-class="${c.id}">${esc(c.name)}</button>`).join('');
+  loadWorld();
+}
+
+async function loadWorld() {
+  if (TW.cls === null) { $('#tw-err').textContent = 'Noch keine Klasse angelegt.'; return; }
+  document.querySelectorAll('#tw-class .seg-btn').forEach((b) => { const on = +b.dataset.class === TW.cls; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+  const id = ++TW.req;
+  const { data, error } = await sb.rpc('teacher_world', { p_code: code, p_class: TW.cls });
+  if (id !== TW.req) return;
+  if (error) { $('#tw-err').textContent = twmsg(error); return; }
+  $('#tw-err').textContent = '';
+  TW.d = data;
+  renderWorldSettings();
+  renderWorldProgress();
+}
+
+function renderWorldSettings() {
+  const s = TW.d.settings;
+  $('#tw-cname').textContent = QM.classes.find((c) => c.id === TW.cls)?.name || '';
+  $('#tw-on').checked = s.enabled;
+  document.querySelectorAll('#tw-stations input').forEach((i) => { i.checked = s.stations.includes(i.value); });
+  $('#tw-timer').checked = s.timer;
+  $('#tw-n').value = s.n ? String(s.n) : '';
+  $('#tw-dir').value = s.direction;
+  const band = TW.d.band;
+  $('#tw-focus').innerHTML = '<option value="">nichts hervorheben</option>'
+    + QM.units.filter((u) => u.band === band).map((u) => `<option value="${u.seq}">À plus! ${u.band} · ${esc(unitShort(u))}</option>`).join('');
+  $('#tw-focus').value = s.focus_seq ? String(s.focus_seq) : '';
+  $('#tw-msg').textContent = '';
+  syncWorldForm();
+}
+// Ausgeschaltete Teile ausgrauen, damit klar ist, was gerade gilt
+function syncWorldForm() {
+  const on = $('#tw-on').checked;
+  document.querySelectorAll('#worlds .tw-set :is(fieldset, .tq-form)').forEach((x) => x.classList.toggle('tw-dim', !on));
+  const fast = document.querySelector('#tw-stations input[value="schnell"]');
+  fast.closest('label').classList.toggle('tw-dim', !$('#tw-timer').checked);
+  fast.closest('label').title = $('#tw-timer').checked ? '' : 'Ohne Zeitdruck ist die Schnellstraße aus.';
+}
+$('#worlds .tw-set').addEventListener('change', () => { syncWorldForm(); $('#tw-msg').textContent = 'Noch nicht gespeichert'; });
+
+$('#tw-save').onclick = async () => {
+  const b = $('#tw-save');
+  b.disabled = true;
+  $('#tw-err').textContent = '';
+  const { data, error } = await sb.rpc('teacher_world_set', {
+    p_code: code, p_class: TW.cls, p_enabled: $('#tw-on').checked,
+    p_stations: [...document.querySelectorAll('#tw-stations input:checked')].map((i) => i.value),
+    p_timer: $('#tw-timer').checked, p_n: $('#tw-n').value ? +$('#tw-n').value : null,
+    p_direction: $('#tw-dir').value, p_focus_seq: $('#tw-focus').value ? +$('#tw-focus').value : null,
+  });
+  b.disabled = false;
+  if (error) { $('#tw-err').textContent = twmsg(error); return; }
+  TW.d.settings = data;
+  renderWorldSettings();
+  $('#tw-msg').textContent = '✓ Gespeichert – gilt ab der nächsten Runde';
+};
+
+function renderWorldProgress() {
+  const ps = TW.d.players;
+  $('#tw-body').innerHTML = ps.map((p) => {
+    const st = p.stages || {};
+    const all = (st.uebung || 0) + (st.sicher || 0) + (st.faellig || 0);
+    const bar = all ? ['uebung', 'sicher', 'faellig'].map((k) => (st[k] ? `<i class="tw-k ${k}" style="flex:${st[k]}"></i>` : '')).join('') : '';
+    return `<tr>
+      <td class="l"><b>${esc(p.name)}</b></td><td>${p.rounds}</td><td>${p.answers}</td>
+      <td>${p.answers ? `${pct(p.ok, p.answers)} %` : '–'}</td><td>${p.stars}</td><td>${p.exams}</td>
+      <td class="l"><span class="tw-bar" title="${st.uebung || 0} in Übung · ${st.sicher || 0} sicher · ${st.faellig || 0} fällig">${bar}</span> <small>${st.sicher || 0} sicher</small></td>
+      <td class="l">${p.last ? date(p.last) : '–'}</td></tr>`;
+  }).join('') || '<tr><td class="l" colspan="8">In dieser Klasse ist noch niemand angemeldet.</td></tr>';
+  const SN = Object.fromEntries(STATIONS.map(([k, n]) => [k, n.split(' ')[0]]));
+  $('#tw-errors').innerHTML = TW.d.errors.map((e) => `<li><b lang="fr">${esc(e.fr)}</b> – ${esc(e.de)}
+      <small>${e.n}× falsch bei ${e.people} ${e.people === 1 ? 'Person' : 'Personen'} · ${e.stations.map((k) => SN[k] || '').join(' ')}</small></li>`).join('')
+    || '<li>Noch keine Fehler in den Vokabelwelten.</li>';
+}
+
+$('#tw-class').onclick = (e) => { const b = e.target.closest('[data-class]'); if (b) { TW.cls = +b.dataset.class; loadWorld(); } };
+$('#btn-worlds').onclick = () => showWorlds($('#worlds').hidden);
