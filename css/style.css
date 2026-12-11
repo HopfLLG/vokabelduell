@@ -1385,6 +1385,20 @@ body:is([data-view="duel"], [data-view="blitz"], [data-view="world"], [data-view
   radial-gradient(1px 1px at 58% 26%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 86% 12%, #fff 99%, transparent),
   radial-gradient(1px 1px at 28% 34%, #fff 99%, transparent),
   linear-gradient(180deg, #121a42 0%, #2c2f6e 52%, #5a3f7a 72%, #2b2b3a 72%, #3a3a4c 100%); }
+/* Mystère au musée: Eingangshalle bei Nacht, Videoarchiv, Büro des Direktors */
+.adv-stage[data-bg="musee"] { background:
+  radial-gradient(ellipse 34% 46% at 64% 70%, rgba(255,226,150,.38), transparent 100%),
+  repeating-linear-gradient(90deg, transparent 0 17%, rgba(255,255,255,.16) 17% 21%, transparent 21% 25%) 0 0 / 100% 66% no-repeat,
+  linear-gradient(180deg, transparent 66%, #8f86a8 66% 68%, transparent 68%),
+  linear-gradient(180deg, #2a2858 0, #4a4580 66%, #6a6390 66%); }
+.adv-stage[data-bg="archives"] { background:
+  linear-gradient(#6fe0c8, #6fe0c8) 58% 24% / 9% 14% no-repeat, linear-gradient(#58b7e6, #58b7e6) 72% 24% / 9% 14% no-repeat,
+  linear-gradient(#6fe0c8, #6fe0c8) 86% 24% / 9% 14% no-repeat, linear-gradient(#131a2c, #131a2c) 76% 20% / 42% 26% no-repeat,
+  linear-gradient(180deg, #26344f 0 66%, #3d4a63 66%); }
+.adv-stage[data-bg="bureau"] { background:
+  repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 2px, transparent 2px 70px) 0 100% / 100% 34% no-repeat,
+  linear-gradient(180deg, transparent 50%, #5a3a22 50% 66%, transparent 66%),
+  linear-gradient(180deg, #2f5a48 0 66%, #8a5a36 66%); }
 .wnode-adv { background: linear-gradient(110deg, #fff6e2, #f6e9ff); border: 1px solid rgba(194,160,90,.45); }
 .wnode-adv .wn-ring { background: conic-gradient(#c9a227 0 100%); }
 .wnode-adv.locked { background: rgba(255,255,255,.5); border-color: transparent; }
@@ -1417,6 +1431,8 @@ body:is([data-view="duel"], [data-view="blitz"], [data-view="world"], [data-view
 .adv-pop span { font-size: 1.4rem; }
 .adv-pop b { font-family: var(--display); font-size: 1.1rem; }
 .adv-pop small { color: var(--muted); font-weight: 700; }
+.adv-pop.note { width: min(94%, 460px); max-width: none; cursor: pointer; }
+.adv-pop.note p { margin: 0; font-size: clamp(.78rem, 2.4vw, .95rem); font-weight: 700; line-height: 1.45; text-align: left; }
 
 /* Gespräch */
 .adv-log { list-style: none; margin: 0; padding: 4px 2px; display: grid; gap: 8px; max-height: 34vh; overflow-y: auto; scroll-behavior: smooth; }

@@ -4235,6 +4235,14 @@ $('#adv-layer').addEventListener('click', (e) => {
   if (A.task?.t === 'find' && !A.sending && !A.waiting) { advAnswer({ target: p.id }, null); return; }
   const pop = $('#adv-pop');
   pop.innerHTML = `<span aria-hidden="true">${esc(p.icon)}</span><b lang="fr">${esc(p.fr)}</b><small lang="de">${esc(p.de || '')}</small>${speakBtn(advPlain(p.fr))}`;
+  pop.classList.toggle('note', !!p.note);
+  if (p.note) {   // Merkzettel: bleibt offen, bis man ihn antippt
+    clearTimeout(ADV.popT);
+    pop.style.left = pop.style.top = '50%';
+    pop.innerHTML = `<b lang="fr">${esc(p.icon)} ${esc(p.fr)}</b><p lang="de">${p.note.map(esc).join('<br>')}</p><button type="button" class="link-btn">Fermer</button>`;
+    pop.hidden = false;
+    return;
+  }
   pop.style.left = `${Math.max(18, Math.min(82, p.x))}%`;
   pop.style.top = `${p.y > 55 ? p.y - 22 : p.y + 14}%`;
   pop.hidden = false;
@@ -4242,6 +4250,7 @@ $('#adv-layer').addEventListener('click', (e) => {
   clearTimeout(ADV.popT);
   ADV.popT = setTimeout(() => { pop.hidden = true; }, 3500);
 });
+$('#adv-pop').addEventListener('click', (e) => { if (e.currentTarget.classList.contains('note')) e.currentTarget.hidden = true; });
 $('#adv-log').addEventListener('click', (e) => {
   const d = e.target.closest('.al-de-btn');
   if (d) { const p = d.closest('.adv-line').querySelector('.al-de'); p.hidden = !p.hidden; d.classList.toggle('on', !p.hidden); }
