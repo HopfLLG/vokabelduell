@@ -92,6 +92,7 @@ const bossRage = (elapsed) => {
 
 const ERR = {
   NO_HEAL: 'Tu n’as pas de potion {{Heiler}} ou rien à récupérer.',
+  ALREADY_CLAIMED: 'Tu as déjà ouvert ton cadeau {{Geschenk}} aujourd’hui – reviens demain !',
   BAD_CODE: 'Le code de la classe est faux.',
   NAME_TAKEN: 'Ce prénom existe déjà dans ta classe. C’est toi ? Alors touche « J’ai déjà un compte ».',
   BAD_NAME: 'Ton prénom doit avoir 2 à 24 caractères {{Zeichen}}.',
@@ -823,7 +824,7 @@ async function enterLobby() {
   await loadPlayers();
   renderLists();
   subscribeLobby();
-  checkPendingIncoming().finally(() => setTimeout(remindStreak, 900));
+  checkPendingIncoming().finally(() => setTimeout(() => { openDailyGift(); setTimeout(remindStreak, 900); }, 500));
   loadCollection().then(() => { renderBadges(); checkAchievements(true); });
   loadFocus();
   loadBattles();
@@ -1061,6 +1062,43 @@ function showBoost(days, pts) {
   $('[data-x]', m).onclick = closeModal;
   Sound.play('level');
   confetti(240);
+}
+
+// Tagesgeschenk: beim Öffnen ein Mal pro Tag, vier Geschenke, eins anklicken, immer ein Preis
+function openDailyGift() {
+  const me = S.me;
+  if (!me || !me.gift_available || busy() || me.active_duel) return;
+  if ($('#modal-root .modal-back') || !$('#v-lobby').classList.contains('is-active')) return;
+  let claimed = false;
+  const m = openModal(`
+    <div class="levelup">
+      <div style="font-size:3.4rem;line-height:1">🎉</div>
+      <h2>Content de te revoir ! {{Wie schön, dich zu sehen}}</h2>
+      <p>Comme récompense, tu as une chance de gagner <b>jusqu’à 100 points</b> en plus ! Choisis un cadeau {{Geschenk}} :</p>
+      <div class="gift-grid">${[0, 1, 2, 3].map((i) => `<button class="gift-box" data-gift="${i}" aria-label="Cadeau ${i + 1}"><span class="gift-icon">🎁</span></button>`).join('')}</div>
+      <p class="muted small gift-hint">&nbsp;</p>
+      <div class="actions single" hidden><button class="btn btn-gold" data-x>Merci !</button></div>
+    </div>`);
+  $$('.gift-box', m).forEach((btn) => btn.onclick = async () => {
+    if (claimed) return;
+    claimed = true;
+    $$('.gift-box', m).forEach((b) => { b.disabled = true; });
+    btn.classList.add('is-open');
+    Sound.play('tap');
+    let amount;
+    try { amount = await rpc('claim_daily_gift'); }
+    catch (e) { closeModal(); toast(errText(e)); return; }
+    S.me.gift_available = false;
+    S.me.points += amount;
+    btn.querySelector('.gift-icon').textContent = amount >= 100 ? '🏆' : '✨';
+    $('.gift-hint', m).innerHTML = `<b>+${amount} points !</b>`;
+    $('.actions', m).hidden = false;
+    $('[data-x]', m).onclick = closeModal;
+    renderMe();
+    loadPlayers().then(renderLists);
+    Sound.play(amount >= 100 ? 'level' : 'win');
+    confetti(amount >= 100 ? 240 : 140);
+  });
 }
 
 let renderTimer;
@@ -4425,7 +4463,7 @@ async function onResume() {
   if (S.me.active_duel) return startDuel(S.me.active_duel, { resume: true });
   await loadPlayers();
   renderLists();
-  checkPendingIncoming().finally(remindStreak);
+  checkPendingIncoming().finally(() => { openDailyGift(); remindStreak(); });
   loadBattles();
   loadDefis();
   checkBingo(true);
